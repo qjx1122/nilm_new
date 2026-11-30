@@ -34,6 +34,7 @@ from nilm.models import MODEL_REGISTRY
 from nilm.models.base import BaseModel
 from nilm.models.constraints import apply_constraints
 from nilm.pipeline.auto_thresholds import (
+    resolve_auto_postprocess_and_decision_thr,
     resolve_infer_postprocess_params,
     resolve_infer_thresholds,
     resolve_train_on_thr_w,
@@ -265,12 +266,28 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
     if len(f) < 2 * int(base_cfg.get("dataset", {}).get("window", DEFAULT_WINDOW)):
         raise PooledTaskError(Status.INSUFFICIENT_TIME_RANGE,
                               f"[{user_key}] 有效样本 {len(f)} 不足")
+    daily_q_for_split = None
+    if branch_al is not None:
+        try:
+            daily_q_for_split = daily_quality_table(
+                bus_al, branch_al, 96, float(qcfg.get("min_score", 70)), allow_negative)
+        except Exception as e:
+            log.warning("[%s] split daily_quality 计算失败，auto split 使用有效点覆盖率回退: %s", user_key, e)
     return {
         "user_key": user_key, "feat": f, "y_phys": y_phys, "y_norm": y_norm,
+        "daily_quality": daily_q_for_split,
         "index": f.index, "cap": cap, "on_thr_w": eff_on_thr,
         "target_col_spec": user_cfg.get("target_col") or target_col_override,
         "target_cols": target_cols,
         "target_semantic": user_cfg.get("target_semantic"),
+        "pbus_mode_configured": user_cfg.get("pbus_mode"),
+        "split_strategy_configured": user_cfg.get("split_strategy"),
+        "infer_model_configured": user_cfg.get("infer_model"),
+        "postprocess_configured": {
+            "decision_thr_w": user_cfg.get("decision_thr_w"),
+            "post_min_on": user_cfg.get("post_min_on"),
+            "post_fill_short_off": user_cfg.get("post_fill_short_off"),
+        },
         "pt_ratio": pt_ratio, "ct_ratio": ct_ratio, "branch_scale": branch_scale,
         "feature_names": [str(c) for c in f.columns],
         "bus_al": bus_al, "branch_al": branch_al,
@@ -327,15 +344,52 @@ def _eval_per_user(y_phys: np.ndarray, y_hat_phys: np.ndarray,
     return {"per_user": per_user, "pooled_macro": agg}
 
 
+def _binary_state_metrics(y_true: np.ndarray, pred_state: np.ndarray, on_thr: float) -> dict:
+    truth = np.asarray(y_true).reshape(-1) >= float(on_thr)
+    pred = np.asarray(pred_state, dtype=bool).reshape(-1)
+    tp = int(np.sum(truth & pred)); fp = int(np.sum(~truth & pred))
+    fn = int(np.sum(truth & ~pred)); tn = int(np.sum(~truth & ~pred))
+    precision = tp / (tp + fp) if tp + fp else (1.0 if fn == 0 else 0.0)
+    recall = tp / (tp + fn) if tp + fn else 1.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {"f1": f1, "precision": precision, "recall": recall,
+            "accuracy": (tp + tn) / max(tp + fp + fn + tn, 1),
+            "tp": tp, "fp": fp, "fn": fn, "tn": tn}
+
+
+def _postprocessed_eval(y_phys: np.ndarray, pred_phys: np.ndarray, user_arr: np.ndarray,
+                        index: pd.DatetimeIndex, on_thr_map: dict[str, float],
+                        decision_thr: float, min_on: int, fill_off: int) -> dict:
+    per_user = {}
+    for uk in sorted(set(user_arr.tolist())):
+        ix = np.flatnonzero(user_arr == uk)
+        order = np.argsort(index[ix].asi8)
+        ix = ix[order]
+        state = postprocess_state(np.asarray(pred_phys)[ix].reshape(-1), decision_thr,
+                                  min_on, fill_off)
+        per_user[uk] = _binary_state_metrics(np.asarray(y_phys)[ix], state, on_thr_map[uk])
+    macro = {k: float(np.mean([v[k] for v in per_user.values()]))
+             for k in next(iter(per_user.values()))} if per_user else {}
+    return {"per_user": per_user, "macro": macro}
+
+
 def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: list[str],
                     base_cfg: dict, out: Path, fold_tag: str) -> dict:
     """单折训练：train_users 内切 train/val，test_users 整体 test。"""
     pooled_cfg = base_cfg.get("pooled") or {}
     val_ratio = float(pooled_cfg.get("val_ratio", 0.2))
-    strategy = str(pooled_cfg.get("split_strategy", "stratified_by_state"))
-    user_frames = {uk: (d["index"], d["y_phys"], d["on_thr_w"]) for uk, d in pre.items()}
+    base_strategy = str(pooled_cfg.get("split_strategy", "stratified_by_state"))
+    strategies = {
+        uk: str(pre[uk].get("split_strategy_configured") or base_strategy)
+        for uk in train_users
+    }
+    user_frames = {
+        uk: (d["index"], d["y_phys"], d["on_thr_w"], d.get("daily_quality"),
+             pd.Series(True, index=d["index"]))
+        for uk, d in pre.items()
+    }
     day_assign = assign_pooled_splits(user_frames, train_users, test_users,
-                                      val_ratio=val_ratio, strategy=strategy)
+                                      val_ratio=val_ratio, strategy=strategies)
     data = _concat_pooled(pre, day_assign)
     names = pre[train_users[0]]["feature_names"]
     # 特征列一致性校验
@@ -353,13 +407,89 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     m_test = split_arr == "test"
     if m_train.sum() == 0:
         raise PooledTaskError(Status.INSUFFICIENT_TIME_RANGE, f"[{fold_tag}] train 为空")
+
+    # Resolve one global pbus transform per fold. AUTO compares raw vs scaled on
+    # inner validation only; the held-out LOUO user's labels are never consulted.
+    configured_modes = {str(d.get("pbus_mode_configured")).lower()
+                        for d in pre.values() if d.get("pbus_mode_configured")}
+    requested_mode = str(pooled_cfg.get("pbus_mode") or
+                         (next(iter(configured_modes)) if len(configured_modes) == 1 else
+                          ("auto" if configured_modes else "raw"))).lower()
+    if requested_mode not in {"raw", "scaled", "auto"}:
+        raise PooledTaskError(Status.FAILED, f"pooled.pbus_mode must be raw/scaled/auto, got {requested_mode}")
+    pbus_idx = names.index("pbus") if "pbus" in names else None
+    configured_infer_models = {str(d.get("infer_model_configured"))
+                               for d in pre.values() if d.get("infer_model_configured")}
+    default_selector = (next(iter(configured_infer_models))
+                        if len(configured_infer_models) == 1
+                        else (base_cfg.get("models") or [{"name": "ridge"}])[0]["name"])
+    selector_name = str(pooled_cfg.get("pbus_auto_selector_model") or default_selector)
+    pbus_auto_validation = {"requested": requested_mode, "selector_model": selector_name}
+    selected_mode = requested_mode
+    if requested_mode == "auto":
+        if pbus_idx is None or not m_val.any():
+            selected_mode = "raw"
+            pbus_auto_validation["reason"] = "pbus_missing_or_validation_empty"
+        else:
+            selector_spec = next((s for s in base_cfg.get("models", [])
+                                  if s.get("name") == selector_name), None)
+            if selector_spec is None:
+                raise PooledTaskError(Status.FAILED,
+                                      f"pbus_auto_selector_model={selector_name!r} not found in models")
+            candidate_metrics = {}
+            for mode in ("raw", "scaled"):
+                # Same initialization/order seed for an apples-to-apples candidate comparison.
+                seed = int(base_cfg.get("seed", 0))
+                np.random.seed(seed)
+                try:
+                    import torch
+                    torch.manual_seed(seed)
+                    if torch.cuda.is_available():
+                        torch.cuda.manual_seed_all(seed)
+                except ImportError:
+                    pass
+                cols = list(scale_cols)
+                if mode == "scaled" and pbus_idx not in cols:
+                    cols.append(pbus_idx)
+                cand_scaler = TrainFitScaler().fit(X[m_train], cols=cols)
+                cand_x = cand_scaler.transform(X)
+                cand_model = MODEL_REGISTRY.create(selector_name, **dict(selector_spec.get("params", {})))
+                cand_model.fit(cand_x[m_train], y_norm[m_train], feature_names=names,
+                               X_val=cand_x[m_val], y_val=y_norm[m_val],
+                               index=idx_all[m_train], val_index=idx_all[m_val])
+                pred_norm = cand_model.predict(cand_x[m_val], index=idx_all[m_val])
+                caps = np.array([pre[uk]["cap"] for uk in user_arr[m_val]])
+                pred_phys = denormalize_target(pred_norm[:, 0], caps)[:, None]
+                pred_phys = apply_constraints(pred_phys, data["pbus"][m_val],
+                                              nonnegative=not bool(base_cfg.get("preprocess", {}).get("allow_negative_power", False)),
+                                              sum_consistency=False)
+                ev = _eval_per_user(y_phys[m_val], pred_phys, user_arr[m_val], on_thr_map,
+                                    ["mae", "f1"])
+                candidate_metrics[mode] = {
+                    "mae": ev["pooled_macro"]["mae"]["macro"],
+                    "f1": ev["pooled_macro"]["f1"]["macro"],
+                }
+            raw_m, scaled_m = candidate_metrics["raw"], candidate_metrics["scaled"]
+            use_scaled = (np.isfinite(raw_m["mae"]) and raw_m["mae"] > 0 and
+                          scaled_m["mae"] <= 0.95 * raw_m["mae"] and
+                          scaled_m["f1"] >= raw_m["f1"] - 0.015)
+            selected_mode = "scaled" if use_scaled else "raw"
+            pbus_auto_validation.update({"candidates": candidate_metrics,
+                                         "rule": "scaled only if val macro MAE improves >=5% and val macro F1 drops <=0.015",
+                                         "selected": selected_mode})
+
+    if selected_mode == "scaled" and pbus_idx is not None and pbus_idx not in scale_cols:
+        scale_cols.append(pbus_idx)
     scaler = TrainFitScaler().fit(X[m_train], cols=scale_cols)
     Xs = scaler.transform(X)
 
     metric_names = base_cfg.get("metrics", ["mae", "rmse", "r2", "sae", "f1"])
     allow_negative = bool(base_cfg.get("preprocess", {}).get("allow_negative_power", False))
     results_by_split: dict[str, dict] = {}
+    postprocessed_results_by_split: dict[str, dict] = {}
     per_user_rows: list[dict] = []
+    postprocessed_rows: list[dict] = []
+    postprocess_calibration_by_model: dict[str, dict] = {}
     daily_rows: list[pd.DataFrame] = []
     fold_out = out / fold_tag if fold_tag else out
     fold_out.mkdir(parents=True, exist_ok=True)
@@ -372,8 +502,70 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                   y_val=(y_norm[m_val] if m_val.any() else None),
                   index=idx_all[m_train],
                   val_index=(idx_all[m_val] if m_val.any() else None))
+
+        # Shared deployment postprocessing is calibrated per training user on
+        # that user's inner train/val only, then aggregated (median); held-out
+        # test labels are never passed to the calibration helper.
+        calibrated = []
+        calibration_excluded = {}
+        if m_val.any():
+            for uk in train_users:
+                tr_u = m_train & (user_arr == uk)
+                va_u = m_val & (user_arr == uk)
+                if not tr_u.any() or not va_u.any():
+                    continue
+                p_tr_n = model.predict(Xs[tr_u], index=idx_all[tr_u]).reshape(-1)
+                p_va_n = model.predict(Xs[va_u], index=idx_all[va_u]).reshape(-1)
+                cap_tr = np.array([pre[u]["cap"] for u in user_arr[tr_u]])
+                cap_va = np.array([pre[u]["cap"] for u in user_arr[va_u]])
+                p_tr = denormalize_target(p_tr_n, cap_tr)
+                p_va = denormalize_target(p_va_n, cap_va)
+                p_tr = apply_constraints(p_tr[:, None], data["pbus"][tr_u],
+                                         nonnegative=not bool(base_cfg.get("preprocess", {}).get("allow_negative_power", False)),
+                                         sum_consistency=False)[:, 0]
+                p_va = apply_constraints(p_va[:, None], data["pbus"][va_u],
+                                         nonnegative=not bool(base_cfg.get("preprocess", {}).get("allow_negative_power", False)),
+                                         sum_consistency=False)[:, 0]
+                info = resolve_auto_postprocess_and_decision_thr(
+                    y_train=y_phys[tr_u].reshape(-1), y_val=y_phys[va_u].reshape(-1),
+                    pred_val=p_va, val_index=idx_all[va_u], on_thr_w=on_thr_map[uk],
+                    cfg_decision_thr_w="auto", cfg_post_min_on="auto",
+                    cfg_post_fill_off="auto", pred_train=p_tr,
+                    train_index=idx_all[tr_u], calibrated_model=mname,
+                    pbus_mode=selected_mode)
+                if info[3].get("eval_split") != "val" or info[4].get("eval_split") != "val":
+                    reason = f"helper_eval_split={info[3].get('eval_split')}/{info[4].get('eval_split')}"
+                    calibration_excluded[uk] = reason
+                    log.warning("[%s] %s 后处理校准跳过：验证集不可用（%s），不以 train 代替 val",
+                                fold_tag, uk, reason)
+                    continue
+                calibrated.append((uk, info[0], info[1], info[2]))
+        if calibrated:
+            global_decision = float(np.median([x[1] for x in calibrated]))
+            global_min_on = int(round(float(np.median([x[2] for x in calibrated]))))
+            global_fill_off = int(round(float(np.median([x[3] for x in calibrated]))))
+            cal_source = "median_of_per_training_user_validation_calibrations"
+        else:
+            global_decision = float(np.median([on_thr_map[u] for u in train_users]))
+            global_min_on, global_fill_off = 1, 3
+            cal_source = "fallback_no_usable_validation"
+        postprocess_calibration_by_model[mname] = {
+            "decision_thr_w": global_decision,
+            "post_min_on": global_min_on,
+            "post_fill_short_off": global_fill_off,
+            "source": cal_source,
+            "calibrated_users": [x[0] for x in calibrated],
+            "excluded_users": calibration_excluded,
+            "selection_split": "training_users_val_only",
+            "aggregation": "median",
+            "per_user_validation_choices": {
+                x[0]: {"decision_thr_w": x[1], "post_min_on": x[2], "post_fill_short_off": x[3]}
+                for x in calibrated
+            },
+        }
         model.save(fold_out / "models" / f"{mname}.pkl")
         results_by_split[mname] = {}
+        postprocessed_results_by_split[mname] = {}
         for split, m in (("train", m_train), ("val", m_val), ("test", m_test)):
             if m.sum() == 0:
                 continue
@@ -387,6 +579,17 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                                            sum_consistency=False)
             ev = _eval_per_user(y_phys[m], y_hat_phys, user_arr[m], on_thr_map, metric_names)
             results_by_split[mname][split] = ev["pooled_macro"]
+            pp = postprocess_calibration_by_model[mname]
+            pp_ev = _postprocessed_eval(y_phys[m], y_hat_phys[:, 0], user_arr[m], idx_all[m],
+                                        on_thr_map, pp["decision_thr_w"],
+                                        pp["post_min_on"], pp["post_fill_short_off"])
+            postprocessed_results_by_split[mname][split] = pp_ev["macro"]
+            for uk, vals in pp_ev["per_user"].items():
+                postprocessed_rows.append({"fold": fold_tag, "model": mname, "split": split,
+                                           "user_key": uk, **vals,
+                                           "decision_thr_w": pp["decision_thr_w"],
+                                           "post_min_on": pp["post_min_on"],
+                                           "post_fill_short_off": pp["post_fill_short_off"]})
             for uk in sorted(set(user_arr[m].tolist())):
                 row = {"fold": fold_tag, "model": mname, "split": split, "user_key": uk}
                 for mn in metric_names:
@@ -418,12 +621,32 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             split_rows.append(row)
     pd.DataFrame(split_rows).to_csv(fold_out / "metrics_by_split.csv", index=False, encoding="utf-8")
     pd.DataFrame(per_user_rows).to_csv(fold_out / "metrics_by_user.csv", index=False, encoding="utf-8")
+    pd.DataFrame(postprocessed_rows).to_csv(
+        fold_out / "metrics_postprocessed_by_user.csv", index=False, encoding="utf-8")
+    pp_split_rows = [{"fold": fold_tag, "model": mname, "split": split, **vals}
+                     for mname, by in postprocessed_results_by_split.items()
+                     for split, vals in by.items()]
+    pd.DataFrame(pp_split_rows).to_csv(
+        fold_out / "metrics_postprocessed_by_split.csv", index=False, encoding="utf-8")
     if daily_rows:
         pd.concat(daily_rows, ignore_index=True).to_csv(
             fold_out / "metrics_daily.csv", index=False, encoding="utf-8")
     _dump(fold_out / "meta.json", {
         "fold": fold_tag, "train_users": train_users, "test_users": test_users,
         "feature_names": names, "scale_cols": scale_cols, "scaler": scaler.state(),
+        "pbus_mode_configured_by_user": {uk: pre[uk].get("pbus_mode_configured") for uk in pre},
+        "infer_model_configured_by_user": {uk: pre[uk].get("infer_model_configured") for uk in pre},
+        "pbus_mode_requested": requested_mode, "pbus_mode_selected": selected_mode,
+        "pbus_mode_auto_validation": pbus_auto_validation,
+        "split_strategy_configured_by_user": {uk: pre[uk].get("split_strategy_configured") for uk in pre},
+        "split_strategy_effective_by_train_user": strategies,
+        "split_days_by_user": day_assign,
+        "val_ratio": val_ratio,
+        "postprocess_validation_calibration_by_model": postprocess_calibration_by_model,
+        "single_user_postprocess_configured_by_user": {
+            uk: pre[uk].get("postprocess_configured") for uk in pre
+        },
+        "metrics_postprocessed_by_split": postprocessed_results_by_split,
         "models": [s["name"] for s in base_cfg.get("models", [])],
         "target_col": (base_cfg.get("pooled") or {}).get("target_col"),
         "target_semantic": next((d.get("target_semantic") for d in pre.values()
@@ -443,6 +666,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     })
     (fold_out / DONE_MARKER).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
     return {"results_by_split": results_by_split, "per_user_rows": per_user_rows,
+            "postprocessed_rows": postprocessed_rows,
             "scaler": scaler, "feature_names": names}
 
 
@@ -507,16 +731,34 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
         if loo:
             folds = louo_folds(keep)
             louo_rows: list[dict] = []
+            louo_postprocessed_rows: list[dict] = []
             for train_users, held in folds:
                 tag = f"loo_hold_{held}"
                 res = _train_one_fold(pre, train_users, [held], base_cfg, out, tag)
                 for row in res["per_user_rows"]:
                     if row["split"] == "test":
                         louo_rows.append(row)
+                for row in res["postprocessed_rows"]:
+                    if row["split"] == "test":
+                        louo_postprocessed_rows.append(row)
             louo_df = pd.DataFrame(louo_rows)
+            louo_post_df = pd.DataFrame(louo_postprocessed_rows)
             louo_df.to_csv(out / "louo_summary.csv", index=False, encoding="utf-8")
-            # 汇总：每模型 LOUO 均值/最差
+            louo_post_df.to_csv(out / "louo_postprocessed_summary.csv", index=False, encoding="utf-8")
+            # 汇总：原始功率阈值口径与部署后处理状态口径分别汇总。
             summary = {}
+            post_summary = {}
+            if not louo_post_df.empty:
+                for mname, g in louo_post_df.groupby("model"):
+                    post_summary[mname] = {
+                        "f1_mean": float(g["f1"].mean()),
+                        "f1_min": float(g["f1"].min()),
+                        "precision_mean": float(g["precision"].mean()),
+                        "recall_mean": float(g["recall"].mean()),
+                        "fp_sum": int(g["fp"].sum()), "fn_sum": int(g["fn"].sum()),
+                        "n_users": int(g["user_key"].nunique()),
+                    }
+            _dump(out / "louo_postprocessed_summary.json", post_summary)
             if not louo_df.empty:
                 for mname, g in louo_df.groupby("model"):
                     summary[mname] = {
@@ -528,7 +770,7 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
             _dump(out / "louo_summary.json", summary)
             log.info("LOUO 汇总: %s", summary)
             return PooledResult(Status.OK, f"loo folds={len(folds)}", str(out),
-                                metrics=summary)
+                                metrics={"raw": summary, "postprocessed": post_summary})
         else:
             res = _train_one_fold(pre, keep, [], base_cfg, out, "")
             # 非 LOO 时 test 为空（train/val 切分），best 模型按 val F1 选
@@ -596,17 +838,26 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                                  nonnegative=not allow_negative, sum_consistency=False)[:, 0]
 
         user_post_proxy = (meta.get("postprocess_map") or {}).get(user_key) or {}
+        pooled_cal = (meta.get("postprocess_validation_calibration_by_model") or {}).get(model_name) or {}
         user_meta_proxy = {
             "on_thr_w": (meta.get("on_thr_map") or {}).get(user_key, pre["on_thr_w"]),
-            "decision_thr_w": (meta.get("decision_thr_map") or {}).get(user_key),
-            "post_min_on": user_post_proxy.get("post_min_on"),
-            "post_fill_short_off": user_post_proxy.get("post_fill_short_off"),
+            "decision_thr_w": pooled_cal.get("decision_thr_w",
+                                               (meta.get("decision_thr_map") or {}).get(user_key)),
+            "post_min_on": pooled_cal.get("post_min_on", user_post_proxy.get("post_min_on")),
+            "post_fill_short_off": pooled_cal.get("post_fill_short_off",
+                                                   user_post_proxy.get("post_fill_short_off")),
         }
+        # A pooled validation-calibrated shared policy takes precedence over the
+        # new user's single-user inference settings; those remain recorded in config.
+        infer_cfg = dict(user_cfg)
+        if pooled_cal:
+            infer_cfg.update({"decision_thr_w": "auto", "post_min_on": "auto",
+                              "post_fill_short_off": "auto"})
         on_thr, dec_thr, _ = resolve_infer_thresholds(
-            user_key, user_cfg, user_meta_proxy, model_name=model_name
+            user_key, infer_cfg, user_meta_proxy, model_name=model_name
         )
         post_min_on, post_fill_off, postproc_info = resolve_infer_postprocess_params(
-            user_key, user_cfg, user_meta_proxy, model_name=model_name
+            user_key, infer_cfg, user_meta_proxy, model_name=model_name
         )
         pred_state = postprocess_state(pred, dec_thr, post_min_on, post_fill_off)
         pred_prob = state_probability(pred, dec_thr)
@@ -625,6 +876,12 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                                        metric_names, on_thr_w=on_thr)
                 _dump(out / "offline_metrics.json", offline)
         target_state = np.where(np.isnan(target_np), np.nan, (target_np >= on_thr).astype(float))
+        offline_postprocessed = None
+        valid_truth = np.isfinite(target_np)
+        if valid_truth.any():
+            offline_postprocessed = _binary_state_metrics(
+                target_np[valid_truth], pred_state[valid_truth], on_thr)
+            _dump(out / "offline_postprocessed_metrics.json", offline_postprocessed)
         result_csv = out / INFERENCE_RESULT_REL
         result_csv.parent.mkdir(parents=True, exist_ok=True)
         df_result = pd.DataFrame({

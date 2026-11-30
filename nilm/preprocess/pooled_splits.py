@@ -15,7 +15,7 @@ from __future__ import annotations
 import pandas as pd
 
 from nilm.common.logging import get_logger
-from nilm.preprocess.splits import _daily_on_off, _days, _ratio_assign
+from nilm.preprocess.splits import _daily_on_off, _days, _ratio_assign, initial_split
 
 log = get_logger("preprocess.pooled_splits")
 
@@ -45,7 +45,7 @@ def assign_pooled_splits(
     train_users: list[str],
     test_users: list[str],
     val_ratio: float = 0.2,
-    strategy: str = "stratified_by_state",
+    strategy: str | dict[str, str] = "stratified_by_state",
 ) -> dict[str, dict[str, str]]:
     """分配 (user_key, date_str) -> train/val/test。
 
@@ -62,22 +62,42 @@ def assign_pooled_splits(
     ratios = [1.0 - val_ratio, val_ratio, 0.0]  # train/val/test（test 由用户级决定）
     out: dict[str, dict[str, str]] = {}
     for uk in train_users:
-        index, target, on_thr = user_frames[uk]
+        frame = user_frames[uk]
+        index, target, on_thr = frame[:3]
+        daily_quality = frame[3] if len(frame) > 3 else None
+        valid_mask = frame[4] if len(frame) > 4 else pd.Series(True, index=index)
         days = _days(index)
-        if strategy == "stratified_by_state":
+        user_strategy = strategy.get(uk, "stratified_by_state") if isinstance(strategy, dict) else strategy
+        if user_strategy == "auto":
+            # pooled auto applies the quality/continuity-aware splitter to the inner
+            # train/val partition only; the outer LOUO held user remains all-test.
+            ratios_auto = [1.0 - val_ratio, val_ratio, 0.0]
+            masks = initial_split(index, ratios_auto, strategy="auto",
+                                  target=target, on_thr_w=float(on_thr),
+                                  daily_quality=daily_quality, valid_mask=valid_mask)
+            day_values = {}
+            for d in days:
+                at_day = index.normalize() == d
+                states = [name for name in ("train", "val", "test")
+                          if bool(masks[name].loc[at_day].any())]
+                if len(states) != 1:
+                    raise ValueError(f"auto split failed to assign exactly one split for {uk} {d}: {states}")
+                day_values[d] = states[0]
+            assign = day_values
+        elif user_strategy == "stratified_by_state":
             state_map = _daily_on_off(index, target, float(on_thr))
             if state_map is None:
                 log.warning("[%s] 缺 target/on_thr，退化为 time 切分", uk)
                 assign = _ratio_assign(days, ratios)
             else:
                 assign = _assign_days_by_state(days, state_map, ratios)
-        elif strategy == "time":
+        elif user_strategy == "time":
             assign = _ratio_assign(days, ratios)
         else:
-            raise ValueError(f"pooled split_strategy 仅支持 stratified_by_state/time: {strategy}")
+            raise ValueError(f"pooled split_strategy 仅支持 auto/stratified_by_state/time: {user_strategy}")
         out[uk] = {d.strftime("%Y-%m-%d"): assign[d] for d in days}
     for uk in test_users:
-        index, _, _ = user_frames[uk]
+        index, _, _ = user_frames[uk][:3]
         out[uk] = {d.strftime("%Y-%m-%d"): "test" for d in _days(index)}
     return out
 

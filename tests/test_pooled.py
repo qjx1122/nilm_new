@@ -90,6 +90,17 @@ def test_assign_pooled_splits_loo_and_time():
         assign_pooled_splits(frames, ["u1"], [], strategy="unknown")
 
 
+def test_assign_pooled_splits_auto_inner_partition_and_held_user():
+    frames = {"u1": _make_user_frame(24, True), "u2": _make_user_frame(24, False),
+              "held": _make_user_frame(12, True)}
+    assigned = assign_pooled_splits(frames, ["u1", "u2"], ["held"],
+                                    val_ratio=0.2, strategy={"u1": "auto", "u2": "auto"})
+    assert set(assigned["held"].values()) == {"test"}
+    for uk in ("u1", "u2"):
+        assert set(assigned[uk].values()) == {"train", "val"}
+        assert len(assigned[uk]) == 24
+
+
 def test_pooled_task_smoke(tmp_path):
     """pooled_task 端到端烟雾：合成 2 用户 -> 训练 -> 新用户推理（ridge only 快速）。"""
     from pathlib import Path
@@ -149,6 +160,8 @@ def test_pooled_task_smoke(tmp_path):
     base_cfg["quality"]["day_gate"] = False
     base_cfg["quality"]["min_days"] = 1
     base_cfg["preprocess"]["min_overlap"] = 0.1
+    base_cfg["pooled"]["pbus_mode"] = "auto"
+    base_cfg["pooled"]["pbus_auto_selector_model"] = "ridge"
 
     scans = {r.user_key: r for r in scan_root(data_root / "trains", "train") if r.ok}
     assert len(scans) == 2
@@ -156,8 +169,9 @@ def test_pooled_task_smoke(tmp_path):
         uk: {"target_col": ("p1" if uk.endswith("0001") else "p2"),
              "target_semantic": "device_x_active_power",
              "on_thr_w": 10.0, "split_ratios": [0.6, 0.2, 0.2],
-             "split_strategy": "stratified_by_state", "post_min_on": 1,
-             "post_fill_short_off": 3, "branch_scale": 1.0}
+             "split_strategy": "auto", "pbus_mode": ("raw" if uk.endswith("0001") else "scaled"),
+             "post_min_on": "auto",
+             "post_fill_short_off": "auto", "decision_thr_w": "auto", "branch_scale": 1.0}
         for uk in scans
     }
     out_root = tmp_path / "outputs"
@@ -168,18 +182,48 @@ def test_pooled_task_smoke(tmp_path):
     pooled_meta = __import__("json").loads((Path(res.output_dir) / "meta.json").read_text(encoding="utf-8"))
     assert pooled_meta["target_semantic"] == "device_x_active_power"
     assert set(pooled_meta["target_col_by_user"].values()) == {"p1", "p2"}
+    assert pooled_meta["pbus_mode_requested"] == "auto"
+    assert pooled_meta["pbus_mode_selected"] in {"raw", "scaled"}
+    assert pooled_meta["pbus_mode_auto_validation"]["selector_model"] == "ridge"
+    assert set(pooled_meta["split_strategy_effective_by_train_user"].values()) == {"auto"}
+    assert pooled_meta["postprocess_validation_calibration_by_model"]["ridge"]["selection_split"] == "training_users_val_only"
     assert (Path(res.output_dir) / "models" / "ridge.pkl").exists()
     assert (Path(res.output_dir) / "metrics_by_user.csv").exists()
+    assert (Path(res.output_dir) / "metrics_postprocessed_by_user.csv").exists()
+    assert (Path(res.output_dir) / "metrics_postprocessed_by_split.csv").exists()
+
+    # LOUO safety: each held user is test-only; calibration records only the
+    # remaining training user's validation data.
+    loo_root = tmp_path / "loo_outputs"
+    loo_res = run_pooled_train(sorted(scans.keys()), scans, user_cfgs, base_cfg,
+                               loo_root, target_col="p1", loo=True)
+    assert loo_res.status == "OK", loo_res.message
+    assert (Path(loo_res.output_dir) / "louo_postprocessed_summary.csv").exists()
+    assert (Path(loo_res.output_dir) / "louo_postprocessed_summary.json").exists()
+    for held in scans:
+        fold = Path(loo_res.output_dir) / f"loo_hold_{held}"
+        fold_meta = __import__("json").loads((fold / "meta.json").read_text(encoding="utf-8"))
+        assert fold_meta["test_users"] == [held]
+        calibrated_users = fold_meta["postprocess_validation_calibration_by_model"]["ridge"]["calibrated_users"]
+        assert held not in calibrated_users
+        assert set(calibrated_users).issubset(set(fold_meta["train_users"]))
+        assert fold_meta["pbus_mode_auto_validation"]["requested"] == "auto"
 
     infer_scans = {r.user_key: r for r in scan_root(data_root / "infers", "infer") if r.ok}
     assert uk_new in infer_scans
     res2 = run_pooled_infer(uk_new, infer_scans[uk_new],
                             {"target_col": "p1", "target_semantic": "device_x_active_power",
-                             "on_thr_w": 10.0, "post_min_on": 1,
-                             "post_fill_short_off": 3, "branch_scale": 1.0},
+                             "on_thr_w": 10.0, "decision_thr_w": 999.0,
+                             "post_min_on": 96, "post_fill_short_off": 0,
+                             "branch_scale": 1.0},
                             base_cfg, out_root, target_col="p1")
     assert res2.status == "OK", res2.message
     assert (Path(res2.output_dir) / "predictions" / "inference_result.csv").exists()
+    infer_meta = __import__("json").loads((Path(res2.output_dir) / "meta.json").read_text(encoding="utf-8"))
+    pooled_choice = pooled_meta["postprocess_validation_calibration_by_model"]["ridge"]
+    assert infer_meta["decision_thr_w"] == pytest.approx(pooled_choice["decision_thr_w"])
+    assert infer_meta["post_min_on"] == pooled_choice["post_min_on"]
+    assert infer_meta["post_fill_short_off"] == pooled_choice["post_fill_short_off"]
 
 
 def test_apply_pt_ct():
