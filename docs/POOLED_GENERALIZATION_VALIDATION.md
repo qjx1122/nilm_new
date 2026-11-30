@@ -7,7 +7,7 @@
 新增行为：
 
 1. **每个 LOUO fold 的 pooled `pbus_mode=auto`**：在该折训练用户的 train/val 内，用 selector 模型比较 raw 与 scaled。scaled 只有在 val 用户宏平均 MAE 至少改善 5%，且宏平均 F1 不低于 raw 超过 0.015 时才胜出，否则保留 raw。held-out 用户不参与模式选择。selector 默认取所有用户一致的 `infer_model`；若不一致，则取 base 配置模型列表首个模型；可由 `pooled.pbus_auto_selector_model` 显式指定。被选变换在该折所有模型中共用。
-2. **`split_strategy=auto`**：用户级配置值会传入 pooled 的内层划分器。对每个训练用户，使用 quality-aware 连续日期块切分器在 80/20 train/val 间选择；held-out 用户仍由 LOUO 外层整户指定为 test，不参与 auto 切分。提供有效样本覆盖率、日质量表与开关状态供 auto 选择。
+2. **`split_strategy=auto`**：用户级显式配置值会传入 pooled 的内层划分器。若用户没有显式配置该项，pooled 使用 `base_universal.yaml` 的 `pooled.split_strategy`，不会让 resolver 注入的单用户硬编码默认值覆盖它。对每个训练用户，使用 quality-aware 连续日期块切分器在 80/20 train/val 间选择；held-out 用户仍由 LOUO 外层整户指定为 test，不参与 auto 切分。提供有效样本覆盖率、日质量表与开关状态供 auto 选择。
 3. **共享后处理参数**：每个模型分别在每个训练用户的 val 上调用已有 auto 后处理/decision 阈值校准；各用户得出的参数取中位数作为该 fold 的共享阈值与游程参数。仅训练用户标签可用于校准。以该共享设置计算 train/val/test 的后处理分类指标；raw 回归和原始阈值指标保留不变。推理时若模型 meta 有 pooled 校准结果，则优先继承它，而不采用新用户 JSON 中的单户决策/游程值。
 4. **审计产物**：fold `meta.json` 写入所请求/选定的 pbus 模式、候选 val 指标和选择规则、逐户 split 策略与实际逐日 split 归属、阈值校准来源/用户、训练用户原始单户后处理配置。另输出 `metrics_postprocessed_by_user.csv`、`metrics_postprocessed_by_split.csv`；LOUO 根目录也会输出 `louo_postprocessed_summary.csv/json`，与原始 `louo_summary.csv/json` 分口径汇总。带真值的 pooled infer 另生成 `offline_postprocessed_metrics.json`。
 
@@ -107,6 +107,10 @@ python scripts/run_pooled.py `
 ```
 
 检查最终训练根 `meta.json` 中的全开发池 pbus 与 postprocess 校准记录，并确认 `infer_model` 锁定为 `transformer`。随后只对独立审计户运行 `--stage infer --user-key <audit_user> --universal-dir <final_train_dir>`。审计户不得出现在开发池、参数选择或阈值校准中。若审计后改参，该户转为开发数据，必须另换未触碰用户。
+
+## 故障排查：`pooled split_strategy 仅支持 auto/stratified_by_state/time: stratified_day`
+
+若 `time_filters.json` 某户省略 `split_strategy`，`resolve_user_config` 会补上单用户硬编码默认值 `stratified_day`。此前 pooled 代码误把该默认值当成用户显式配置，传给只接受 `auto`、`stratified_by_state`、`time` 的 pooled 切分器而报错。修复后：**只有 time_filters 用户层/`_default` 等配置明确提供的 split strategy 才覆盖 pooled 策略；resolver 标记为 `default(硬编码)` 的值忽略，回退 `base_universal.yaml: pooled.split_strategy`**。因此缺省用户会使用 pooled 默认策略，显式 `auto` 用户仍走 AUTO 切分。
 
 ## 回传给 Agent 的验证包
 

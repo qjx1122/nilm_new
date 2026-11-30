@@ -90,6 +90,17 @@ def test_assign_pooled_splits_loo_and_time():
         assign_pooled_splits(frames, ["u1"], [], strategy="unknown")
 
 
+def test_pooled_split_strategy_ignores_resolver_default_but_honors_explicit_override():
+    from nilm.pipeline.pooled_task import _explicit_user_setting
+
+    assert _explicit_user_setting({"split_strategy": "stratified_day",
+                                   "_provenance": {"split_strategy": "default(硬编码)"}},
+                                  "split_strategy") is None
+    assert _explicit_user_setting({"split_strategy": "auto",
+                                   "_provenance": {"split_strategy": "user-key"}},
+                                  "split_strategy") == "auto"
+
+
 def test_assign_pooled_splits_auto_inner_partition_and_held_user():
     frames = {"u1": _make_user_frame(24, True), "u2": _make_user_frame(24, False),
               "held": _make_user_frame(12, True)}

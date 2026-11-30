@@ -59,6 +59,14 @@ NON_SCALED_COLS = {"slot", "hour", "minute", "day_of_week", "is_weekend",
                    "month", "day_of_year", "pbus"}
 
 
+def _explicit_user_setting(user_cfg: dict, key: str):
+    """Return a user config override, ignoring resolver-injected hardcoded defaults."""
+    provenance = user_cfg.get("_provenance") or {}
+    if provenance.get(key) == "default(硬编码)":
+        return None
+    return user_cfg.get(key)
+
+
 class PooledTaskError(Exception):
     def __init__(self, status: str, message: str) -> None:
         super().__init__(message)
@@ -281,7 +289,9 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         "target_cols": target_cols,
         "target_semantic": user_cfg.get("target_semantic"),
         "pbus_mode_configured": user_cfg.get("pbus_mode"),
-        "split_strategy_configured": user_cfg.get("split_strategy"),
+        # A resolver-injected single-user hardcoded default must not override
+        # the pooled base strategy; explicit user/time_filters values do.
+        "split_strategy_configured": _explicit_user_setting(user_cfg, "split_strategy"),
         "infer_model_configured": user_cfg.get("infer_model"),
         "postprocess_configured": {
             "decision_thr_w": user_cfg.get("decision_thr_w"),
