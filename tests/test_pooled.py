@@ -311,3 +311,23 @@ def test_pooled_runtime_has_private_module_namespace():
     assert pooled_task.build_features is pooled_features.build_features
     assert pooled_task.build_features is not single_features.build_features
     assert pooled_task.build_features.__module__.startswith("nilm.pooled_runtime.")
+
+
+def test_pooled_split_implementation_matches_single_user_contract():
+    """Private pooled splits stay behaviorally aligned with single-user splits."""
+    from nilm.preprocess.splits import initial_split as single_initial_split
+    from nilm.pooled_runtime.preprocess.splits import initial_split as pooled_initial_split
+
+    index = pd.date_range("2026-01-01", periods=28 * 96, freq="15min")
+    day_no = ((index.normalize() - index.normalize()[0]).days.to_numpy())
+    target = pd.Series(np.where((day_no % 4 < 2), 75.0, 0.0), index=index)
+    ratios = [0.6, 0.2, 0.2]
+    for strategy in ("time", "stratified_day", "stratified", "global_stratified",
+                     "stratified_by_state", "auto"):
+        single = single_initial_split(index, ratios, strategy, target=target,
+                                      on_thr_w=20.0)
+        pooled = pooled_initial_split(index, ratios, strategy, target=target,
+                                      on_thr_w=20.0)
+        assert set(single) == set(pooled)
+        for split in single:
+            assert np.array_equal(single[split].to_numpy(), pooled[split].to_numpy()), strategy
