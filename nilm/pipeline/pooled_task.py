@@ -1,8 +1,8 @@
 """跨用户通用（pooled）任务编排 —— 新增链路，不影响单用户链路。
 
 与单用户链路（user_task.py）的关系：
-- 复用同一套 data_io / preprocess / models / evaluation 函数；
-- 差异仅在「池化拼接 + cap 归一化 + 全局 Scaler + LOUO 切分 + 通用模型落盘」；
+- 运行实现位于 nilm.pooled_runtime 私有命名空间，与单用户底层模块隔离；
+- 差异包括「独立预处理实现 + 池化拼接 + cap 归一化 + 全局 Scaler + LOUO 切分 + 通用模型落盘」；
 - 产物目录：outputs/universal/<target_col>/train/<ts>/（与 outputs/<user>/ 隔离）；
 - 推理：新用户（可只有总线）用通用模型零样本推理，cap 仅由其总线估计。
 
@@ -20,37 +20,37 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from nilm.analysis import identifiability_report
-from nilm.common.contracts import (INFER_RESULT_COLUMNS, INFERENCE_RESULT_REL,
+from nilm.pooled_runtime.analysis import identifiability_report
+from nilm.pooled_runtime.common.contracts import (INFER_RESULT_COLUMNS, INFERENCE_RESULT_REL,
                                    Status, split_user_key)
-from nilm.common.logging import get_logger
-from nilm.common.schema import bus_total
-from nilm.common.timefilter import filter_dataframe
-from nilm.data_io.csv_source import CsvBranchLoader, CsvBusLoader
-from nilm.data_io.validator import (daily_quality_table, invalid_data_days,
+from nilm.pooled_runtime.common.logging import get_logger
+from nilm.pooled_runtime.common.schema import bus_total
+from nilm.pooled_runtime.common.timefilter import filter_dataframe
+from nilm.pooled_runtime.data_io.csv_source import CsvBranchLoader, CsvBusLoader
+from nilm.pooled_runtime.data_io.validator import (daily_quality_table, invalid_data_days,
                                     quality_report)
-from nilm.evaluation import evaluate_all, evaluate_daily
-from nilm.models import MODEL_REGISTRY
-from nilm.models.base import BaseModel
-from nilm.models.constraints import apply_constraints
-from nilm.pipeline.auto_thresholds import (
+from nilm.pooled_runtime.evaluation import evaluate_all, evaluate_daily
+from nilm.pooled_runtime.models import MODEL_REGISTRY
+from nilm.pooled_runtime.models.base import BaseModel
+from nilm.pooled_runtime.models.constraints import apply_constraints
+from nilm.pooled_runtime.pipeline.auto_thresholds import (
     resolve_auto_postprocess_and_decision_thr,
     resolve_infer_postprocess_params,
     resolve_infer_thresholds,
     resolve_train_on_thr_w,
 )
-from nilm.postprocess.state import postprocess_state, state_probability
-from nilm.preprocess.align import align_frames, resample_bus
-from nilm.preprocess.clean import Cleaner
-from nilm.preprocess.dataset import DEFAULT_WINDOW, drop_invalid_rows
-from nilm.preprocess.features import build_features
-from nilm.preprocess.normalize import (apply_branch_scale, apply_pt_ct,
+from nilm.pooled_runtime.postprocess.state import postprocess_state, state_probability
+from nilm.pooled_runtime.preprocess.align import align_frames, resample_bus
+from nilm.pooled_runtime.preprocess.clean import Cleaner
+from nilm.pooled_runtime.preprocess.dataset import DEFAULT_WINDOW, drop_invalid_rows
+from nilm.pooled_runtime.preprocess.features import build_features
+from nilm.pooled_runtime.preprocess.normalize import (apply_branch_scale, apply_pt_ct,
                                        cap_from_bus, denormalize_target,
                                        normalize_features, normalize_target)
-from nilm.preprocess.pooled_splits import (assign_pooled_splits, louo_folds,
+from nilm.pooled_runtime.preprocess.pooled_splits import (assign_pooled_splits, louo_folds,
                                            split_mask_for_index)
-from nilm.preprocess.scaling import TrainFitScaler
-from nilm.preprocess.target import build_target, resolve_target_cols
+from nilm.pooled_runtime.preprocess.scaling import TrainFitScaler
+from nilm.pooled_runtime.preprocess.target import build_target, resolve_target_cols
 
 log = get_logger("pipeline.pooled_task")
 

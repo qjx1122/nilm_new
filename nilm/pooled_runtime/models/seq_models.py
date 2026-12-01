@@ -1,0 +1,367 @@
+"""深度序列模型（M2，技术方案 §6.1）：LSTM / 1D-CNN / Transformer 时序回归。
+
+实现要点（与占位说明一致）：
+1. 适配器内部构造滑动窗口张量（左侧复制填充，保证逐点输出），对外仍暴露
+   BaseModel.fit/predict 的 (n, f) → (n, k) 矩阵接口——评估层对模型族无感知；
+2. 训练细节（窗口长度/轮数/批大小/学习率/早停耐心/设备/随机种子）经 params 传入；
+3. 持久化沿用 BaseModel 整对象 pickle（torch 模块可 pickle），推理路径零改动；
+4. 依赖 torch 写入 requirements-ml.txt，惰性导入——未安装时仅在实例化时报错。
+
+窗口语义（Seq2Point 逐点版）：预测时刻 t 的输入为 [t-L+1, t] 的特征序列
+（序列头部不足 L 时复制首行填充），标签为 t 时刻分路功率——推理时每个
+时间点都有输出，与扁平模型输出对齐。
+时间连续性（W-1 修复，2026-09-10）：fit/predict 接受 ``index`` 时间索引，
+窗口按 common.schema.segment_bounds 的连续段构造——间断两侧不拼窗、
+段头用段内首行填充；未提供索引时退回纯位置滑窗并告警（仅建议测试用）。
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from nilm.pooled_runtime.common.logging import get_logger
+from nilm.pooled_runtime.common.schema import MODEL_STEP, segment_bounds
+from nilm.pooled_runtime.models.base import BaseModel
+from nilm.pooled_runtime.models.registry import MODEL_REGISTRY
+
+log = get_logger("models.seq")
+
+
+def resolve_device(device: str = "auto") -> str:
+    """设备解析：'auto' 自动检测——有 CUDA 用 cuda，其次 Apple MPS，否则 cpu；
+    显式传 'cuda'/'cpu'/'mps' 则尊重配置（cuda 不可用时回退 cpu 并告警）。"""
+    import torch
+
+    if device == "auto":
+        if torch.cuda.is_available():
+            name = torch.cuda.get_device_name(0)
+            log.info("检测到 GPU（CUDA）: %s，深度模型将使用 GPU 训练/推理", name)
+            return "cuda"
+        if getattr(torch.backends, "mps", None) is not None and \
+                torch.backends.mps.is_available():
+            log.info("检测到 Apple MPS，深度模型将使用 MPS 训练/推理")
+            return "mps"
+        log.info("未检测到 GPU，深度模型使用 CPU 训练/推理")
+        return "cpu"
+    if device == "cuda" and not torch.cuda.is_available():
+        log.warning("配置指定 cuda 但 CUDA 不可用，回退 CPU")
+        return "cpu"
+    return device
+
+
+def _padded_windows(X: np.ndarray, window: int,
+                    bounds: list[tuple[int, int]] | None = None) -> np.ndarray:
+    """(n, f) → (n, window, f) 滑窗视图；头部复制首行填充（零拷贝 stride 视图）。
+
+    W-1 修复（2026-09-10，指南 §10「窗口必须连续」）：给定 ``bounds``
+    （common.schema.segment_bounds 的时间连续段）时，逐段构造——
+    每段头部只复制**该段首行**，间断两侧的时间点绝不进入同一窗口；
+    ``bounds=None`` 保留旧行为（整体头填充，纯位置滑窗，仅建议测试用）。
+    """
+    if bounds is None or (len(bounds) == 1 and bounds[0] == (0, len(X))):
+        pad = np.repeat(X[:1], window - 1, axis=0)
+        Xp = np.concatenate([pad, X], axis=0)
+        win = np.lib.stride_tricks.sliding_window_view(Xp, window, axis=0)
+        return np.swapaxes(win, 1, 2)  # (n, window, f)
+    return np.concatenate([_padded_windows(X[s:e], window) for s, e in bounds], axis=0)
+
+
+class _SeqTorchModel(BaseModel):
+    """torch 序列回归适配器基类：滑窗构造 / 训练循环 / 早停 / 批推理。"""
+
+    name = "seq_base"
+
+    def __init__(self, window: int = 96, epochs: int = 60, batch_size: int = 256,
+                 lr: float = 1e-3, patience: int = 8, device: str = "auto",
+                 random_state: int = 42, off_day_weight: float = 1.0,
+                 off_day_thr_w: float = 10.0, **params) -> None:
+        super().__init__(window=window, epochs=epochs, batch_size=batch_size,
+                         lr=lr, patience=patience, device=device,
+                         random_state=random_state, off_day_weight=off_day_weight,
+                         off_day_thr_w=off_day_thr_w, **params)
+
+    # 子类实现：返回 nn.Module，输入 (B, L, F) 输出 (B, K)
+    def _build_net(self, n_feat: int, n_out: int):
+        raise NotImplementedError
+
+    def _off_day_weights(self, y: np.ndarray, index) -> np.ndarray:
+        """全关日样本加权（⑯ 全关天虚报治理，2026-09-15）。
+
+        目标日为「全关日」（当日目标功率峰值 < off_day_thr_w）的点，损失权重乘
+        off_day_weight；权重按均值归一（整体损失量级不变，只改天型间相对权重），
+        用于对消「训练池开机天占比高 → 全关天 MSE 占比过小 → 全关日虚报得不到
+        充分抑制」的失效模式（2844 day_gate 试点 infer 实录定位）。
+        off_day_weight=1.0（默认）恒返回全 1，与历史行为逐位一致；
+        早停验证损失不加权（与基线早停语义一致，便于对照）。
+        index 缺省时退化为点级判定（管线恒提供时间索引，正常不达此分支）。
+        """
+        w = np.ones(len(y), np.float32)
+        boost = float(self.params.get("off_day_weight", 1.0))
+        if boost == 1.0 or len(y) == 0:
+            return w
+        thr = float(self.params.get("off_day_thr_w", 10.0))
+        y2 = np.asarray(y, np.float32)
+        y0 = y2[:, 0] if y2.ndim == 2 else y2
+        if index is None:
+            peak = y0
+        else:
+            import pandas as pd
+            day = pd.DatetimeIndex(index).floor("D")
+            peak = pd.Series(y0).groupby(day).transform("max").to_numpy()
+        off = peak < thr
+        w[off] = np.float32(boost)
+        if w.mean() > 0:
+            w = w / w.mean()
+        log.info("[%s] 全关日加权 off_day_weight=%.1f（thr=%.1fW）：全关日点 %d/%d，"
+                 "权重均值归一 1.0", self.name, boost, thr, int(off.sum()), len(w))
+        return w
+
+    def _bounds(self, index, n: int) -> list[tuple[int, int]]:
+        """由时间索引求连续段；index 缺省时退回纯位置单段（并告警，W-1）。"""
+        if index is None:
+            log.warning("[%s] 未提供时间索引，滑窗按纯位置构造（可能跨时间间断，"
+                        "违反指南 §10「窗口必须连续」）", self.name)
+            return [(0, n)]
+        import pandas as pd
+
+        bounds = segment_bounds(pd.DatetimeIndex(index), MODEL_STEP)
+        log.info("[%s] 滑窗按时间连续段构造：%d 段（步长 %s，间断处不跨段）",
+                 self.name, len(bounds), MODEL_STEP)
+        return bounds
+
+    def fit(self, X, y, feature_names=None, X_val=None, y_val=None,
+            index=None, val_index=None) -> None:
+        import torch
+
+        seed = int(self.params["random_state"])
+        torch.manual_seed(seed)
+        rng = np.random.default_rng(seed)   # 打乱用独立 RNG（同种子可复现）
+        window = int(self.params["window"])
+        device = torch.device(resolve_device(self.params["device"]))
+        self._n_feat, self._n_out = X.shape[1], y.shape[1]
+        self._net = self._build_net(self._n_feat, self._n_out).to(device)
+
+        Xw = _padded_windows(np.asarray(X, np.float32), window,
+                             self._bounds(index, len(X)))
+        yt = np.asarray(y, np.float32)
+        # —— 全关日样本加权（⑯，2026-09-15）：在全关日虚报主导的户上按需启用
+        # （用户级 model_params: {"transformer": {"off_day_weight": 3.0}}）；
+        # 权重由原始瓦数量纲计算，须在标签标准化之前。
+        w_train = self._off_day_weights(yt, index)
+        # —— 标签标准化（0800 均值坍缩修复，2026-09-02）：y 原瓦数直接进 MSE 时，
+        # 随机初始化网络前期梯度全在「常数输出爬向 y 均值」方向；小样本×大 batch
+        # 下总步数不足以爬完，预测坍缩在远低于 on_thr_w 的窄带（F1=0 且 FP=0，
+        # 貌似保守实为未收敛）。训练在标准化域进行，predict 反标准化还原瓦数——
+        # 对照实验：0800 其他参数不动仅此一项，test F1 0→0.889。
+        self._y_mean = yt.mean(axis=0)
+        self._y_std = yt.std(axis=0)
+        self._y_std[self._y_std < 1e-6] = 1.0   # 常量标签防除零
+        yt = (yt - self._y_mean) / self._y_std
+        has_val = X_val is not None and y_val is not None and len(X_val) > 0
+        if has_val:
+            vb = self._bounds(val_index, len(X_val))
+            Xw_val = _padded_windows(np.asarray(X_val, np.float32), window, vb)
+            yv_n = (np.asarray(y_val, np.float32) - self._y_mean) / self._y_std
+            yv = torch.from_numpy(yv_n).to(device)   # 早停损失与训练同域
+
+        opt = torch.optim.Adam(self._net.parameters(), lr=float(self.params["lr"]))
+        loss_fn = torch.nn.MSELoss()
+        # —— batch 自适应护栏：保证每 epoch ≥8 步梯度更新（下限 16），
+        # 避免小样本×大 batch 的「每 epoch 2 步」欠训练；总步数过少时显式告警。
+        bs = min(int(self.params["batch_size"]), max(16, len(Xw) // 8))
+        total_steps = -(-len(Xw) // bs) * int(self.params["epochs"])
+        if bs < int(self.params["batch_size"]):
+            log.info("[%s] batch_size 自适应 %d→%d（训练样本 %d，保证每 epoch ≥8 步）",
+                     self.name, int(self.params["batch_size"]), bs, len(Xw))
+        if total_steps < 500:
+            log.warning("[%s] UNDER_TRAINED 风险：总梯度步数≈%d（<500），样本 %d×epochs %s "
+                        "可能不足以收敛，建议增大 epochs 或补充训练数据",
+                        self.name, total_steps, len(Xw), self.params["epochs"])
+        best_val, best_state, bad = float("inf"), None, 0
+
+        for epoch in range(int(self.params["epochs"])):
+            self._net.train()
+            perm = rng.permutation(len(Xw))
+            total = 0.0
+            for s in range(0, len(perm), bs):
+                idx = perm[s:s + bs]
+                xb = torch.from_numpy(np.ascontiguousarray(Xw[idx])).to(device)
+                yb = torch.from_numpy(yt[idx]).to(device)
+                opt.zero_grad()
+                wb = torch.from_numpy(w_train[idx]).to(device)
+                diff = self._net(xb) - yb
+                loss = (wb.unsqueeze(1) * diff * diff).mean()   # 加权 MSE（w 均值已归一）
+                loss.backward()
+                opt.step()
+                total += float(loss.detach()) * len(idx)
+            train_loss = total / len(Xw)
+
+            if has_val:  # 早停：验证损失不再下降 patience 轮则回滚最优权重
+                self._net.eval()
+                with torch.no_grad():
+                    pv = self._predict_windows(Xw_val, device)
+                    val_loss = float(loss_fn(pv, yv))
+                if val_loss < best_val - 1e-9:
+                    best_val, bad = val_loss, 0
+                    best_state = {k: v.detach().clone()
+                                  for k, v in self._net.state_dict().items()}
+                else:
+                    bad += 1
+                    if bad >= int(self.params["patience"]):
+                        log.info("[%s] 早停于 epoch %d（best val_loss=%.6f）",
+                                 self.name, epoch + 1, best_val)
+                        break
+            log.debug("[%s] epoch %d train_loss=%.6f", self.name, epoch + 1, train_loss)
+
+        if best_state is not None:
+            self._net.load_state_dict(best_state)
+        self._net.eval()
+
+    def _predict_windows(self, Xw: np.ndarray, device):
+        """批量前向（返回 torch.Tensor，调用方决定 detach/numpy）。"""
+        import torch
+
+        outs = []
+        bs = int(self.params["batch_size"])
+        for s in range(0, len(Xw), bs):
+            xb = torch.from_numpy(np.ascontiguousarray(Xw[s:s + bs])).to(device)
+            outs.append(self._net(xb))
+        return torch.cat(outs, dim=0)
+
+    def predict(self, X, index=None) -> np.ndarray:
+        import torch
+
+        # 每次推理独立解析设备：GPU 机器训练的模型可在 CPU 机器加载推理（反之亦然）
+        device = torch.device(resolve_device(self.params["device"]))
+        self._net.to(device)
+        Xw = _padded_windows(np.asarray(X, np.float32), int(self.params["window"]),
+                             self._bounds(index, len(X)))
+        self._net.eval()
+        with torch.no_grad():
+            out = self._predict_windows(Xw, device)
+        pred = out.cpu().numpy().reshape(len(X), self._n_out)
+        # 标签标准化的反变换（旧模型 pickle 无该属性时兼容直通）
+        if getattr(self, "_y_mean", None) is not None:
+            pred = pred * self._y_std + self._y_mean
+        return pred
+
+    # ---- 持久化：nn.Module 为局部类不可直接 pickle——只序列化权重 state_dict，
+    #      反序列化时经 _build_net 重建结构再载入权重（BaseModel.load 路径不变）。
+    def __getstate__(self) -> dict:
+        state = {k: v for k, v in self.__dict__.items() if k != "_net"}
+        if getattr(self, "_net", None) is not None:
+            state["_net_state_dict"] = {k: v.cpu() for k, v in
+                                        self._net.state_dict().items()}
+        return state
+
+    def __setstate__(self, state: dict) -> None:
+        net_state = state.pop("_net_state_dict", None)
+        self.__dict__.update(state)
+        if net_state is not None:
+            self._net = self._build_net(self._n_feat, self._n_out)
+            self._net.load_state_dict(net_state)
+            self._net.eval()
+
+
+@MODEL_REGISTRY.register("lstm")
+class LSTMDisaggregator(_SeqTorchModel):
+    """LSTM 时序回归：LSTM 末隐状态 → 全连接头。"""
+
+    name = "lstm"
+
+    def __init__(self, hidden_size: int = 64, num_layers: int = 1,
+                 dropout: float = 0.0, **params) -> None:
+        super().__init__(hidden_size=hidden_size, num_layers=num_layers,
+                         dropout=dropout, **params)
+
+    def _build_net(self, n_feat: int, n_out: int):
+        import torch.nn as nn
+
+        hidden = int(self.params["hidden_size"])
+        layers = int(self.params["num_layers"])
+
+        class Net(nn.Module):
+            def __init__(self) -> None:
+                super().__init__()
+                self.lstm = nn.LSTM(n_feat, hidden, num_layers=layers,
+                                    batch_first=True,
+                                    dropout=float(0.0 if layers == 1 else 0.1))
+                self.head = nn.Linear(hidden, n_out)
+
+            def forward(self, x):  # x: (B, L, F)
+                out, _ = self.lstm(x)
+                return self.head(out[:, -1])
+
+        return Net()
+
+
+@MODEL_REGISTRY.register("cnn1d")
+class CNN1DDisaggregator(_SeqTorchModel):
+    """1D-CNN 时序回归（Seq2Point 风格）：卷积堆叠 → 全局平均池化 → 全连接头。"""
+
+    name = "cnn1d"
+
+    def __init__(self, channels: int = 32, kernel_size: int = 5,
+                 num_blocks: int = 3, **params) -> None:
+        super().__init__(channels=channels, kernel_size=kernel_size,
+                         num_blocks=num_blocks, **params)
+
+    def _build_net(self, n_feat: int, n_out: int):
+        import torch.nn as nn
+
+        ch = int(self.params["channels"])
+        k = int(self.params["kernel_size"])
+        blocks = int(self.params["num_blocks"])
+
+        class Net(nn.Module):
+            def __init__(self) -> None:
+                super().__init__()
+                convs, c_in = [], n_feat
+                for _ in range(blocks):
+                    convs += [nn.Conv1d(c_in, ch, k, padding=k // 2), nn.ReLU()]
+                    c_in = ch
+                self.conv = nn.Sequential(*convs)
+                self.head = nn.Linear(ch, n_out)
+
+            def forward(self, x):  # x: (B, L, F) → Conv1d 期望 (B, F, L)
+                h = self.conv(x.transpose(1, 2))
+                return self.head(h.mean(dim=2))
+
+        return Net()
+
+
+@MODEL_REGISTRY.register("transformer")
+class TransformerDisaggregator(_SeqTorchModel):
+    """Transformer 时序回归：线性投影 + 位置编码 → Encoder → 末 token → 全连接头。"""
+
+    name = "transformer"
+
+    def __init__(self, d_model: int = 64, nhead: int = 4, num_layers: int = 2,
+                 dim_feedforward: int = 128, dropout: float = 0.1, **params) -> None:
+        super().__init__(d_model=d_model, nhead=nhead, num_layers=num_layers,
+                         dim_feedforward=dim_feedforward, dropout=dropout, **params)
+
+    def _build_net(self, n_feat: int, n_out: int):
+        import torch
+        import torch.nn as nn
+
+        d = int(self.params["d_model"])
+        window = int(self.params["window"])
+
+        class Net(nn.Module):
+            def __init__(self, p) -> None:
+                super().__init__()
+                self.proj = nn.Linear(n_feat, d)
+                self.pos = nn.Parameter(torch.zeros(1, window, d))
+                layer = nn.TransformerEncoderLayer(
+                    d_model=d, nhead=int(p["nhead"]),
+                    dim_feedforward=int(p["dim_feedforward"]),
+                    dropout=float(p["dropout"]), batch_first=True)
+                self.enc = nn.TransformerEncoder(layer, int(p["num_layers"]))
+                self.head = nn.Linear(d, n_out)
+
+            def forward(self, x):  # x: (B, L, F)
+                h = self.proj(x) + self.pos[:, :x.shape[1]]
+                return self.head(self.enc(h)[:, -1])
+
+        return Net(self.params)

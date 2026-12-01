@@ -31,10 +31,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import yaml  # noqa: E402
 
-from nilm.common.logging import get_logger, setup_logging  # noqa: E402
-from nilm.data_io.discovery import scan_root  # noqa: E402
+from nilm.pooled_runtime.common.logging import get_logger, setup_logging  # noqa: E402
+from nilm.pooled_runtime.data_io.discovery import scan_root  # noqa: E402
 from nilm.pipeline.pooled_task import run_pooled_infer, run_pooled_train  # noqa: E402
-from nilm.pipeline.user_config import (load_time_filter_config,  # noqa: E402
+from nilm.pooled_runtime.pipeline.user_config import (load_time_filter_config,  # noqa: E402
                                        resolve_user_config)
 
 log = get_logger("cli.pooled")

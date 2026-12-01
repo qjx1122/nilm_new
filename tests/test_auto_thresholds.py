@@ -483,7 +483,7 @@ def test_auto_run_cli_and_ensure_user_config_auto_thresholds(tmp_path: Path):
 
 # ---------------------------------------------------------------- 7. pooled 通用链路 auto 阈值兼容与黄色日志
 def test_pooled_train_and_infer_auto_thresholds(tmp_path: Path, base_cfg: dict, caplog):
-    from nilm.data_io.discovery import scan_root
+    from nilm.pooled_runtime.data_io.discovery import scan_root
     from nilm.pipeline.pooled_task import run_pooled_infer, run_pooled_train
 
     uk2 = "800080270709_4206602981959"

@@ -4,11 +4,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from nilm.preprocess.normalize import (apply_branch_scale, apply_pt_ct,
+from nilm.pooled_runtime.preprocess.normalize import (apply_branch_scale, apply_pt_ct,
                                        cap_from_bus, compute_cap,
                                        denormalize_target, normalize_features,
                                        normalize_target)
-from nilm.preprocess.pooled_splits import (assign_pooled_splits, louo_folds,
+from nilm.pooled_runtime.preprocess.pooled_splits import (assign_pooled_splits, louo_folds,
                                            split_mask_for_index)
 
 
@@ -117,7 +117,7 @@ def test_pooled_task_smoke(tmp_path):
     from pathlib import Path
 
     import yaml
-    from nilm.data_io.discovery import scan_root
+    from nilm.pooled_runtime.data_io.discovery import scan_root
     from nilm.pipeline.pooled_task import run_pooled_infer, run_pooled_train
 
     data_root = tmp_path / "data"
@@ -251,8 +251,8 @@ def test_apply_pt_ct():
 
 
 def test_pt_ct_config_defaults():
-    from nilm.common.contracts import CONFIG_RULES
-    from nilm.pipeline.user_config import resolve_user_config
+    from nilm.pooled_runtime.common.contracts import CONFIG_RULES
+    from nilm.pooled_runtime.pipeline.user_config import resolve_user_config
     assert CONFIG_RULES["pt_ratio"]["default"] == 1.0
     assert CONFIG_RULES["ct_ratio"]["default"] == 1.0
     cfg = {"_default": {"on_thr_w": 10.0}, "800080270001_4200000000001": {"target_col": "p1"}}
@@ -274,8 +274,8 @@ def test_apply_branch_scale():
 
 
 def test_branch_scale_config_defaults():
-    from nilm.common.contracts import CONFIG_RULES
-    from nilm.pipeline.user_config import resolve_user_config
+    from nilm.pooled_runtime.common.contracts import CONFIG_RULES
+    from nilm.pooled_runtime.pipeline.user_config import resolve_user_config
     assert CONFIG_RULES["branch_scale"]["default"] == 1.0
     cfg = {"_default": {"on_thr_w": 10.0}, "800080270001_4200000000001": {"target_col": "p1"}}
     merged = resolve_user_config("800080270001_4200000000001", cfg)
@@ -297,3 +297,17 @@ def test_quality_before_ptct():
     bus_pri = apply_pt_ct(bus_sec, pt_ratio=100.0, ct_ratio=120.0)
     q_pri = daily_quality_table(bus_pri, br, 96, 70, False)
     assert int(q_pri["qualified"].sum()) == 0
+
+
+def test_pooled_runtime_has_private_module_namespace():
+    """Pooled implementation must not import mutable single-user modules."""
+    import inspect
+    from nilm.pipeline import pooled_task
+    from nilm.pooled_runtime import preprocess
+    from nilm.preprocess import features as single_features
+    from nilm.pooled_runtime.preprocess import features as pooled_features
+
+    assert inspect.getfile(single_features) != inspect.getfile(pooled_features)
+    assert pooled_task.build_features is pooled_features.build_features
+    assert pooled_task.build_features is not single_features.build_features
+    assert pooled_task.build_features.__module__.startswith("nilm.pooled_runtime.")
