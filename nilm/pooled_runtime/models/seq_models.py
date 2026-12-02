@@ -130,7 +130,7 @@ class _SeqTorchModel(BaseModel):
         return bounds
 
     def fit(self, X, y, feature_names=None, X_val=None, y_val=None,
-            index=None, val_index=None) -> None:
+            index=None, val_index=None, sample_weight=None) -> None:
         import torch
 
         seed = int(self.params["random_state"])
@@ -148,6 +148,15 @@ class _SeqTorchModel(BaseModel):
         # （用户级 model_params: {"transformer": {"off_day_weight": 3.0}}）；
         # 权重由原始瓦数量纲计算，须在标签标准化之前。
         w_train = self._off_day_weights(yt, index)
+        if sample_weight is not None:
+            user_w = np.asarray(sample_weight, np.float32).reshape(-1)
+            if len(user_w) != len(w_train) or not np.isfinite(user_w).all() or (user_w < 0).any():
+                raise ValueError("sample_weight must be finite, nonnegative and match training rows")
+            # Keep the existing off-day weighting, then normalize the combined weights
+            # so the overall loss scale remains comparable to the historical baseline.
+            w_train *= user_w
+            if w_train.mean() > 0:
+                w_train /= w_train.mean()
         # —— 标签标准化（0800 均值坍缩修复，2026-09-02）：y 原瓦数直接进 MSE 时，
         # 随机初始化网络前期梯度全在「常数输出爬向 y 均值」方向；小样本×大 batch
         # 下总步数不足以爬完，预测坍缩在远低于 on_thr_w 的窄带（F1=0 且 FP=0，

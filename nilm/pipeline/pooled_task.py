@@ -507,11 +507,23 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     for spec in base_cfg.get("models", []):
         mname, params = spec["name"], dict(spec.get("params", {}))
         model = MODEL_REGISTRY.create(mname, **params)
+        fit_kwargs = {}
+        # Optional user-balanced Transformer loss: each training user contributes
+        # equal total sample weight, irrespective of its number of valid rows.
+        # Disabled by default so existing runs remain bit-for-bit comparable.
+        if mname == "transformer" and bool(params.get("user_balanced", False)):
+            train_user = user_arr[m_train]
+            counts = {u: int(np.sum(train_user == u)) for u in np.unique(train_user)}
+            fit_kwargs["sample_weight"] = np.asarray(
+                [1.0 / counts[u] for u in train_user], dtype=np.float32)
+            # Normalize to mean one; each user still has equal total mass.
+            fit_kwargs["sample_weight"] *= len(fit_kwargs["sample_weight"]) / max(
+                float(fit_kwargs["sample_weight"].sum()), 1e-12)
         model.fit(Xs[m_train], y_norm[m_train], feature_names=names,
                   X_val=(Xs[m_val] if m_val.any() else None),
                   y_val=(y_norm[m_val] if m_val.any() else None),
                   index=idx_all[m_train],
-                  val_index=(idx_all[m_val] if m_val.any() else None))
+                  val_index=(idx_all[m_val] if m_val.any() else None), **fit_kwargs)
 
         # Shared deployment postprocessing is calibrated per training user on
         # that user's inner train/val only, then aggregated (median); held-out
