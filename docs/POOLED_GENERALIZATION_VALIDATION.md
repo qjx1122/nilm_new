@@ -6,15 +6,15 @@
 
 新增行为：
 
-1. **每个 LOUO fold 的 pooled `pbus_mode=auto`**：在该折训练用户的 train/val 内，用 selector 模型比较 raw 与 scaled。scaled 只有在 val 用户宏平均 MAE 至少改善 5%，且宏平均 F1 不低于 raw 超过 0.015 时才胜出，否则保留 raw。held-out 用户不参与模式选择。selector 默认取所有用户一致的 `infer_model`；若不一致，则取 base 配置模型列表首个模型；可由 `pooled.pbus_auto_selector_model` 显式指定。被选变换在该折所有模型中共用。
+1. **每个 LOUO fold 的 pooled `pbus_mode=auto`**：为避免每折额外拟合 raw/scaled 两个候选模型，`auto` 现在是兼容别名，不再做候选训练或验证集选模，而是直接使用 `pooled.pbus_mode_auto_fallback`（仅允许 `raw`/`scaled`，默认 `raw`）。`meta.json` 会记录 `candidate_training=false`、请求模式、实际 fallback 及选定模式。需要 scaled 时可将 fallback 设为 `scaled`，或显式指定 `pbus_mode: scaled`。该选择减少训练耗时，但不再代表逐折验证集自动比较结果。
 2. **`split_strategy=auto`**：用户级显式配置值会传入 pooled 的内层划分器。若用户没有显式配置该项，pooled 使用 `base_universal.yaml` 的 `pooled.split_strategy`，不会让 resolver 注入的单用户硬编码默认值覆盖它。对每个训练用户，使用 quality-aware 连续日期块切分器在 80/20 train/val 间选择；held-out 用户仍由 LOUO 外层整户指定为 test，不参与 auto 切分。提供有效样本覆盖率、日质量表与开关状态供 auto 选择。
-3. **共享后处理参数**：每个模型分别在每个训练用户的 val 上调用已有 auto 后处理/decision 阈值校准；各用户得出的参数取中位数作为该 fold 的共享阈值与游程参数。仅训练用户标签可用于校准。以该共享设置计算 train/val/test 的后处理分类指标；raw 回归和原始阈值指标保留不变。推理时若模型 meta 有 pooled 校准结果，则优先继承它，而不采用新用户 JSON 中的单户决策/游程值。
-4. **审计产物**：fold `meta.json` 写入所请求/选定的 pbus 模式、候选 val 指标和选择规则、逐户 split 策略与实际逐日 split 归属、阈值校准来源/用户、训练用户原始单户后处理配置。另输出 `metrics_postprocessed_by_user.csv`、`metrics_postprocessed_by_split.csv`；LOUO 根目录也会输出 `louo_postprocessed_summary.csv/json`，与原始 `louo_summary.csv/json` 分口径汇总。带真值的 pooled infer 另生成 `offline_postprocessed_metrics.json`。
+3. **共享后处理参数**：训练用户的验证日期按时间分为模型早停、用户级校准、策略评分三段。每户阈值只从校准日期估计；median/mean/q25/q75 聚合策略在独立策略评分日期上比较。验证天数不足时固定回退 median，不在同一批校准日期上挑策略。留出用户测试标签不参与校准或选择。推理时若模型 meta 有 pooled 校准结果，则优先继承它，而不采用新用户 JSON 中的单户决策/游程值。
+4. **审计产物**：fold `meta.json` 写入 pbus 请求/选择/fallback、`candidate_training=false`、逐户 split 策略与实际逐日 split 归属、阈值校准/策略评分日期、训练配置快照与摘要、每户训练样本数。另输出 `metrics_postprocessed_by_user.csv`、`metrics_postprocessed_by_split.csv`；LOUO 根目录也会输出 `louo_postprocessed_summary.csv/json`，与原始 `louo_summary.csv/json` 分口径汇总。带真值的 pooled infer 另生成 `offline_postprocessed_metrics.json`。
 
 ### 重要口径
 
 - `on_thr_w` 仍逐用户定义真值开机状态，并用于原有回归预测的 F1；需要保证目标、阈值和 scaler 全为相同 kW 口径。
-- AUTO 后处理采用“各训练用户分别在其 val 上选，再取参数中位数”的策略。该验证是开发用校准；val 指标用于选择，不能作为无偏最终成绩。重点看 LOUO held-user 的 postprocessed test 指标。
+- AUTO 后处理采用按时间分开的“用户级校准日期 / 策略评分日期”；LOUO held-user 的 postprocessed test 指标才是外层最终评估。若验证日太少，策略评分会退回 median，并在 meta 标记。
 - `pbus_mode=scaled` 是在 cap 归一化后的 pbus 列基础上再由训练样本 scaler 标准化；raw 保持原 pooled cap 归一化值，不代表未做任何变换。
 - 由于 `target_col` 包含单路及合计列，虽然配置声明共同语义，正式解释前仍需核对现场测量边界确实可比。代码测试不证明物理标签语义成立。
 
@@ -86,8 +86,8 @@ python scripts/run_pooled.py `
 
 1. `_DONE` 存在；`meta.json` 的 `test_users` 仅含该 held 用户，`train_users` 不含该用户。
 2. `split_strategy_effective_by_train_user` 对训练户均为预期的 `auto`；`test_users` 仍整户 test。
-3. `pbus_mode_requested` 为 `auto`；`pbus_mode_selected` 是 raw/scaled 之一；若有 val，`pbus_mode_auto_validation.candidates` 应同时列出 raw/scaled 的 MAE、F1 与规则。选 scaled 必须满足 MAE 至少改善 5%、F1 回退不超过 0.015。
-4. `postprocess_validation_calibration_by_model.<model>.calibrated_users` 必须是 `train_users` 子集，不含 held 用户；`selection_split` 应为 `training_users_val_only`。
+3. `pbus_mode_requested` 为 `auto` 时，`candidate_training` 必须为 false，`pbus_mode_selected` 应等于配置的 `pbus_mode_auto_fallback`；不能再有 raw/scaled 候选模型拟合记录。
+4. `postprocess_validation_calibration_by_model.<model>.calibrated_users` 必须是 `train_users` 子集，不含 held 用户；`selection_split` 应为 `separate_training_validation_day_blocks`，并检查校准日期与策略评分日期不重叠。
 5. 同时查看 `metrics_by_user.csv`（原始预测评估）和 `metrics_postprocessed_by_user.csv`（后处理状态评估），重点查看 held 用户 `split=test` 行；不要用 val 分数作为最终泛化成绩。
 6. 查看 `metrics_postprocessed_by_split.csv` 和 `louo_summary.csv/json`，检查每折是否完成、模型是否异常退化、阈值/参数有无异常跳变。摘要里的旧 F1/R² 与后处理后状态指标是不同口径，应分别报告。
 

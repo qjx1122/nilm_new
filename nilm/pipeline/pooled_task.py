@@ -481,8 +481,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     if m_train.sum() == 0:
         raise PooledTaskError(Status.INSUFFICIENT_TIME_RANGE, f"[{fold_tag}] train 为空")
 
-    # Resolve one global pbus transform per fold. AUTO compares raw vs scaled on
-    # inner validation only; the held-out LOUO user's labels are never consulted.
+    # Resolve one global pbus transform per fold. AUTO is a deterministic fallback
+    # alias (no raw/scaled candidate model fits); held-out LOUO labels are untouched.
     configured_modes = {str(d.get("pbus_mode_configured")).lower()
                         for d in pre.values() if d.get("pbus_mode_configured")}
     requested_mode = str(pooled_cfg.get("pbus_mode") or
@@ -490,66 +490,25 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                           ("auto" if configured_modes else "raw"))).lower()
     if requested_mode not in {"raw", "scaled", "auto"}:
         raise PooledTaskError(Status.FAILED, f"pooled.pbus_mode must be raw/scaled/auto, got {requested_mode}")
-    pbus_idx = names.index("pbus") if "pbus" in names else None
-    configured_infer_models = {str(d.get("infer_model_configured"))
-                               for d in pre.values() if d.get("infer_model_configured")}
-    default_selector = (next(iter(configured_infer_models))
-                        if len(configured_infer_models) == 1
-                        else (base_cfg.get("models") or [{"name": "ridge"}])[0]["name"])
-    selector_name = str(pooled_cfg.get("pbus_auto_selector_model") or default_selector)
-    pbus_auto_validation = {"requested": requested_mode, "selector_model": selector_name}
-    selected_mode = requested_mode
+    # AUTO is retained as a compatibility setting, but it no longer trains raw
+    # and scaled candidate models. Resolve it deterministically to the configured
+    # fallback (raw by default), eliminating two extra Transformer fits per LOO fold.
+    auto_fallback = str(pooled_cfg.get("pbus_mode_auto_fallback", "raw")).lower()
+    if auto_fallback not in {"raw", "scaled"}:
+        raise PooledTaskError(Status.FAILED,
+                              f"pooled.pbus_mode_auto_fallback must be raw/scaled, got {auto_fallback}")
+    selected_mode = auto_fallback if requested_mode == "auto" else requested_mode
+    pbus_auto_validation = {
+        "requested": requested_mode,
+        "selected": selected_mode,
+        "candidate_training": False,
+        "reason": "candidate_training_disabled; deterministic configured fallback" \
+                  if requested_mode == "auto" else "explicit_mode",
+        "fallback_mode": auto_fallback if requested_mode == "auto" else None,
+    }
     if requested_mode == "auto":
-        if pbus_idx is None or not m_val_model.any():
-            selected_mode = "raw"
-            pbus_auto_validation["reason"] = "pbus_missing_or_model_stop_validation_empty"
-        else:
-            selector_spec = next((s for s in base_cfg.get("models", [])
-                                  if s.get("name") == selector_name), None)
-            if selector_spec is None:
-                raise PooledTaskError(Status.FAILED,
-                                      f"pbus_auto_selector_model={selector_name!r} not found in models")
-            candidate_metrics = {}
-            for mode in ("raw", "scaled"):
-                # Same initialization/order seed for an apples-to-apples candidate comparison.
-                seed = int(base_cfg.get("seed", 0))
-                np.random.seed(seed)
-                try:
-                    import torch
-                    torch.manual_seed(seed)
-                    if torch.cuda.is_available():
-                        torch.cuda.manual_seed_all(seed)
-                except ImportError:
-                    pass
-                cols = list(scale_cols)
-                if mode == "scaled" and pbus_idx not in cols:
-                    cols.append(pbus_idx)
-                cand_scaler = TrainFitScaler().fit(X[m_train], cols=cols)
-                cand_x = cand_scaler.transform(X)
-                cand_model = MODEL_REGISTRY.create(selector_name, **dict(selector_spec.get("params", {})))
-                cand_model.fit(cand_x[m_train], y_norm[m_train], feature_names=names,
-                               X_val=cand_x[m_val_model], y_val=y_norm[m_val_model],
-                               index=idx_all[m_train], val_index=idx_all[m_val_model])
-                pred_norm = cand_model.predict(cand_x[m_val_model], index=idx_all[m_val_model])
-                caps = np.array([pre[uk]["cap"] for uk in user_arr[m_val_model]])
-                pred_phys = denormalize_target(pred_norm[:, 0], caps)[:, None]
-                pred_phys = apply_constraints(pred_phys, data["pbus"][m_val_model],
-                                              nonnegative=not bool(base_cfg.get("preprocess", {}).get("allow_negative_power", False)),
-                                              sum_consistency=False)
-                ev = _eval_per_user(y_phys[m_val_model], pred_phys, user_arr[m_val_model], on_thr_map,
-                                    ["mae", "f1"])
-                candidate_metrics[mode] = {
-                    "mae": ev["pooled_macro"]["mae"]["macro"],
-                    "f1": ev["pooled_macro"]["f1"]["macro"],
-                }
-            raw_m, scaled_m = candidate_metrics["raw"], candidate_metrics["scaled"]
-            use_scaled = (np.isfinite(raw_m["mae"]) and raw_m["mae"] > 0 and
-                          scaled_m["mae"] <= 0.95 * raw_m["mae"] and
-                          scaled_m["f1"] >= raw_m["f1"] - 0.015)
-            selected_mode = "scaled" if use_scaled else "raw"
-            pbus_auto_validation.update({"candidates": candidate_metrics,
-                                         "rule": "scaled only if val macro MAE improves >=5% and val macro F1 drops <=0.015",
-                                         "selected": selected_mode})
+        log.info("[%s] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=%s",
+                 fold_tag, selected_mode)
 
     if selected_mode == "scaled" and pbus_idx is not None and pbus_idx not in scale_cols:
         scale_cols.append(pbus_idx)

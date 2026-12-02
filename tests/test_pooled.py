@@ -172,7 +172,9 @@ def test_pooled_task_smoke(tmp_path):
     base_cfg["quality"]["min_days"] = 1
     base_cfg["preprocess"]["min_overlap"] = 0.1
     base_cfg["pooled"]["pbus_mode"] = "auto"
-    base_cfg["pooled"]["pbus_auto_selector_model"] = "ridge"
+    # Auto must not instantiate/fit a candidate model; this deliberately names
+    # an unconfigured selector to guard against regression to candidate training.
+    base_cfg["pooled"]["pbus_auto_selector_model"] = "transformer"
 
     scans = {r.user_key: r for r in scan_root(data_root / "trains", "train") if r.ok}
     assert len(scans) == 2
@@ -200,7 +202,9 @@ def test_pooled_task_smoke(tmp_path):
     assert "target_component_count" in pooled_meta["feature_names"]
     assert pooled_meta["pbus_mode_requested"] == "auto"
     assert pooled_meta["pbus_mode_selected"] in {"raw", "scaled"}
-    assert pooled_meta["pbus_mode_auto_validation"]["selector_model"] == "ridge"
+    assert pooled_meta["pbus_mode_auto_validation"]["candidate_training"] is False
+    assert pooled_meta["pbus_mode_auto_validation"]["selected"] == "raw"
+    assert pooled_meta["pbus_mode_auto_validation"]["fallback_mode"] == "raw"
     assert set(pooled_meta["split_strategy_effective_by_train_user"].values()) == {"auto"}
     assert pooled_meta["postprocess_validation_calibration_by_model"]["ridge"]["selection_split"] == "separate_training_validation_day_blocks"
     assert (Path(res.output_dir) / "models" / "ridge.pkl").exists()
@@ -224,6 +228,8 @@ def test_pooled_task_smoke(tmp_path):
         assert held not in calibrated_users
         assert set(calibrated_users).issubset(set(fold_meta["train_users"]))
         assert fold_meta["pbus_mode_auto_validation"]["requested"] == "auto"
+        assert fold_meta["pbus_mode_auto_validation"]["candidate_training"] is False
+        assert fold_meta["pbus_mode_auto_validation"]["selected"] == "raw"
 
     infer_scans = {r.user_key: r for r in scan_root(data_root / "infers", "infer") if r.ok}
     assert uk_new in infer_scans
