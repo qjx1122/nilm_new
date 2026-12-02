@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import traceback
 from dataclasses import dataclass
@@ -50,7 +51,7 @@ from nilm.pooled_runtime.preprocess.normalize import (apply_branch_scale, apply_
 from nilm.pooled_runtime.preprocess.pooled_splits import (assign_pooled_splits, louo_folds,
                                            split_mask_for_index)
 from nilm.pooled_runtime.preprocess.scaling import TrainFitScaler
-from nilm.pooled_runtime.preprocess.target import build_target, resolve_target_cols
+from nilm.pooled_runtime.preprocess.target import build_target, parse_target_col, resolve_target_cols
 
 log = get_logger("pipeline.pooled_task")
 
@@ -65,6 +66,20 @@ def _explicit_user_setting(user_cfg: dict, key: str):
     if provenance.get(key) == "default(硬编码)":
         return None
     return user_cfg.get(key)
+
+
+def _target_component_count(target_spec, resolved_cols: list[str] | None = None) -> int:
+    """Count additive target components; inference can derive this from configured target_col.
+
+    This is deliberately named component count (not appliance count): one branch
+    may represent more than one physical appliance. It is a known configuration
+    covariate, never inferred from held-out target labels.
+    """
+    if resolved_cols:
+        return len(resolved_cols)
+    if target_spec is None:
+        return 1
+    return len(parse_target_col(str(target_spec)))
 
 
 class PooledTaskError(Exception):
@@ -260,6 +275,13 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
     fc = {**base_cfg.get("features", {}), **(user_cfg.get("features") or {})}
     feat = build_features(bus_al, lags=tuple(fc.get("lags", [5, 1, 2, 3, 4])),
                           rolling_windows=tuple(fc.get("rolling_windows", ["1h", "6h", "24h"])))
+    # The universal target may be one branch or an additive composite. Expose
+    # the configured component count to the model; bus-only inference obtains it
+    # from target_col config, never from held-out target values.
+    target_spec = (target_col_override or user_cfg.get("target_col") or
+                   (base_cfg.get("pooled") or {}).get("target_col"))
+    target_component_count = _target_component_count(target_spec, target_cols)
+    feat["target_component_count"] = float(target_component_count)
     cap_q = float((base_cfg.get("pooled") or {}).get("cap_quantile", 0.95))
     cap = cap_from_bus(bus_al, quantile=cap_q)
     feat_norm = normalize_features(feat, cap)
@@ -287,6 +309,7 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         "index": f.index, "cap": cap, "on_thr_w": eff_on_thr,
         "target_col_spec": user_cfg.get("target_col") or target_col_override,
         "target_cols": target_cols,
+        "target_component_count": target_component_count,
         "target_semantic": user_cfg.get("target_semantic"),
         "pbus_mode_configured": user_cfg.get("pbus_mode"),
         # A resolver-injected single-user hardcoded default must not override
@@ -367,6 +390,44 @@ def _binary_state_metrics(y_true: np.ndarray, pred_state: np.ndarray, on_thr: fl
             "tp": tp, "fp": fp, "fn": fn, "tn": tn}
 
 
+def _partition_validation_days(user_arr: np.ndarray, index: pd.DatetimeIndex,
+                               validation_mask: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
+    """Split each user's validation days into model-stop, calibration, and policy-score blocks.
+
+    Chronological blocks avoid point-level leakage. Users with fewer than three
+    validation days are recorded as insufficient for an independent policy score.
+    """
+    model_mask = np.zeros(len(validation_mask), dtype=bool)
+    calibration_mask = np.zeros(len(validation_mask), dtype=bool)
+    policy_mask = np.zeros(len(validation_mask), dtype=bool)
+    day_key = pd.DatetimeIndex(index).normalize()
+    assignments = {}
+    for uk in sorted(set(np.asarray(user_arr)[validation_mask].tolist())):
+        ix = np.flatnonzero(validation_mask & (np.asarray(user_arr) == uk))
+        days = sorted(pd.DatetimeIndex(day_key[ix]).unique())
+        if not days:
+            continue
+        if len(days) >= 3:
+            n_model = max(1, len(days) // 3)
+            n_cal = max(1, (len(days) - n_model) // 2)
+            model_days = days[:n_model]
+            calibration_days = days[n_model:n_model + n_cal]
+            policy_days = days[n_model + n_cal:]
+        elif len(days) == 2:
+            model_days, calibration_days, policy_days = days[:1], days[1:], []
+        else:
+            model_days, calibration_days, policy_days = days, [], []
+        model_mask[ix] = day_key[ix].isin(model_days)
+        calibration_mask[ix] = day_key[ix].isin(calibration_days)
+        policy_mask[ix] = day_key[ix].isin(policy_days)
+        assignments[uk] = {
+            "model_stop_days": [d.strftime("%Y-%m-%d") for d in model_days],
+            "calibration_days": [d.strftime("%Y-%m-%d") for d in calibration_days],
+            "policy_score_days": [d.strftime("%Y-%m-%d") for d in policy_days],
+        }
+    return model_mask, calibration_mask, policy_mask, assignments
+
+
 def _postprocessed_eval(y_phys: np.ndarray, pred_phys: np.ndarray, user_arr: np.ndarray,
                         index: pd.DatetimeIndex, on_thr_map: dict[str, float],
                         decision_thr: float, min_on: int, fill_off: int) -> dict:
@@ -415,6 +476,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     m_train = split_arr == "train"
     m_val = split_arr == "val"
     m_test = split_arr == "test"
+    m_val_model, m_val_calibration, m_val_policy, validation_day_partitions = \
+        _partition_validation_days(user_arr, idx_all, m_val)
     if m_train.sum() == 0:
         raise PooledTaskError(Status.INSUFFICIENT_TIME_RANGE, f"[{fold_tag}] train 为空")
 
@@ -437,9 +500,9 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     pbus_auto_validation = {"requested": requested_mode, "selector_model": selector_name}
     selected_mode = requested_mode
     if requested_mode == "auto":
-        if pbus_idx is None or not m_val.any():
+        if pbus_idx is None or not m_val_model.any():
             selected_mode = "raw"
-            pbus_auto_validation["reason"] = "pbus_missing_or_validation_empty"
+            pbus_auto_validation["reason"] = "pbus_missing_or_model_stop_validation_empty"
         else:
             selector_spec = next((s for s in base_cfg.get("models", [])
                                   if s.get("name") == selector_name), None)
@@ -465,15 +528,15 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                 cand_x = cand_scaler.transform(X)
                 cand_model = MODEL_REGISTRY.create(selector_name, **dict(selector_spec.get("params", {})))
                 cand_model.fit(cand_x[m_train], y_norm[m_train], feature_names=names,
-                               X_val=cand_x[m_val], y_val=y_norm[m_val],
-                               index=idx_all[m_train], val_index=idx_all[m_val])
-                pred_norm = cand_model.predict(cand_x[m_val], index=idx_all[m_val])
-                caps = np.array([pre[uk]["cap"] for uk in user_arr[m_val]])
+                               X_val=cand_x[m_val_model], y_val=y_norm[m_val_model],
+                               index=idx_all[m_train], val_index=idx_all[m_val_model])
+                pred_norm = cand_model.predict(cand_x[m_val_model], index=idx_all[m_val_model])
+                caps = np.array([pre[uk]["cap"] for uk in user_arr[m_val_model]])
                 pred_phys = denormalize_target(pred_norm[:, 0], caps)[:, None]
-                pred_phys = apply_constraints(pred_phys, data["pbus"][m_val],
+                pred_phys = apply_constraints(pred_phys, data["pbus"][m_val_model],
                                               nonnegative=not bool(base_cfg.get("preprocess", {}).get("allow_negative_power", False)),
                                               sum_consistency=False)
-                ev = _eval_per_user(y_phys[m_val], pred_phys, user_arr[m_val], on_thr_map,
+                ev = _eval_per_user(y_phys[m_val_model], pred_phys, user_arr[m_val_model], on_thr_map,
                                     ["mae", "f1"])
                 candidate_metrics[mode] = {
                     "mae": ev["pooled_macro"]["mae"]["macro"],
@@ -521,20 +584,20 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             fit_kwargs["sample_weight"] *= len(fit_kwargs["sample_weight"]) / max(
                 float(fit_kwargs["sample_weight"].sum()), 1e-12)
         model.fit(Xs[m_train], y_norm[m_train], feature_names=names,
-                  X_val=(Xs[m_val] if m_val.any() else None),
-                  y_val=(y_norm[m_val] if m_val.any() else None),
+                  X_val=(Xs[m_val_model] if m_val_model.any() else None),
+                  y_val=(y_norm[m_val_model] if m_val_model.any() else None),
                   index=idx_all[m_train],
-                  val_index=(idx_all[m_val] if m_val.any() else None), **fit_kwargs)
+                  val_index=(idx_all[m_val_model] if m_val_model.any() else None), **fit_kwargs)
 
         # Shared deployment postprocessing is calibrated per training user on
         # that user's inner train/val only, then aggregated (median); held-out
         # test labels are never passed to the calibration helper.
         calibrated = []
         calibration_excluded = {}
-        if m_val.any():
+        if m_val_calibration.any():
             for uk in train_users:
                 tr_u = m_train & (user_arr == uk)
-                va_u = m_val & (user_arr == uk)
+                va_u = m_val_calibration & (user_arr == uk)
                 if not tr_u.any() or not va_u.any():
                     continue
                 p_tr_n = model.predict(Xs[tr_u], index=idx_all[tr_u]).reshape(-1)
@@ -566,8 +629,6 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         calibration_candidates = {}
         selected_aggregation = "median"
         if calibrated:
-            # Compare aggregation policies on the inner validation users only.
-            # The held-out test user and its labels are never involved in selection.
             vals = np.asarray([x[1:] for x in calibrated], dtype=float)
             candidate_params = {
                 "median": np.median(vals, axis=0),
@@ -575,34 +636,49 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                 "q25": np.quantile(vals, 0.25, axis=0),
                 "q75": np.quantile(vals, 0.75, axis=0),
             }
-            va_caps = np.asarray([pre[u]["cap"] for u in user_arr[m_val]])
-            va_pred_n = model.predict(Xs[m_val], index=idx_all[m_val]).reshape(-1)
-            va_pred = denormalize_target(va_pred_n, va_caps)
-            va_pred = apply_constraints(va_pred[:, None], data["pbus"][m_val],
-                                        nonnegative=not bool(base_cfg.get("preprocess", {}).get("allow_negative_power", False)),
-                                        sum_consistency=False)[:, 0]
-            for policy, params_vec in candidate_params.items():
-                dthr, min_on, fill_off = params_vec
-                ev = _postprocessed_eval(y_phys[m_val], va_pred, user_arr[m_val], idx_all[m_val],
-                                         on_thr_map, float(dthr), max(1, int(round(min_on))),
-                                         max(0, int(round(fill_off))))
-                calibration_candidates[policy] = {
-                    "decision_thr_w": float(dthr), "post_min_on": max(1, int(round(min_on))),
+            # Policy selection is scored on a chronological validation block not
+            # used to fit model weights or generate per-user calibration choices.
+            if m_val_policy.any():
+                va_caps = np.asarray([pre[u]["cap"] for u in user_arr[m_val_policy]])
+                va_pred_n = model.predict(Xs[m_val_policy], index=idx_all[m_val_policy]).reshape(-1)
+                va_pred = denormalize_target(va_pred_n, va_caps)
+                va_pred = apply_constraints(va_pred[:, None], data["pbus"][m_val_policy],
+                                            nonnegative=not bool(base_cfg.get("preprocess", {}).get("allow_negative_power", False)),
+                                            sum_consistency=False)[:, 0]
+                for policy, params_vec in candidate_params.items():
+                    dthr, min_on, fill_off = params_vec
+                    ev = _postprocessed_eval(y_phys[m_val_policy], va_pred,
+                                             user_arr[m_val_policy], idx_all[m_val_policy],
+                                             on_thr_map, float(dthr), max(1, int(round(min_on))),
+                                             max(0, int(round(fill_off))))
+                    calibration_candidates[policy] = {
+                        "decision_thr_w": float(dthr), "post_min_on": max(1, int(round(min_on))),
+                        "post_fill_short_off": max(0, int(round(fill_off))),
+                        "policy_validation_macro": ev["macro"],
+                    }
+                selected_aggregation = max(
+                    calibration_candidates,
+                    key=lambda p: (calibration_candidates[p]["policy_validation_macro"].get("f1", 0.0),
+                                   calibration_candidates[p]["policy_validation_macro"].get("precision", 0.0),
+                                   p == "median"))
+                cal_source = "day_crossfit_calibration_and_policy_selection"
+            else:
+                # Too few validation days for independent selection: retain robust
+                # median rather than choosing a policy on its calibration days.
+                selected_aggregation = "median"
+                dthr, min_on, fill_off = candidate_params["median"]
+                calibration_candidates["median"] = {
+                    "decision_thr_w": float(dthr),
+                    "post_min_on": max(1, int(round(min_on))),
                     "post_fill_short_off": max(0, int(round(fill_off))),
-                    "validation_macro": ev["macro"],
+                    "policy_validation_macro": None,
+                    "selection_fallback": "insufficient_policy_score_days",
                 }
-            # Select only by inner-validation macro F1; deterministic tie-breaks
-            # prefer precision, then the existing median policy.
-            selected_aggregation = max(
-                calibration_candidates,
-                key=lambda p: (calibration_candidates[p]["validation_macro"].get("f1", 0.0),
-                               calibration_candidates[p]["validation_macro"].get("precision", 0.0),
-                               p == "median"))
+                cal_source = "median_fallback_insufficient_policy_days"
             chosen = calibration_candidates[selected_aggregation]
             global_decision = chosen["decision_thr_w"]
             global_min_on = chosen["post_min_on"]
             global_fill_off = chosen["post_fill_short_off"]
-            cal_source = "inner_validation_selected_aggregation"
         else:
             global_decision = float(np.median([on_thr_map[u] for u in train_users]))
             global_min_on, global_fill_off = 1, 3
@@ -614,7 +690,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             "source": cal_source,
             "calibrated_users": [x[0] for x in calibrated],
             "excluded_users": calibration_excluded,
-            "selection_split": "training_users_val_only",
+            "selection_split": "separate_training_validation_day_blocks",
+            "validation_day_partitions_by_user": validation_day_partitions,
             "aggregation": selected_aggregation,
             "aggregation_candidates_validation": calibration_candidates,
             "per_user_validation_choices": {
@@ -722,8 +799,23 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     if daily_rows:
         pd.concat(daily_rows, ignore_index=True).to_csv(
             fold_out / "metrics_daily.csv", index=False, encoding="utf-8")
+    config_snapshot = {
+        "seed": base_cfg.get("seed"),
+        "models": base_cfg.get("models", []),
+        "pooled": base_cfg.get("pooled", {}),
+        "dataset": base_cfg.get("dataset", {}),
+        "preprocess": base_cfg.get("preprocess", {}),
+        "features": base_cfg.get("features", {}),
+    }
+    config_json = json.dumps(config_snapshot, sort_keys=True, ensure_ascii=False, default=str)
+    train_sample_count_by_user = {
+        uk: int(np.sum(m_train & (user_arr == uk))) for uk in train_users
+    }
     _dump(fold_out / "meta.json", {
         "fold": fold_tag, "train_users": train_users, "test_users": test_users,
+        "config_sha256": hashlib.sha256(config_json.encode("utf-8")).hexdigest(),
+        "training_config_snapshot": config_snapshot,
+        "train_sample_count_by_user": train_sample_count_by_user,
         "feature_names": names, "scale_cols": scale_cols, "scaler": scaler.state(),
         "pbus_mode_configured_by_user": {uk: pre[uk].get("pbus_mode_configured") for uk in pre},
         "infer_model_configured_by_user": {uk: pre[uk].get("infer_model_configured") for uk in pre},
@@ -747,6 +839,9 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                             or (base_cfg.get("pooled") or {}).get("target_col") or "p1",
         "target_col_by_user": {uk: d.get("target_col_spec") for uk, d in pre.items()},
         "target_cols_by_user": {uk: d.get("target_cols", []) for uk, d in pre.items()},
+        "target_component_count_by_user": {
+            uk: int(d.get("target_component_count", 1)) for uk, d in pre.items()
+        },
         "cap_quantile": float((base_cfg.get("pooled") or {}).get("cap_quantile", 0.95)),
         "caps": {uk: pre[uk]["cap"] for uk in pre},
         "on_thr_map": on_thr_map,
@@ -987,6 +1082,8 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         _dump(out / "meta.json", {
             "user_key": user_key, "mode": "infer", "model": model_name,
             "universal_dir": str(train_dir), "cap": pre["cap"], "n_points": len(valid),
+            "target_component_count": int(pre.get("target_component_count", 1)),
+            "target_col_spec": infer_target_spec,
             "on_thr_w": on_thr, "decision_thr_w": dec_thr,
             "post_min_on": post_min_on, "post_fill_short_off": post_fill_off,
             "postprocess": postproc_info,

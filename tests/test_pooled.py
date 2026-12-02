@@ -177,7 +177,7 @@ def test_pooled_task_smoke(tmp_path):
     scans = {r.user_key: r for r in scan_root(data_root / "trains", "train") if r.ok}
     assert len(scans) == 2
     user_cfgs = {
-        uk: {"target_col": ("p1" if uk.endswith("0001") else "p2"),
+        uk: {"target_col": ("p1" if uk.endswith("0001") else "p1+p2"),
              "target_semantic": "device_x_active_power",
              "on_thr_w": 10.0, "split_ratios": [0.6, 0.2, 0.2],
              "split_strategy": "auto", "pbus_mode": ("raw" if uk.endswith("0001") else "scaled"),
@@ -192,12 +192,17 @@ def test_pooled_task_smoke(tmp_path):
     assert (Path(res.output_dir) / "meta.json").exists()
     pooled_meta = __import__("json").loads((Path(res.output_dir) / "meta.json").read_text(encoding="utf-8"))
     assert pooled_meta["target_semantic"] == "device_x_active_power"
-    assert set(pooled_meta["target_col_by_user"].values()) == {"p1", "p2"}
+    assert len(pooled_meta["config_sha256"]) == 64
+    assert pooled_meta["training_config_snapshot"]["models"] == base_cfg["models"]
+    assert set(pooled_meta["train_sample_count_by_user"]) == set(pooled_meta["train_users"])
+    assert set(pooled_meta["target_col_by_user"].values()) == {"p1", "p1+p2"}
+    assert set(pooled_meta["target_component_count_by_user"].values()) == {1, 2}
+    assert "target_component_count" in pooled_meta["feature_names"]
     assert pooled_meta["pbus_mode_requested"] == "auto"
     assert pooled_meta["pbus_mode_selected"] in {"raw", "scaled"}
     assert pooled_meta["pbus_mode_auto_validation"]["selector_model"] == "ridge"
     assert set(pooled_meta["split_strategy_effective_by_train_user"].values()) == {"auto"}
-    assert pooled_meta["postprocess_validation_calibration_by_model"]["ridge"]["selection_split"] == "training_users_val_only"
+    assert pooled_meta["postprocess_validation_calibration_by_model"]["ridge"]["selection_split"] == "separate_training_validation_day_blocks"
     assert (Path(res.output_dir) / "models" / "ridge.pkl").exists()
     assert (Path(res.output_dir) / "metrics_by_user.csv").exists()
     assert (Path(res.output_dir) / "metrics_postprocessed_by_user.csv").exists()
@@ -231,6 +236,8 @@ def test_pooled_task_smoke(tmp_path):
     assert res2.status == "OK", res2.message
     assert (Path(res2.output_dir) / "predictions" / "inference_result.csv").exists()
     infer_meta = __import__("json").loads((Path(res2.output_dir) / "meta.json").read_text(encoding="utf-8"))
+    assert infer_meta["target_component_count"] == 1
+    assert infer_meta["target_col_spec"] == "p1"
     pooled_choice = pooled_meta["postprocess_validation_calibration_by_model"]["ridge"]
     assert infer_meta["decision_thr_w"] == pytest.approx(pooled_choice["decision_thr_w"])
     assert infer_meta["post_min_on"] == pooled_choice["post_min_on"]
