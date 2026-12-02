@@ -501,6 +501,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     postprocessed_rows: list[dict] = []
     postprocess_calibration_by_model: dict[str, dict] = {}
     daily_rows: list[pd.DataFrame] = []
+    power_bin_rows: list[dict] = []
     fold_out = out / fold_tag if fold_tag else out
     fold_out.mkdir(parents=True, exist_ok=True)
 
@@ -562,11 +563,46 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                                 fold_tag, uk, reason)
                     continue
                 calibrated.append((uk, info[0], info[1], info[2]))
+        calibration_candidates = {}
+        selected_aggregation = "median"
         if calibrated:
-            global_decision = float(np.median([x[1] for x in calibrated]))
-            global_min_on = int(round(float(np.median([x[2] for x in calibrated]))))
-            global_fill_off = int(round(float(np.median([x[3] for x in calibrated]))))
-            cal_source = "median_of_per_training_user_validation_calibrations"
+            # Compare aggregation policies on the inner validation users only.
+            # The held-out test user and its labels are never involved in selection.
+            vals = np.asarray([x[1:] for x in calibrated], dtype=float)
+            candidate_params = {
+                "median": np.median(vals, axis=0),
+                "mean": np.mean(vals, axis=0),
+                "q25": np.quantile(vals, 0.25, axis=0),
+                "q75": np.quantile(vals, 0.75, axis=0),
+            }
+            va_caps = np.asarray([pre[u]["cap"] for u in user_arr[m_val]])
+            va_pred_n = model.predict(Xs[m_val], index=idx_all[m_val]).reshape(-1)
+            va_pred = denormalize_target(va_pred_n, va_caps)
+            va_pred = apply_constraints(va_pred[:, None], data["pbus"][m_val],
+                                        nonnegative=not bool(base_cfg.get("preprocess", {}).get("allow_negative_power", False)),
+                                        sum_consistency=False)[:, 0]
+            for policy, params_vec in candidate_params.items():
+                dthr, min_on, fill_off = params_vec
+                ev = _postprocessed_eval(y_phys[m_val], va_pred, user_arr[m_val], idx_all[m_val],
+                                         on_thr_map, float(dthr), max(1, int(round(min_on))),
+                                         max(0, int(round(fill_off))))
+                calibration_candidates[policy] = {
+                    "decision_thr_w": float(dthr), "post_min_on": max(1, int(round(min_on))),
+                    "post_fill_short_off": max(0, int(round(fill_off))),
+                    "validation_macro": ev["macro"],
+                }
+            # Select only by inner-validation macro F1; deterministic tie-breaks
+            # prefer precision, then the existing median policy.
+            selected_aggregation = max(
+                calibration_candidates,
+                key=lambda p: (calibration_candidates[p]["validation_macro"].get("f1", 0.0),
+                               calibration_candidates[p]["validation_macro"].get("precision", 0.0),
+                               p == "median"))
+            chosen = calibration_candidates[selected_aggregation]
+            global_decision = chosen["decision_thr_w"]
+            global_min_on = chosen["post_min_on"]
+            global_fill_off = chosen["post_fill_short_off"]
+            cal_source = "inner_validation_selected_aggregation"
         else:
             global_decision = float(np.median([on_thr_map[u] for u in train_users]))
             global_min_on, global_fill_off = 1, 3
@@ -579,7 +615,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             "calibrated_users": [x[0] for x in calibrated],
             "excluded_users": calibration_excluded,
             "selection_split": "training_users_val_only",
-            "aggregation": "median",
+            "aggregation": selected_aggregation,
+            "aggregation_candidates_validation": calibration_candidates,
             "per_user_validation_choices": {
                 x[0]: {"decision_thr_w": x[1], "post_min_on": x[2], "post_fill_short_off": x[3]}
                 for x in calibrated
@@ -620,14 +657,44 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             # 日级（物理域，按用户 on_thr 的能力口径近似：用各用户 on_thr 的中位仅作日级诊断，
             # 精确 F1 以 per_user_rows 为准）
             try:
-                daily = evaluate_daily(y_phys[m], y_hat_phys, idx_all[m], metric_names,
-                                       on_thr_w=float(np.median(list(on_thr_map.values()))))
-                daily.insert(0, "split", split)
-                daily.insert(0, "model", mname)
-                daily.insert(0, "fold", fold_tag)
-                daily_rows.append(daily)
+                for uk in sorted(set(user_arr[m].tolist())):
+                    ux = np.flatnonzero(user_arr[m] == uk)
+                    daily = evaluate_daily(y_phys[m][ux], y_hat_phys[ux], idx_all[m][ux], metric_names,
+                                           on_thr_w=on_thr_map[uk])
+                    daily.insert(0, "user_key", uk)
+                    daily.insert(0, "split", split)
+                    daily.insert(0, "model", mname)
+                    daily.insert(0, "fold", fold_tag)
+                    daily_rows.append(daily)
             except Exception as e:
                 log.warning("日级评估跳过: %s", e)
+            # User × target-power-band diagnostics. Bands are defined relative to
+            # the user's bus-derived cap; test labels are used only to describe
+            # errors, never to fit or select the model/calibration.
+            for uk in sorted(set(user_arr[m].tolist())):
+                ux = np.flatnonzero(user_arr[m] == uk)
+                yt_u = y_phys[m][ux].reshape(-1)
+                yp_u = y_hat_phys[ux].reshape(-1)
+                cap_u = max(float(pre[uk]["cap"]), 1e-9)
+                bounds = [("off", -np.inf, on_thr_map[uk]),
+                          ("low", on_thr_map[uk], 0.1 * cap_u),
+                          ("mid", 0.1 * cap_u, 0.25 * cap_u),
+                          ("high", 0.25 * cap_u, 0.5 * cap_u),
+                          ("peak", 0.5 * cap_u, np.inf)]
+                for band, lo, hi in bounds:
+                    bm = (yt_u >= lo) & (yt_u < hi)
+                    if not bm.any():
+                        continue
+                    err = yp_u[bm] - yt_u[bm]
+                    power_bin_rows.append({"fold": fold_tag, "model": mname,
+                                           "split": split, "user_key": uk,
+                                           "target_power_band": band, "n_points": int(bm.sum()),
+                                           "true_mean_w": float(np.mean(yt_u[bm])),
+                                           "pred_mean_w": float(np.mean(yp_u[bm])),
+                                           "mae_w": float(np.mean(np.abs(err))),
+                                           "bias_w": float(np.mean(err)),
+                                           "rmse_w": float(np.sqrt(np.mean(err ** 2))),
+                                           "cap_w": cap_u})
             log.info("[%s] %s %s pooled_macro F1=%.4f R2=%.4f",
                      fold_tag, mname, split,
                      ev["pooled_macro"].get("f1", {}).get("macro", float("nan")),
@@ -643,6 +710,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             split_rows.append(row)
     pd.DataFrame(split_rows).to_csv(fold_out / "metrics_by_split.csv", index=False, encoding="utf-8")
     pd.DataFrame(per_user_rows).to_csv(fold_out / "metrics_by_user.csv", index=False, encoding="utf-8")
+    pd.DataFrame(power_bin_rows).to_csv(
+        fold_out / "metrics_by_power_band.csv", index=False, encoding="utf-8")
     pd.DataFrame(postprocessed_rows).to_csv(
         fold_out / "metrics_postprocessed_by_user.csv", index=False, encoding="utf-8")
     pp_split_rows = [{"fold": fold_tag, "model": mname, "split": split, **vals}
