@@ -428,6 +428,39 @@ def _partition_validation_days(user_arr: np.ndarray, index: pd.DatetimeIndex,
     return model_mask, calibration_mask, policy_mask, assignments
 
 
+def _user_state_balanced_weights(user_arr: np.ndarray, state_arr: np.ndarray,
+                                 power: float = 0.5) -> np.ndarray:
+    """Equalize user mass, then softly balance on/off groups within each user.
+
+    ``power=0`` is exactly user-balanced sampling; ``power=1`` fully equalizes
+    present states per user; intermediate values use a tempered inverse-frequency
+    correction to avoid extreme weights for rare states.
+    """
+    users = np.asarray(user_arr)
+    states = np.asarray(state_arr, dtype=bool).reshape(-1)
+    if len(users) != len(states) or len(users) == 0:
+        raise ValueError("user_arr and state_arr must be non-empty and have equal length")
+    power = float(power)
+    if not 0.0 <= power <= 1.0:
+        raise ValueError("state_balance_power must be between 0 and 1")
+    weights = np.zeros(len(users), dtype=np.float64)
+    unique_users = np.unique(users)
+    per_user_mass = 1.0 / len(unique_users)
+    for user in unique_users:
+        ix = np.flatnonzero(users == user)
+        present, counts = np.unique(states[ix], return_counts=True)
+        n_states = len(present)
+        count_by_state = dict(zip(present.tolist(), counts.tolist()))
+        factors = np.asarray([
+            (len(ix) / (n_states * count_by_state[bool(s)])) ** power
+            for s in states[ix]
+        ], dtype=np.float64)
+        weights[ix] = factors * (per_user_mass / factors.sum())
+    # Mean-one weights preserve the optimizer's loss scale.
+    weights *= len(weights) / weights.sum()
+    return weights.astype(np.float32)
+
+
 def _postprocessed_eval(y_phys: np.ndarray, pred_phys: np.ndarray, user_arr: np.ndarray,
                         index: pd.DatetimeIndex, on_thr_map: dict[str, float],
                         decision_thr: float, min_on: int, fill_off: int) -> dict:
@@ -524,6 +557,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     postprocess_calibration_by_model: dict[str, dict] = {}
     daily_rows: list[pd.DataFrame] = []
     power_bin_rows: list[dict] = []
+    training_weight_summary_by_model: dict[str, dict] = {}
     fold_out = out / fold_tag if fold_tag else out
     fold_out.mkdir(parents=True, exist_ok=True)
 
@@ -531,17 +565,28 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         mname, params = spec["name"], dict(spec.get("params", {}))
         model = MODEL_REGISTRY.create(mname, **params)
         fit_kwargs = {}
-        # Optional user-balanced Transformer loss: each training user contributes
-        # equal total sample weight, irrespective of its number of valid rows.
-        # Disabled by default so existing runs remain bit-for-bit comparable.
+        training_weight_summary = {}
+        # Equalize total contribution by training user, with optional tempered
+        # on/off balancing inside each user. State labels come only from the
+        # current fold's training targets and each user's configured on threshold.
         if mname == "transformer" and bool(params.get("user_balanced", False)):
             train_user = user_arr[m_train]
-            counts = {u: int(np.sum(train_user == u)) for u in np.unique(train_user)}
-            fit_kwargs["sample_weight"] = np.asarray(
-                [1.0 / counts[u] for u in train_user], dtype=np.float32)
-            # Normalize to mean one; each user still has equal total mass.
-            fit_kwargs["sample_weight"] *= len(fit_kwargs["sample_weight"]) / max(
-                float(fit_kwargs["sample_weight"].sum()), 1e-12)
+            train_state = np.asarray([
+                y_phys[i, 0] >= on_thr_map[user_arr[i]] for i in np.flatnonzero(m_train)
+            ], dtype=bool)
+            state_power = float(params.get("state_balance_power", 0.0))
+            fit_kwargs["sample_weight"] = _user_state_balanced_weights(
+                train_user, train_state, power=state_power)
+            for uk in np.unique(train_user):
+                um = train_user == uk
+                training_weight_summary[str(uk)] = {
+                    "total": float(fit_kwargs["sample_weight"][um].sum()),
+                    "off": float(fit_kwargs["sample_weight"][um & ~train_state].sum()),
+                    "on": float(fit_kwargs["sample_weight"][um & train_state].sum()),
+                    "n_off": int(np.sum(um & ~train_state)),
+                    "n_on": int(np.sum(um & train_state)),
+                }
+        training_weight_summary_by_model[mname] = training_weight_summary
         model.fit(Xs[m_train], y_norm[m_train], feature_names=names,
                   X_val=(Xs[m_val_model] if m_val_model.any() else None),
                   y_val=(y_norm[m_val_model] if m_val_model.any() else None),
@@ -775,6 +820,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         "config_sha256": hashlib.sha256(config_json.encode("utf-8")).hexdigest(),
         "training_config_snapshot": config_snapshot,
         "train_sample_count_by_user": train_sample_count_by_user,
+        "training_weight_summary_by_model": training_weight_summary_by_model,
         "feature_names": names, "scale_cols": scale_cols, "scaler": scaler.state(),
         "pbus_mode_configured_by_user": {uk: pre[uk].get("pbus_mode_configured") for uk in pre},
         "infer_model_configured_by_user": {uk: pre[uk].get("infer_model_configured") for uk in pre},

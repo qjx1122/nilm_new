@@ -2,7 +2,11 @@
 
 import pytest
 
-from nilm.pipeline.pooled_task import _partition_validation_days, _target_component_count
+from nilm.pipeline.pooled_task import (
+    _partition_validation_days,
+    _target_component_count,
+    _user_state_balanced_weights,
+)
 import numpy as np
 import pandas as pd
 
@@ -51,3 +55,31 @@ def test_short_validation_has_no_independent_policy_score_block():
     assert model.any() and calibration.any()
     assert not policy.any()
     assert info["u1"]["policy_score_days"] == []
+
+
+def test_user_state_weights_keep_equal_user_mass_and_normalized_scale():
+    users = np.asarray(["large"] * 90 + ["small"] * 10)
+    states = np.asarray([False] * 80 + [True] * 10 + [False] * 8 + [True] * 2)
+    weights = _user_state_balanced_weights(users, states, power=0.5)
+    assert weights.mean() == pytest.approx(1.0)
+    assert weights[users == "large"].sum() == pytest.approx(50.0)
+    assert weights[users == "small"].sum() == pytest.approx(50.0)
+    # Rare on-state gains relative mass versus the unweighted 10:80 ratio,
+    # while square-root balancing remains softer than full equalization.
+    large_on = weights[(users == "large") & states].sum()
+    large_off = weights[(users == "large") & ~states].sum()
+    assert 10 / 80 < large_on / large_off < 1.0
+
+
+def test_user_state_weight_power_zero_is_user_only_balance():
+    users = np.asarray(["a"] * 4 + ["b"] * 2)
+    states = np.asarray([False, False, False, True, False, True])
+    weights = _user_state_balanced_weights(users, states, power=0.0)
+    assert weights[users == "a"].sum() == pytest.approx(3.0)
+    assert weights[users == "b"].sum() == pytest.approx(3.0)
+    assert weights[users == "a"].max() == pytest.approx(weights[users == "a"].min())
+
+
+def test_user_state_weight_power_must_be_bounded():
+    with pytest.raises(ValueError):
+        _user_state_balanced_weights(np.asarray(["a"]), np.asarray([True]), power=1.1)
