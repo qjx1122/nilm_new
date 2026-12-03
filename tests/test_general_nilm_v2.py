@@ -264,3 +264,259 @@ def test_state_unavailable_for_constant_target(example):
     pred = predict_frame(frames[USERS[0]], model, meta)
     assert pred.state.isna().all() and pred.state_probability.isna().all()
     assert pred.target_kw.notna().any() and (pred.quality == "state_unavailable").any()
+
+
+def test_missing_ib_is_optional_and_disclosed(example):
+    root, cfg, fmap, *_ = example
+    fmap = dict(fmap)
+    fmap.update({"ia": {"ch": 1, "column": "ia"},
+                 "ib": {"ch": 1, "column": "load_iden_data37"},
+                 "ic": {"ch": 1, "column": "ic"}})
+    user = USERS[0]
+    path = next((root / "trains" / user).glob("e241*.csv"))
+    raw = pd.read_csv(path); raw["ia"] = 3.; raw["ic"] = 5.
+    raw.loc[1, "ia"] = np.nan
+    raw.to_csv(path, index=False)
+    config = resolve_user_config(cfg, user, fmap)
+    with pytest.warns(UserWarning, match="ib.*load_iden_data37"):
+        frame = load_user(root / "trains" / user, config, training=True)
+    assert frame.bus_kw.notna().all() and "ib" not in frame.columns
+    assert frame.attrs["data_quality"]["power_fields"] == ["pa", "pb", "pc"]
+    assert frame.optional_count_ib.eq(0).all() and frame.optional_count_ia.iloc[0] == 2
+    x, _, _ = causal_features(frame, 10.)
+    assert x[0, 9] == pytest.approx(4.)  # mean of available ia and ic; never fabricate ib
+    configs = {u: resolve_user_config(cfg, u, fmap) for u in USERS[1:]}
+    frames = {}
+    for u in USERS[1:]:
+        with pytest.warns(UserWarning):
+            frames[u] = load_user(root / "trains" / u, configs[u], training=True)
+    model, meta = train_bundle(frames, configs, semantic="CAC_P")
+    result = predict_frame(frame, model, meta)
+    assert result.optional_fields_missing.iloc[0] == "ia|ib"
+    assert result.optional_fields_missing.iloc[1] == "ib"
+    assert result.optional_features_quality.eq("incomplete_optional_fields").all()
+    assert result.target_kw.notna().all()
+
+
+def test_missing_power_fails_or_uses_real_total_only(example):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]; config = resolve_user_config(cfg, user, fmap)
+    path = next((root / "trains" / user).glob("e241*.csv"))
+    raw = pd.read_csv(path)
+    raw.drop(columns=["pb"]).to_csv(path, index=False)
+    with pytest.raises(ValueError, match=r"power requires.*pb.*column pb"):
+        load_user(root / "trains" / user, config, training=True)
+    raw["ptotal"] = raw["pa"] + raw["pb"] + raw["pc"]
+    raw.drop(columns=["pb"]).to_csv(path, index=False)
+    config["bus_field_map"] = {**fmap, "ptotal": {"ch": 1, "column": "ptotal"}}
+    with pytest.warns(UserWarning, match="pb"):
+        result = load_user(root / "trains" / user, config, training=True)
+    assert result.attrs["data_quality"]["power_fields"] == ["ptotal"]
+    assert result.bus_kw.notna().all() and result.optional_count_pb.eq(0).all()
+
+
+def test_missing_optional_across_train_loo_and_infer(example, tmp_path, capsys):
+    root, _, fmap, cp, fp = example
+    mapping = {**fmap, "ib": {"ch": 1, "column": "load_iden_data37", "multiplier": 0.001}}
+    fp.write_text(yaml.safe_dump({"bus_field_map": mapping}))
+    common = ["--data-root", str(root), "--user-config", str(cp), "--field-map-config", str(fp),
+              "--output-root", str(tmp_path / "results")]
+    with pytest.warns(UserWarning, match="ib"):
+        assert main(["--stage", "loo", *common, "--users", *USERS]) == 0
+    out = Path(json.loads(capsys.readouterr().out)["output_dir"])
+    fold = out / ("loo_hold_" + USERS[0]); meta = json.loads((fold / "meta.json").read_text())
+    assert all(v["missing_mapped_fields"] == ["ib (channel 1, column load_iden_data37)"]
+               for v in meta["training_data_quality"].values())
+    assert json.loads((fold / "evaluation_context.json").read_text())["data_quality"]["missing_mapped_fields"]
+    with pytest.warns(UserWarning, match="ib"):
+        assert main(["--stage", "infer", *common, "--user-key", USERS[0], "--model-dir", str(fold)]) == 0
+    infer = Path(json.loads(capsys.readouterr().out)["output_dir"])
+    prediction = pd.read_csv(infer / "predictions.csv")
+    assert prediction.optional_fields_missing.eq("ib").all()
+    assert prediction.target_kw.notna().all()
+    assert json.loads((infer / "meta.json").read_text())["data_quality"]["missing_mapped_fields"]
+
+
+@pytest.mark.parametrize("field", ["ia", "ib", "ic", "ua", "ub", "uc", "pfa", "pfb", "pfc"])
+def test_each_optional_mapped_field_is_safe_when_missing(example, field):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]
+    mapping = {**fmap, field: {"ch": 1, "column": "missing_" + field}}
+    with pytest.warns(UserWarning, match=field):
+        frame = load_user(root / "trains" / user, resolve_user_config(cfg, user, mapping), training=True)
+    assert frame.bus_kw.notna().all()
+    assert frame["optional_count_" + field].eq(0).all()
+    assert field not in frame.columns
+
+
+@pytest.mark.parametrize("field", ["pa", "pb", "pc"])
+def test_each_missing_required_phase_fails_safely(example, field):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]
+    config = resolve_user_config(cfg, user, fmap)
+    path = next((root / "trains" / user).glob("e241*.csv"))
+    raw = pd.read_csv(path).drop(columns=[field]); raw.to_csv(path, index=False)
+    with pytest.raises(ValueError, match=field):
+        load_user(root / "trains" / user, config, training=True)
+
+
+def test_phase_aggregation_uses_only_complete_simultaneous_samples(example):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]; path = next((root / "trains" / user).glob("e241*.csv"))
+    raw = pd.read_csv(path)
+    raw.loc[:2, "pa"] = [1000, 100000, 3000]
+    raw.loc[:2, "pb"] = [2000, np.nan, np.nan]
+    raw.loc[:2, "pc"] = [3000, 300000, 3000]
+    raw.to_csv(path, index=False)
+    frame = load_user(root / "trains" / user, resolve_user_config(cfg, user, fmap), training=True, min_bus_samples=1)
+    assert frame.bus_kw.iloc[0] == pytest.approx(6.0)
+    assert frame.valid_bus_samples.iloc[0] == 1
+    frame_strict = load_user(root / "trains" / user, resolve_user_config(cfg, user, fmap), training=True, min_bus_samples=3)
+    assert np.isnan(frame_strict.bus_kw.iloc[0])
+
+
+def test_partial_files_disclose_missing_power_and_target(example):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]; folder = root / "trains" / user
+    bp = next(folder.glob("e241*.csv")); original = pd.read_csv(bp)
+    half = len(original) // 2
+    original.iloc[:half].to_csv(bp, index=False)
+    second = bp.with_name(bp.stem + "-1.csv")
+    original.iloc[half:].drop(columns=["pb"]).to_csv(second, index=False)
+    brp = next(folder.glob("420*.csv")); br = pd.read_csv(brp); half = len(br) // 2
+    br.iloc[:half].to_csv(brp, index=False)
+    br.iloc[half:].drop(columns=["p2"]).to_csv(brp.with_name(brp.stem + "-1.csv"), index=False)
+    with pytest.warns(UserWarning) as warnings:
+        frame = load_user(folder, resolve_user_config(cfg, user, fmap), training=True)
+    assert any("bus files" in str(w.message) and "pb" in str(w.message) for w in warnings)
+    assert any("branch files" in str(w.message) and "p2" in str(w.message) for w in warnings)
+    assert frame.bus_kw.iloc[:96].notna().all() and frame.bus_kw.iloc[-96:].isna().all()
+    assert frame.target_kw.iloc[:96].notna().all() and frame.target_kw.iloc[-96:].isna().all()
+    assert second.name in frame.attrs["data_quality"]["bus_missing_by_file"]
+
+
+def test_target_columns_casefold_across_files_and_duplicates_rejected(example):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]; folder = root / "trains" / user
+    brp = next(folder.glob("420*.csv")); br = pd.read_csv(brp); half = len(br) // 2
+    br.iloc[:half].to_csv(brp, index=False)
+    br.iloc[half:].rename(columns={"p1": "P1", "p2": "P2"}).to_csv(brp.with_name(brp.stem + "-1.csv"), index=False)
+    frame = load_user(folder, resolve_user_config(cfg, user, fmap), training=True)
+    assert frame.target_kw.notna().all()
+    brp.write_text("time,p1,P1,p2\n2026-01-01,1,2,3\n")
+    with pytest.raises(ValueError, match="ambiguous branch power columns"):
+        load_user(folder, resolve_user_config(cfg, user, fmap), training=True)
+    brp.write_text("time,p1,p1,p2\n2026-01-01,1,2,3\n")
+    with pytest.raises(ValueError, match="duplicate CSV columns"):
+        load_user(folder, resolve_user_config(cfg, user, fmap), training=True)
+
+
+def test_inspect_reports_all_missing_headers_without_training(example, tmp_path, capsys):
+    root, cfg, fmap, cp, fp = example
+    mapping = {**fmap, "ib": {"ch": 1, "column": "load_iden_data37"},
+               "uc": {"ch": 9, "column": "missing_uc"}}
+    fp.write_text(yaml.safe_dump({"bus_field_map": mapping}))
+    # Missing a required power and one target are all reported in one pass.
+    user = USERS[0]; folder = root / "trains" / user
+    bus = next(folder.glob("e241*.csv")); raw = pd.read_csv(bus).drop(columns=["pb"]); raw.to_csv(bus, index=False)
+    branch = next(folder.glob("420*.csv")); br = pd.read_csv(branch).drop(columns=["p2"]); br.to_csv(branch, index=False)
+    code = main(["--stage", "inspect", "--data-root", str(root), "--user-config", str(cp),
+                 "--field-map-config", str(fp), "--users", *USERS])
+    assert code == 1
+    payload = json.loads(capsys.readouterr().out); assert len(payload["users"]) == 3
+    result = next(r for r in payload["users"] if r["user_key"] == user)
+    assert result["bus_fields"]["ib"]["status"] == "absent"
+    assert result["bus_fields"]["uc"]["status"] == "absent"
+    assert result["bus_fields"]["pb"]["status"] == "absent"
+    assert result["target_fields"]["p2"]["status"] == "absent" and len(result["errors"]) == 2
+    assert not (tmp_path / "outputs").exists()
+    # Inference inspection never reads branch headers, even malformed files.
+    branch_for_infer = next((root / "trains" / USERS[1]).glob("420*.csv"))
+    branch_for_infer.write_bytes(b"\xff\xfeinvalid header")
+    code = main(["--stage", "inspect", "--inspect-scope", "infer", "--data-root", str(root),
+                 "--user-config", str(cp), "--field-map-config", str(fp), "--user-key", USERS[1]])
+    result = json.loads(capsys.readouterr().out)["users"][0]
+    assert code == 0 and not result["branch_files"] and "target_fields" not in result
+
+
+def test_invalid_user_field_mapping_is_reported(example):
+    root, cfg, fmap, *_ = example
+    for invalid in ({"pa": {}}, {"pa": {"ch": 1, "column": "x", "multiplier": float("nan")}},
+                    {"pa": {"ch": 1, "column": "x", "multiplier": 0}}, {"pa": None}):
+        with pytest.raises(ValueError, match="bus_field_map.pa"):
+            resolve_user_config(cfg, USERS[0], invalid)
+
+
+def test_numeric_and_temporal_absence_fail_with_actionable_error(example):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]; folder = root / "trains" / user; config = resolve_user_config(cfg, user, fmap)
+    branch = next(folder.glob("420*.csv")); raw = pd.read_csv(branch)
+    raw["p2"] = "invalid"; raw.to_csv(branch, index=False)
+    with pytest.raises(ValueError, match="no nonnegative target values aligned"):
+        load_user(folder, config, training=True)
+    bus = next(folder.glob("e241*.csv")); raw = pd.read_csv(bus); raw["pa"] = "not numeric"; raw.to_csv(bus, index=False)
+    with pytest.raises(ValueError, match="no complete 15-minute bins"):
+        load_user(folder, config, training=True)
+
+
+def test_inspect_partial_multifile_missing_and_duplicate_headers(example, capsys):
+    root, cfg, fmap, cp, fp = example
+    user = USERS[0]; folder = root / "trains" / user
+    bus = next(folder.glob("e241*.csv")); raw = pd.read_csv(bus)
+    raw.iloc[:100].to_csv(bus, index=False)
+    raw.iloc[100:200].drop(columns=["pb"]).to_csv(bus.with_name(bus.stem + "-1.csv"), index=False)
+    code = main(["--stage", "inspect", "--data-root", str(root), "--user-config", str(cp),
+                 "--field-map-config", str(fp), "--user-key", user])
+    report = json.loads(capsys.readouterr().out)["users"][0]
+    assert code == 0 and report["status"] == "warning" and report["bus_fields"]["pb"]["status"] == "partial"
+    bus.write_text("event_time,pa,pa,pb,pc\n2026-01-01,1,2,3,4\n")
+    code = main(["--stage", "inspect", "--data-root", str(root), "--user-config", str(cp),
+                 "--field-map-config", str(fp), "--user-key", user])
+    report = json.loads(capsys.readouterr().out)["users"][0]
+    assert code == 1 and any("duplicate CSV columns" in e for e in report["errors"])
+
+
+def test_overlap_keeps_first_filename_order_with_warning(example):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]; folder = root / "trains" / user
+    bus = next(folder.glob("e241*.csv")); raw = pd.read_csv(bus)
+    raw.loc[:2, "pa"] = 50000
+    raw.iloc[:3].to_csv(bus.with_name(bus.stem + "-1.csv"), index=False)
+    with pytest.warns(UserWarning, match="overlapping timestamps"):
+        frame = load_user(folder, resolve_user_config(cfg, user, fmap), training=True)
+    assert frame.bus_kw.iloc[0] == pytest.approx(50.)  # "-1.csv" sorts before ".csv"
+
+
+def test_sentinels_in_mixed_string_columns_are_not_valid_power(example):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]; folder = root / "trains" / user
+    bus = next(folder.glob("e241*.csv")); raw = pd.read_csv(bus, dtype=str)
+    raw.loc[0, "pa"] = "-2147483648"; raw.loc[1, "pa"] = "bad"; raw.to_csv(bus, index=False)
+    branch = next(folder.glob("420*.csv")); br = pd.read_csv(branch, dtype=str)
+    br.loc[0, "p2"] = "2147483647"; br.loc[1, "p2"] = "bad"; br.to_csv(branch, index=False)
+    frame = load_user(folder, resolve_user_config(cfg, user, fmap), training=True, min_bus_samples=1)
+    assert frame.bus_kw.iloc[0] < 10.  # only the third legitimate 5-minute sample
+    assert frame.target_kw.iloc[:2].isna().all()
+
+
+def test_total_power_missing_falls_back_to_configured_complete_phases(example):
+    root, cfg, fmap, *_ = example
+    mapping = {**fmap, "ptotal": {"ch": 2, "column": "total"}}
+    with pytest.warns(UserWarning, match="ptotal.*using configured pa/pb/pc"):
+        frame = load_user(root / "trains" / USERS[0], resolve_user_config(cfg, USERS[0], mapping), training=True)
+    assert frame.bus_kw.notna().all()
+    assert frame.attrs["data_quality"]["power_fields"] == ["pa", "pb", "pc"]
+
+
+def test_required_time_headers_are_reported_for_each_file(example, capsys):
+    root, cfg, fmap, cp, fp = example
+    folder = root / "trains" / USERS[0]
+    bus = next(folder.glob("e241*.csv")); raw = pd.read_csv(bus); raw.rename(columns={"event_time": "wrong"}).to_csv(bus, index=False)
+    branch = next(folder.glob("420*.csv")); raw = pd.read_csv(branch); raw.rename(columns={"time": "wrong"}).to_csv(branch, index=False)
+    code = main(["--stage", "inspect", "--data-root", str(root), "--user-config", str(cp),
+                 "--field-map-config", str(fp), "--user-key", USERS[0]])
+    report = json.loads(capsys.readouterr().out)["users"][0]
+    assert code == 1 and any("missing event_time" in s for s in report["errors"])
+    assert any("missing time" in s for s in report["errors"])
+    with pytest.raises(ValueError, match="missing event_time"):
+        load_user(folder, resolve_user_config(cfg, USERS[0], fmap), training=True)

@@ -8,6 +8,7 @@ import sys
 
 from .config import USER_PATTERN, load_config, resolve_user_config
 from .data import load_user
+from .inspect import inspect_user
 from .pipeline import _write_json, load_bundle, new_output, save_bundle, train_bundle, write_prediction
 
 
@@ -23,7 +24,7 @@ def _users(root: Path, requested):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Independent general NILM v2")
-    parser.add_argument("--stage", required=True, choices=("train", "loo", "infer"))
+    parser.add_argument("--stage", required=True, choices=("train", "loo", "infer", "inspect"))
     parser.add_argument("--data-root", default="data")
     parser.add_argument("--user-config", required=True, help="existing user JSON, restricted whitelist")
     parser.add_argument("--field-map-config", default="configs/general_nilm_v2.yaml", help="only bus_field_map is read")
@@ -32,12 +33,38 @@ def main(argv=None):
     parser.add_argument("--users", nargs="+")
     parser.add_argument("--user-key")
     parser.add_argument("--model-dir")
+    parser.add_argument("--inspect-scope", choices=("train", "infer"), default="train",
+                        help="inspect CSV headers for train or infer without fitting")
     parser.add_argument("--state-truth-root", help="optional independent state truth CSVs, <user_key>.csv")
     parser.add_argument("--bus-includes-target", action="store_true", help="explicitly confirmed bus/target containment")
     parser.add_argument("--min-bus-samples", type=int, default=3, choices=(1, 2, 3))
     args = parser.parse_args(argv)
     raw, field_map = load_config(args.user_config, args.field_map_config)
     data = Path(args.data_root)
+    if args.stage == "inspect":
+        if args.users and args.user_key:
+            raise ValueError("inspect accepts --users or --user-key, not both")
+        requested = args.users or ([args.user_key] if args.user_key else None)
+        root = data / ("trains" if args.inspect_scope == "train" else "infers")
+        if not requested:
+            users = _users(root, None)
+        else:
+            users = sorted(set(requested))
+            if any(not USER_PATTERN.fullmatch(u) for u in users):
+                raise ValueError("invalid user key")
+        reports = []
+        for user in users:
+            user_dir = root / user
+            if args.inspect_scope == "infer" and not user_dir.is_dir():
+                user_dir = data / "trains" / user
+            try:
+                cfg = resolve_user_config(raw, user, field_map)
+                reports.append(inspect_user(user_dir, cfg, training=args.inspect_scope == "train"))
+            except (ValueError, OSError) as exc:
+                reports.append({"user_key": user, "status": "error", "errors": [str(exc)]})
+        status = "error" if any(r["status"] == "error" for r in reports) else "warning" if any(r["status"] == "warning" for r in reports) else "ok"
+        print(json.dumps({"status": status, "scope": args.inspect_scope, "users": reports}, ensure_ascii=False, indent=2))
+        return 1 if status == "error" else 0
     if args.stage in ("train", "loo"):
         root = data / "trains"
         users = _users(root, args.users)
@@ -75,6 +102,7 @@ def main(argv=None):
                                           bus_includes_target=args.bus_includes_target, truth_path=truth)
                 _write_json(fold / "evaluation_context.json", {"held_out_user": held,
                                                                "user_config": cfgs[held],
+                                                               "data_quality": frames[held].attrs.get("data_quality", {}),
                                                                "bus_includes_target": args.bus_includes_target,
                                                                "independent_state_truth_supplied": bool(truth)})
                 (fold / "_DONE").write_text("ok\n", encoding="utf-8")
@@ -102,6 +130,7 @@ def main(argv=None):
         write_prediction(out, frame, model, meta, bus_includes_target=args.bus_includes_target, truth_path=truth)
         _write_json(out / "meta.json", {"schema": meta["schema"], "user_key": args.user_key,
                                         "target_semantic": semantic, "user_config": cfg,
+                                        "data_quality": frame.attrs.get("data_quality", {}),
                                         "model_dir": str(Path(args.model_dir).resolve()),
                                         "state_available": meta["state_available"],
                                         "state_probability_threshold": meta["state_probability_threshold"],

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -10,7 +11,27 @@ import yaml
 # Do not copy or validate other keys. In particular legacy state thresholds,
 # postprocessing, pbus mode, and split strategy are intentionally ignored.
 ALLOWED = ("target_col", "target_semantic", "pt_ratio", "ct_ratio", "branch_scale", "train", "infer", "bus_field_map")
+BUS_FIELDS = ("pa", "pb", "pc", "ptotal", "ia", "ib", "ic", "ua", "ub", "uc", "pfa", "pfb", "pfc")
 USER_PATTERN = re.compile(r"^[0-9]+_[0-9]+$")
+
+
+def validate_field_map(mapping: dict) -> None:
+    if not isinstance(mapping, dict) or not mapping:
+        raise ValueError("bus_field_map must be a non-empty mapping")
+    for field in BUS_FIELDS:
+        if field not in mapping:
+            continue
+        spec = mapping[field]
+        if not isinstance(spec, dict):
+            raise ValueError(f"bus_field_map.{field} must be a mapping with ch and column")
+        try:
+            ch = int(spec["ch"])
+            column = spec["column"]
+            multiplier = float(spec.get("multiplier", 1.0))
+        except (KeyError, TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f"bus_field_map.{field} needs valid ch, column and multiplier") from exc
+        if isinstance(spec["ch"], bool) or str(spec["ch"]).strip() != str(ch) or ch < 0 or not isinstance(column, str) or not column.strip() or not math.isfinite(multiplier) or multiplier == 0:
+            raise ValueError(f"bus_field_map.{field} needs non-negative ch, non-empty column and finite nonzero multiplier")
 
 
 def load_config(user_config: str | Path, field_map_config: str | Path) -> tuple[dict, dict]:
@@ -21,8 +42,7 @@ def load_config(user_config: str | Path, field_map_config: str | Path) -> tuple[
     if not isinstance(raw, dict) or not isinstance(base, dict):
         raise ValueError("configuration must be a mapping")
     mapping = base.get("bus_field_map")
-    if not isinstance(mapping, dict) or not mapping:
-        raise ValueError("bus_field_map is required")
+    validate_field_map(mapping)
     # base_config is read only for field mapping, never for legacy training settings.
     return raw, mapping
 
@@ -37,6 +57,7 @@ def resolve_user_config(raw: dict, user: str, field_map: dict) -> dict:
     cfg = {key: defaults[key] for key in ALLOWED if key in defaults}
     cfg.update({key: entry[key] for key in ALLOWED if key in entry})
     cfg.setdefault("bus_field_map", field_map)
+    validate_field_map(cfg["bus_field_map"])
     for key in ("pt_ratio", "ct_ratio", "branch_scale"):
         cfg[key] = float(cfg.get(key, 1.0))
         if not 0 < cfg[key] < float("inf"):

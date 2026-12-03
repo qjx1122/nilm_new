@@ -17,9 +17,25 @@
 
 `configs/general_nilm_v2_users.json` 是独立用户配置快照：八户 `target_col`、`target_semantic`、PT/CT 和分路倍率来自工作区已有 LOO 元数据；时间范围来自当前 `configs/time_filters.json`（用户无单独范围时使用该文件 `_default`）。原文件目前没有大多数目标户的目标列和 PT/CT，直接用它会无法训练或使用不正确的默认倍率，因此七户示例使用此快照。使用真实数据前务必核对时间范围与现场最新配置；快照不读取或重用旧模型参数或数据标签。其他用户请自行提供完整用户配置。传入的用户 JSON 只读取 `target_col`、`target_semantic`、`pt_ratio`、`ct_ratio`、`branch_scale`、`train`、`infer`、`bus_field_map`。显式忽略 `on_thr_w`、`post_min_on`、`post_fill_short_off`、`decision_thr_w`、`pbus_mode`、`split_strategy` 及其他旧配置，即使这些字段非法。支持 `p1`、`p2`、`p1+p2`、`p1+p2+p3+p4` 等 pN 组合；目标列需具备相同业务含义且多列可以相加。`train`/`infer` 的 include/exclude 是包含首尾日期的区间；超出配置日期不参与。LOO 在各户 **train 范围**内评估被留出用户；infer 使用 infer 范围。
 
-默认字段映射独立保存于 `configs/general_nilm_v2.yaml`，复制了当前确认过的总线点位映射；可用 `--field-map-config` 指定其他仅需包含 `bus_field_map` 的 YAML。用户级映射可覆盖默认。映射字段缺失报错，不静默补零功率。总线有功 W × multiplier × PT × CT / 1000 转 kW，电压 × PT，电流 × CT；分路功率 × `branch_scale` 得到 kW。确保这些约定与现场数据一致。CSV 时间视为现场本地无时区时间，当前日/月覆盖率按每天 96 个点计算，不处理夏令时的 23/25 小时日。
+默认字段映射独立保存于 `configs/general_nilm_v2.yaml`，复制了当前确认过的总线点位映射；可用 `--field-map-config` 指定其他仅需包含 `bus_field_map` 的 YAML。用户级 `bus_field_map` 会整体替换默认映射而非逐字段合并，因此覆盖时须提供完整映射。总线功率必须有可用的 `ptotal` 或完整的 `pa/pb/pc`，否则报错，不以零代替功率。若映射的 `ptotal` 缺失但三相功率都在，会告警并使用三相之和。电流、电压、功率因数等非必要字段缺列时会告警并继续；模型只利用实际可用的同类通道计算平均值，如果一组全部缺失，模型特征输入用零占位（不代表真实测量为零），预测的可靠性可能下降。若实际存在该列但名称或通道不一致，应按真实点位修改字段映射，不能随意将缺失相映射到其他相。总线有功 W × multiplier × PT × CT / 1000 转 kW，电压 × PT，电流 × CT；分路功率 × `branch_scale` 得到 kW。确保这些约定与现场数据一致。CSV 时间视为现场本地无时区时间，当前日/月覆盖率按每天 96 个点计算，不处理夏令时的 23/25 小时日。
 
-默认每个 15 分钟格要求三个整 5 分钟位置的总线功率完整，否则功率和电量为空；可用 `--min-bus-samples 1|2|3` 放宽并固化到模型。非数值、无穷值和 INT32 极值被视为缺失。多文件同一时间戳保留排序后的第一条，不对冲突作合并；应预先检查重叠文件的一致性。
+默认每个 15 分钟格要求三个整 5 分钟位置的总线功率完整，否则功率和电量为空；可用 `--min-bus-samples 1|2|3` 放宽并固化到模型。非数值、无穷值和 INT32 极值被视为缺失。多个文件仅部分包含字段时会警告并记录文件级缺列；该文件范围的缺失功率或目标不会填零。多文件同一时间戳按文件名顺序保留第一条并警告，不对冲突作合并；应预先检查重叠文件的一致性。使用放宽的样本数时，三相功率只对三相同时有效的采样点求均值。分路功率列名 `pN` 大小写不敏感；同一文件出现大小写冲突或重复列名会报错。若有效总线格或对齐的非负目标点完全不存在，将给出明确错误。
+
+## 预先检查全部列（无需训练）
+
+更新到包含本检查功能的代码后，可先在 Windows 命令行或 PowerShell 对单户执行：
+
+```text
+python -m general_nilm_v2 --stage inspect --data-root data --user-config configs/general_nilm_v2_users.json --user-key 800080270768_4206918577333
+```
+
+一次检查指定七户（整行执行）：
+
+```text
+python -m general_nilm_v2 --stage inspect --data-root data --user-config configs/general_nilm_v2_users.json --users 800080270768_4206918577333 800080270782_4206793990955 800080270789_4206680982373 800080270802_4206647876376 800080270804_4206692584183 800080270870_4200008003791 800080270875_4206699976725
+```
+
+输出 JSON，逐户显示每个映射字段及每个文件的列名、`present`/`partial`/`absent`、目标列、错误与警告；未提供 `--users` 时扫描所有训练用户。总体 `status=error` 时进程退出码为 1；只有可选字段缺失或部分文件缺列时为 `warning`，退出码为 0。增加 `--inspect-scope infer` 只检查推理总线文件，不读取分路（优先 infers，缺目录时回退 trains）。此工具只检查文件头，不能证明数值非空、时间对齐、倍率和物理含义正确，亦不能替代训练及效果验证；运行训练/推理时还会检查数据值。
 
 ## 七户严格 LOO
 
@@ -50,6 +66,6 @@ python -m general_nilm_v2 --stage infer --data-root data \
 
 ## 输出与计量边界
 
-`predictions.csv`：区间起止、总线 kW、预测目标组 kW/kWh、状态概率、二值状态和质量标记。kWh = kW × 0.25。`events.csv` 每个开态连续片段包含观测边界，`start_observed`/`stop_observed` 标记真实见到的状态切换；数据开始/结束、断口处为开放边界，不能认定实际启动或停止。`daily_energy.csv`、`monthly_energy.csv` 电量仅对有预测的区间求和，覆盖率以完整自然日/月为分母；部分时间窗或缺失数据不会当作零电量。`metrics.json` 中 SAE 是**共同有效区间**上的总电量相对绝对误差，不是缺失时段外推。
+`predictions.csv`：区间起止、总线 kW、预测目标组 kW/kWh、状态概率、二值状态和质量标记。`optional_fields_missing` 和 `optional_features_quality` 按区间列出采样数不足的已配置可选字段（`|` 分隔）；训练模型元数据 `training_data_quality`、留出评估的 `evaluation_context.json` 和推理元数据记录整列缺失及采用的功率字段。可选字段缺失可能使推理分布偏离训练分布，告警和质量标记不是精度保证；本次保留模型特征结构，已有模型可加载，但应使用现场同口径数据重新训练、验证。kWh = kW × 0.25。`events.csv` 每个开态连续片段包含观测边界，`start_observed`/`stop_observed` 标记真实见到的状态切换；数据开始/结束、断口处为开放边界，不能认定实际启动或停止。`daily_energy.csv`、`monthly_energy.csv` 电量仅对有预测的区间求和，覆盖率以完整自然日/月为分母；部分时间窗或缺失数据不会当作零电量。`metrics.json` 中 SAE 是**共同有效区间**上的总电量相对绝对误差，不是缺失时段外推。
 
 只有明确确认目标已被总线包含且口径一致时才传 `--bus-includes-target`，额外输出 `(总线−目标预测)×0.25` 的 `other_kwh`，并累计到日/月；预测未强制小于总线，负残差保留并标记 `negative_residual_check`，不能声称已测得真实其他负荷。

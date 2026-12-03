@@ -114,6 +114,7 @@ def train_bundle(frames: dict[str, pd.DataFrame], configs: dict[str, dict], *, s
     threshold, threshold_info = _calibrate(model, validations)
     meta = {"schema": "general_nilm_v2/0.1", "version": __version__, "target_semantic": semantic,
             "training_users": sorted(frames), "training_user_config": {u: configs[u] for u in sorted(frames)},
+            "training_data_quality": {u: frames[u].attrs.get("data_quality", {}) for u in sorted(frames)},
             "feature_names": FEATURES,
             "global_scale_kw": global_scale, "state_probability_threshold": threshold,
             "threshold_calibration": threshold_info, "state_available": bool(model["state_available"]),
@@ -163,6 +164,19 @@ def predict_frame(frame, model, meta, *, bus_includes_target=False):
                                                np.where(prior_valid < 16, "cold_start",
                                                np.where(np.abs(prob - meta["state_probability_threshold"]) < .1,
                                                         "state_ambiguous", "ok"))))})
+    # Preserve the original model feature schema while disclosing which mapped
+    # optional measurements are absent or incomplete in each interval.
+    data_quality = frame.attrs.get("data_quality", {})
+    optional_fields = data_quality.get("optional_fields", [])
+    minimum = int(data_quality.get("min_bus_samples", 3))
+    missing = [[] for _ in range(len(frame))]
+    for field in optional_fields:
+        key = "optional_count_" + field
+        counts = frame[key].to_numpy() if key in frame else np.zeros(len(frame))
+        for index in np.flatnonzero(~np.isfinite(counts) | (counts < minimum)):
+            missing[index].append(field)
+    result["optional_fields_missing"] = ["|".join(fields) for fields in missing]
+    result["optional_features_quality"] = ["incomplete_optional_fields" if fields else "ok" for fields in missing]
     if bus_includes_target:
         result["other_kwh"] = (result.bus_kw - result.target_kw) * .25
         result["other_quality"] = np.where(result.other_kwh.isna(), "incomplete_bus",
