@@ -451,7 +451,8 @@
       "macro_sae_asc",
       "macro_relative_mae_asc",
       "ridge_preference"
-    ]
+    ],
+    "selection_source": "training_validation_policy_days_only"
   },
   "selected_model_by_validation": "transformer",
   "state_power_fusion_by_model": {
@@ -1903,5 +1904,5 @@
       "branch_scale": 1.0
     }
   },
-  "finished_at": "2026-12-03T15:25:10"
+  "finished_at": "2026-12-03T16:34:41"
 }
