@@ -4,6 +4,7 @@ import pytest
 
 from nilm.pipeline.pooled_task import (
     _partition_validation_days,
+    _select_macro_state_threshold,
     _target_component_count,
     _user_state_balanced_weights,
 )
@@ -83,3 +84,21 @@ def test_user_state_weight_power_zero_is_user_only_balance():
 def test_user_state_weight_power_must_be_bounded():
     with pytest.raises(ValueError):
         _user_state_balanced_weights(np.asarray(["a"]), np.asarray([True]), power=1.1)
+
+
+def test_state_gate_threshold_is_selected_from_aligned_validation_only_inputs():
+    users = np.asarray(["u1"] * 4 + ["u2"] * 4)
+    truth = np.asarray([0, 0, 100, 100, 0, 0, 200, 200], dtype=float)
+    probabilities = np.asarray([0.1, 0.2, 0.8, 0.9, 0.1, 0.3, 0.7, 0.9])
+    threshold, info = _select_macro_state_threshold(
+        truth, probabilities, users, {"u1": 50.0, "u2": 100.0})
+    assert threshold == pytest.approx(0.5)
+    assert info["macro_f1"] == pytest.approx(1.0)
+    assert info["calibration_users"] == ["u1", "u2"]
+    assert info["n_samples"] == 8
+
+
+def test_state_gate_threshold_rejects_misaligned_inputs():
+    with pytest.raises(ValueError):
+        _select_macro_state_threshold(
+            np.asarray([0, 1]), np.asarray([0.1]), np.asarray(["u"]), {"u": 0.5})

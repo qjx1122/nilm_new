@@ -130,7 +130,8 @@ class _SeqTorchModel(BaseModel):
         return bounds
 
     def fit(self, X, y, feature_names=None, X_val=None, y_val=None,
-            index=None, val_index=None, sample_weight=None) -> None:
+            index=None, val_index=None, sample_weight=None,
+            state_target=None, state_target_val=None, state_sample_weight=None) -> None:
         import torch
 
         seed = int(self.params["random_state"])
@@ -167,6 +168,29 @@ class _SeqTorchModel(BaseModel):
         self._y_std[self._y_std < 1e-6] = 1.0   # 常量标签防除零
         yt = (yt - self._y_mean) / self._y_std
         has_val = X_val is not None and y_val is not None and len(X_val) > 0
+        use_state_head = state_target is not None and bool(self.params.get("state_head_enabled", False))
+        state_y = None
+        state_w = None
+        if use_state_head:
+            state_y = np.asarray(state_target, np.float32).reshape(-1)
+            if len(state_y) != len(Xw) or not np.isfinite(state_y).all():
+                raise ValueError("state_target must be finite and match training rows")
+            if state_sample_weight is None:
+                state_w = np.ones(len(state_y), np.float32)
+            else:
+                state_w = np.asarray(state_sample_weight, np.float32).reshape(-1)
+                if len(state_w) != len(state_y) or not np.isfinite(state_w).all() or (state_w < 0).any():
+                    raise ValueError("state_sample_weight must be finite, nonnegative and match training rows")
+                state_w = state_w / max(float(state_w.mean()), 1e-12)
+            state_w = torch.from_numpy(state_w).to(device)
+            state_y = torch.from_numpy(state_y).to(device)
+        has_state_val = use_state_head and state_target_val is not None
+        if has_state_val:
+            state_y_val_np = np.asarray(state_target_val, np.float32).reshape(-1)
+            if len(state_y_val_np) != len(X_val) or not np.isfinite(state_y_val_np).all():
+                raise ValueError("state_target_val must be finite and match validation rows")
+            state_y_val = torch.from_numpy(state_y_val_np).to(device)
+        has_val = X_val is not None and y_val is not None and len(X_val) > 0
         if has_val:
             vb = self._bounds(val_index, len(X_val))
             Xw_val = _padded_windows(np.asarray(X_val, np.float32), window, vb)
@@ -198,8 +222,21 @@ class _SeqTorchModel(BaseModel):
                 yb = torch.from_numpy(yt[idx]).to(device)
                 opt.zero_grad()
                 wb = torch.from_numpy(w_train[idx]).to(device)
-                diff = self._net(xb) - yb
+                output = self._net(xb)
+                if isinstance(output, tuple):
+                    pred, state_logits = output
+                else:
+                    pred, state_logits = output, None
+                diff = pred - yb
                 loss = (wb.unsqueeze(1) * diff * diff).mean()   # 加权 MSE（w 均值已归一）
+                if use_state_head:
+                    if state_logits is None:
+                        raise RuntimeError("state head enabled but model returned no state logits")
+                    import torch.nn.functional as F
+                    bce = F.binary_cross_entropy_with_logits(
+                        state_logits, state_y[idx], reduction="none")
+                    loss = loss + float(self.params.get("state_loss_weight", 0.5)) * (
+                        bce * state_w[idx]).mean()
                 loss.backward()
                 opt.step()
                 total += float(loss.detach()) * len(idx)
@@ -208,8 +245,16 @@ class _SeqTorchModel(BaseModel):
             if has_val:  # 早停：验证损失不再下降 patience 轮则回滚最优权重
                 self._net.eval()
                 with torch.no_grad():
-                    pv = self._predict_windows(Xw_val, device)
+                    out_val = self._net(torch.from_numpy(np.ascontiguousarray(Xw_val)).to(device))
+                    if isinstance(out_val, tuple):
+                        pv, state_logits_val = out_val
+                    else:
+                        pv, state_logits_val = out_val, None
                     val_loss = float(loss_fn(pv, yv))
+                    if has_state_val and state_logits_val is not None:
+                        import torch.nn.functional as F
+                        val_loss += float(self.params.get("state_loss_weight", 0.5)) * float(
+                            F.binary_cross_entropy_with_logits(state_logits_val, state_y_val))
                 if val_loss < best_val - 1e-9:
                     best_val, bad = val_loss, 0
                     best_state = {k: v.detach().clone()
@@ -234,7 +279,8 @@ class _SeqTorchModel(BaseModel):
         bs = int(self.params["batch_size"])
         for s in range(0, len(Xw), bs):
             xb = torch.from_numpy(np.ascontiguousarray(Xw[s:s + bs])).to(device)
-            outs.append(self._net(xb))
+            out = self._net(xb)
+            outs.append(out[0] if isinstance(out, tuple) else out)
         return torch.cat(outs, dim=0)
 
     def predict(self, X, index=None) -> np.ndarray:
@@ -247,12 +293,55 @@ class _SeqTorchModel(BaseModel):
                              self._bounds(index, len(X)))
         self._net.eval()
         with torch.no_grad():
-            out = self._predict_windows(Xw, device)
+            outputs = []
+            probs = []
+            bs = int(self.params["batch_size"])
+            for start in range(0, len(Xw), bs):
+                xb = torch.from_numpy(np.ascontiguousarray(Xw[start:start + bs])).to(device)
+                out = self._net(xb)
+                if isinstance(out, tuple):
+                    power_out, logits = out
+                    probs.append(torch.sigmoid(logits).cpu().numpy())
+                else:
+                    power_out = out
+                outputs.append(power_out)
+            out = torch.cat(outputs, dim=0)
         pred = out.cpu().numpy().reshape(len(X), self._n_out)
         # 标签标准化的反变换（旧模型 pickle 无该属性时兼容直通）
         if getattr(self, "_y_mean", None) is not None:
             pred = pred * self._y_std + self._y_mean
+        if probs and bool(self.params.get("state_gate_enabled", False)):
+            p_on = np.concatenate(probs).reshape(-1)
+            threshold = float(getattr(self, "_state_gate_threshold",
+                                      self.params.get("state_gate_threshold", 0.5)))
+            pred[p_on < threshold, :] = 0.0
         return pred
+
+    def predict_state_probability(self, X, index=None) -> np.ndarray:
+        """Return auxiliary on-state probability without applying the power gate."""
+        import torch
+        if not bool(self.params.get("state_head_enabled", False)):
+            raise RuntimeError("state head is not enabled for this model")
+        device = torch.device(resolve_device(self.params["device"]))
+        self._net.to(device).eval()
+        Xw = _padded_windows(np.asarray(X, np.float32), int(self.params["window"]),
+                             self._bounds(index, len(X)))
+        probabilities = []
+        with torch.no_grad():
+            bs = int(self.params["batch_size"])
+            for start in range(0, len(Xw), bs):
+                xb = torch.from_numpy(np.ascontiguousarray(Xw[start:start + bs])).to(device)
+                out = self._net(xb)
+                if not isinstance(out, tuple):
+                    raise RuntimeError("state head is not present in the fitted network")
+                probabilities.append(torch.sigmoid(out[1]).cpu().numpy())
+        return np.concatenate(probabilities).reshape(-1)
+
+    def set_state_gate_threshold(self, threshold: float) -> None:
+        threshold = float(threshold)
+        if not 0.0 < threshold < 1.0:
+            raise ValueError("state gate threshold must be between zero and one")
+        self._state_gate_threshold = threshold
 
     # ---- 持久化：nn.Module 为局部类不可直接 pickle——只序列化权重 state_dict，
     #      反序列化时经 _build_net 重建结构再载入权重（BaseModel.load 路径不变）。
@@ -368,9 +457,15 @@ class TransformerDisaggregator(_SeqTorchModel):
                     dropout=float(p["dropout"]), batch_first=True)
                 self.enc = nn.TransformerEncoder(layer, int(p["num_layers"]))
                 self.head = nn.Linear(d, n_out)
+                self.state_head_enabled = bool(p.get("state_head_enabled", False))
+                self.state_head = nn.Linear(d, 1) if self.state_head_enabled else None
 
             def forward(self, x):  # x: (B, L, F)
                 h = self.proj(x) + self.pos[:, :x.shape[1]]
-                return self.head(self.enc(h)[:, -1])
+                h = self.enc(h)[:, -1]
+                power = self.head(h)
+                if self.state_head is not None:
+                    return power, self.state_head(h).squeeze(-1)
+                return power
 
         return Net(self.params)

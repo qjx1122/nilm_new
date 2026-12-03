@@ -377,6 +377,34 @@ def _eval_per_user(y_phys: np.ndarray, y_hat_phys: np.ndarray,
     return {"per_user": per_user, "pooled_macro": agg}
 
 
+def _select_macro_state_threshold(y_true: np.ndarray, state_probability: np.ndarray,
+                                  user_arr: np.ndarray, on_thr_map: dict[str, float]) -> tuple[float, dict]:
+    """Select one global state-head threshold from a training-only calibration block."""
+    y = np.asarray(y_true).reshape(-1)
+    p = np.asarray(state_probability, dtype=float).reshape(-1)
+    users = np.asarray(user_arr)
+    if not (len(y) == len(p) == len(users)) or len(y) == 0:
+        raise ValueError("threshold calibration inputs must be non-empty and row-aligned")
+    best = None
+    for threshold in np.arange(0.10, 0.901, 0.025):
+        scores = []
+        for user in np.unique(users):
+            mask = users == user
+            truth = y[mask] >= float(on_thr_map[user])
+            pred = p[mask] >= threshold
+            tp = int(np.sum(truth & pred)); fp = int(np.sum(~truth & pred)); fn = int(np.sum(truth & ~pred))
+            precision = tp / (tp + fp) if tp + fp else 0.0
+            recall = tp / (tp + fn) if tp + fn else 0.0
+            scores.append(2 * precision * recall / (precision + recall)
+                          if precision + recall else 0.0)
+        macro_f1 = float(np.mean(scores))
+        candidate = (macro_f1, -abs(float(threshold) - 0.5), float(threshold))
+        if best is None or candidate > best:
+            best = candidate
+    return best[2], {"macro_f1": best[0], "calibration_users": sorted(set(users.tolist())),
+                     "n_samples": int(len(y)), "threshold_grid": [0.10, 0.90, 0.025]}
+
+
 def _binary_state_metrics(y_true: np.ndarray, pred_state: np.ndarray, on_thr: float) -> dict:
     truth = np.asarray(y_true).reshape(-1) >= float(on_thr)
     pred = np.asarray(pred_state, dtype=bool).reshape(-1)
@@ -558,6 +586,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     daily_rows: list[pd.DataFrame] = []
     power_bin_rows: list[dict] = []
     training_weight_summary_by_model: dict[str, dict] = {}
+    state_gate_calibration_by_model: dict[str, dict] = {}
     fold_out = out / fold_tag if fold_tag else out
     fold_out.mkdir(parents=True, exist_ok=True)
 
@@ -571,20 +600,33 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         # current fold's training targets and each user's configured on threshold.
         if mname == "transformer" and bool(params.get("user_balanced", False)):
             train_user = user_arr[m_train]
+            train_idx = np.flatnonzero(m_train)
             train_state = np.asarray([
-                y_phys[i, 0] >= on_thr_map[user_arr[i]] for i in np.flatnonzero(m_train)
+                y_phys[i, 0] >= on_thr_map[user_arr[i]] for i in train_idx
             ], dtype=bool)
-            state_power = float(params.get("state_balance_power", 0.0))
+            # Keep regression loss user-balanced only. State balancing is isolated
+            # to the auxiliary classifier so it cannot distort wattage regression.
             fit_kwargs["sample_weight"] = _user_state_balanced_weights(
-                train_user, train_state, power=state_power)
+                train_user, train_state, power=0.0)
+            if bool(params.get("state_head_enabled", False)):
+                state_power = float(params.get("state_balance_power", 0.5))
+                fit_kwargs["state_target"] = train_state.astype(np.float32)
+                fit_kwargs["state_sample_weight"] = _user_state_balanced_weights(
+                    train_user, train_state, power=state_power)
+                if m_val_model.any():
+                    val_idx = np.flatnonzero(m_val_model)
+                    fit_kwargs["state_target_val"] = np.asarray([
+                        y_phys[i, 0] >= on_thr_map[user_arr[i]] for i in val_idx
+                    ], dtype=np.float32)
             for uk in np.unique(train_user):
                 um = train_user == uk
                 training_weight_summary[str(uk)] = {
-                    "total": float(fit_kwargs["sample_weight"][um].sum()),
-                    "off": float(fit_kwargs["sample_weight"][um & ~train_state].sum()),
-                    "on": float(fit_kwargs["sample_weight"][um & train_state].sum()),
                     "n_off": int(np.sum(um & ~train_state)),
                     "n_on": int(np.sum(um & train_state)),
+                    "regression_user_weight_total": float(fit_kwargs["sample_weight"][um].sum()),
+                    "classifier_balanced_weight_total": (
+                        float(fit_kwargs["state_sample_weight"][um].sum())
+                        if "state_sample_weight" in fit_kwargs else None),
                 }
         training_weight_summary_by_model[mname] = training_weight_summary
         model.fit(Xs[m_train], y_norm[m_train], feature_names=names,
@@ -592,6 +634,27 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                   y_val=(y_norm[m_val_model] if m_val_model.any() else None),
                   index=idx_all[m_train],
                   val_index=(idx_all[m_val_model] if m_val_model.any() else None), **fit_kwargs)
+        state_gate_calibration_by_model[mname] = {"enabled": False}
+        if (mname == "transformer" and bool(params.get("state_head_enabled", False))
+                and hasattr(model, "predict_state_probability")):
+            if m_val_calibration.any():
+                cal_prob = model.predict_state_probability(
+                    Xs[m_val_calibration], index=idx_all[m_val_calibration])
+                cal_threshold, cal_info = _select_macro_state_threshold(
+                    y_phys[m_val_calibration, 0], cal_prob, user_arr[m_val_calibration], on_thr_map)
+                model.set_state_gate_threshold(cal_threshold)
+                state_gate_calibration_by_model[mname] = {
+                    "enabled": True, "threshold": cal_threshold,
+                    "source": "training_validation_calibration_days_only", **cal_info,
+                }
+            else:
+                state_gate_calibration_by_model[mname] = {
+                    "enabled": True,
+                    "threshold": float(params.get("state_gate_threshold", 0.5)),
+                    "source": "configured_fallback_no_calibration_days",
+                    "n_samples": 0,
+                }
+                model.set_state_gate_threshold(state_gate_calibration_by_model[mname]["threshold"])
 
         # Shared deployment postprocessing is calibrated per training user on
         # that user's inner train/val only, then aggregated (median); held-out
@@ -821,6 +884,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         "training_config_snapshot": config_snapshot,
         "train_sample_count_by_user": train_sample_count_by_user,
         "training_weight_summary_by_model": training_weight_summary_by_model,
+        "state_gate_calibration_by_model": state_gate_calibration_by_model,
         "feature_names": names, "scale_cols": scale_cols, "scaler": scaler.state(),
         "pbus_mode_configured_by_user": {uk: pre[uk].get("pbus_mode_configured") for uk in pre},
         "infer_model_configured_by_user": {uk: pre[uk].get("infer_model_configured") for uk in pre},
