@@ -172,6 +172,7 @@ def test_pooled_task_smoke(tmp_path):
     base_cfg["quality"]["min_days"] = 1
     base_cfg["preprocess"]["min_overlap"] = 0.1
     base_cfg["pooled"]["pbus_mode"] = "auto"
+    base_cfg["pooled"]["val_ratio"] = 0.4
     # Auto must not instantiate/fit a candidate model; this deliberately names
     # an unconfigured selector to guard against regression to candidate training.
     base_cfg["pooled"]["pbus_auto_selector_model"] = "transformer"
@@ -181,7 +182,7 @@ def test_pooled_task_smoke(tmp_path):
     user_cfgs = {
         uk: {"target_col": ("p1" if uk.endswith("0001") else "p1+p2"),
              "target_semantic": "device_x_active_power",
-             "on_thr_w": 10.0, "split_ratios": [0.6, 0.2, 0.2],
+             "on_thr_w": 10.0, "split_ratios": [0.5, 0.3, 0.2],
              "split_strategy": "auto", "pbus_mode": ("raw" if uk.endswith("0001") else "scaled"),
              "post_min_on": "auto",
              "post_fill_short_off": "auto", "decision_thr_w": "auto", "branch_scale": 1.0}
@@ -198,6 +199,8 @@ def test_pooled_task_smoke(tmp_path):
     assert pooled_meta["training_config_snapshot"]["models"] == base_cfg["models"]
     assert pooled_meta["selected_model_by_validation"] in {"ridge", "transformer"}
     assert "eligible_models" in pooled_meta["model_selection_decision"]
+    assert pooled_meta["model_selection_decision"]["selection_source"] == "inner_leave_one_training_user_out"
+    assert pooled_meta["inner_user_cv_by_model"]["ridge"]["n_held_users"] == 2
     assert set(pooled_meta["state_power_fusion_by_model"]) == set(pooled_meta["models"])
     assert (Path(res.output_dir) / "metrics_power_fusion_by_user.csv").exists()
     assert set(pooled_meta["train_sample_count_by_user"]) == set(pooled_meta["train_users"])

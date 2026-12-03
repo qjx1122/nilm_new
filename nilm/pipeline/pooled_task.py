@@ -449,6 +449,96 @@ def _select_model_by_validation(metrics_by_model: dict[str, dict],
                                           "macro_relative_mae_asc", "ridge_preference"]}
 
 
+def _inner_user_cv_model_metrics(model_spec: dict, train_users: list[str],
+                                 X: np.ndarray, y_norm: np.ndarray, y_phys: np.ndarray,
+                                 pbus: np.ndarray, user_arr: np.ndarray,
+                                 index: pd.DatetimeIndex, caps_by_user: dict[str, float],
+                                 on_thr_map: dict[str, float], scale_cols: list[int],
+                                 masks: dict[str, np.ndarray], allow_negative: bool,
+                                 state_threshold_fallback: float = 0.5) -> list[dict]:
+    """Fit one pseudo-LOUO model per training user; the scored user is excluded from fit/scaling."""
+    rows = []
+    model_name = str(model_spec["name"])
+    params = dict(model_spec.get("params", {}))
+    for held_user in train_users:
+        held_mask = masks["policy"] & (user_arr == held_user)
+        fit_mask = masks["train"] & (user_arr != held_user)
+        stop_mask = masks["model_val"] & (user_arr != held_user)
+        calibration_mask = masks["calibration"] & (user_arr != held_user)
+        if not held_mask.any() or not fit_mask.any():
+            continue
+        scaler = TrainFitScaler().fit(X[fit_mask], cols=scale_cols)
+        X_scaled = scaler.transform(X)
+        fit_kwargs = {}
+        if model_name == "transformer" and bool(params.get("user_balanced", False)):
+            fit_users = user_arr[fit_mask]
+            fit_states = np.asarray([y_phys[i, 0] >= on_thr_map[user_arr[i]]
+                                     for i in np.flatnonzero(fit_mask)], dtype=bool)
+            fit_kwargs["sample_weight"] = _user_state_balanced_weights(
+                fit_users, fit_states, power=0.0)
+            if bool(params.get("state_head_enabled", False)):
+                fit_kwargs["state_target"] = fit_states.astype(np.float32)
+                fit_kwargs["state_sample_weight"] = _user_state_balanced_weights(
+                    fit_users, fit_states,
+                    power=float(params.get("state_balance_power", 0.5)))
+                if stop_mask.any():
+                    fit_kwargs["state_target_val"] = np.asarray([
+                        y_phys[i, 0] >= on_thr_map[user_arr[i]]
+                        for i in np.flatnonzero(stop_mask)], dtype=np.float32)
+        model = MODEL_REGISTRY.create(model_name, **params)
+        model.fit(X_scaled[fit_mask], y_norm[fit_mask], feature_names=None,
+                  X_val=(X_scaled[stop_mask] if stop_mask.any() else None),
+                  y_val=(y_norm[stop_mask] if stop_mask.any() else None),
+                  index=index[fit_mask], val_index=(index[stop_mask] if stop_mask.any() else None),
+                  **fit_kwargs)
+        pred_norm = model.predict(X_scaled[held_mask], index=index[held_mask]).reshape(-1)
+        pred = denormalize_target(pred_norm,
+                                  np.asarray([caps_by_user[held_user]] * int(held_mask.sum())))
+        pred = apply_constraints(pred[:, None], pbus[held_mask],
+                                 nonnegative=not allow_negative, sum_consistency=False)[:, 0]
+        truth = y_phys[held_mask, 0]
+        state_source = "regression_threshold"
+        state_f1 = None
+        if (model_name == "transformer" and bool(params.get("state_head_enabled", False))
+                and hasattr(model, "predict_state_probability")):
+            if calibration_mask.any():
+                calibration_prob = model.predict_state_probability(
+                    X_scaled[calibration_mask], index=index[calibration_mask])
+                threshold, _ = _select_macro_state_threshold(
+                    y_phys[calibration_mask, 0], calibration_prob,
+                    user_arr[calibration_mask], on_thr_map)
+            else:
+                threshold = float(state_threshold_fallback)
+            held_prob = model.predict_state_probability(X_scaled[held_mask], index=index[held_mask])
+            state_f1 = _binary_state_metrics(
+                truth, held_prob >= threshold, on_thr_map[held_user])["f1"]
+            state_source = "state_head_calibrated_on_other_training_users"
+        else:
+            state_f1 = _binary_state_metrics(
+                truth, pred >= on_thr_map[held_user], on_thr_map[held_user])["f1"]
+        power = _macro_power_validation_metrics(
+            truth, pred, np.asarray([held_user] * len(truth)),
+            {held_user: caps_by_user[held_user]})
+        rows.append({"held_user": held_user, **power, "event_f1": float(state_f1),
+                     "event_f1_source": state_source,
+                     "mae_w": float(np.mean(np.abs(truth - pred))),
+                     "n_samples": int(len(truth)),
+                     "selection_source": "inner_leave_one_training_user_out"})
+    return rows
+
+
+def _aggregate_inner_user_cv(rows: list[dict]) -> dict:
+    if not rows:
+        return {}
+    return {"macro_relative_mae": float(np.mean([r["macro_relative_mae"] for r in rows])),
+            "macro_sae": float(np.mean([r["macro_sae"] for r in rows])),
+            "event_f1": float(np.mean([r["event_f1"] for r in rows])),
+            "macro_mae_w": float(np.mean([r["mae_w"] for r in rows])),
+            "n_held_users": len(rows),
+            "per_held_user": rows,
+            "source": "inner_leave_one_training_user_out"}
+
+
 def _binary_state_metrics(y_true: np.ndarray, pred_state: np.ndarray, on_thr: float) -> dict:
     truth = np.asarray(y_true).reshape(-1) >= float(on_thr)
     pred = np.asarray(pred_state, dtype=bool).reshape(-1)
@@ -634,6 +724,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     state_head_rows: list[dict] = []
     state_head_post_rows: list[dict] = []
     model_selection_validation: dict[str, dict] = {}
+    inner_user_cv_by_model: dict[str, dict] = {}
     state_power_fusion_by_model: dict[str, dict] = {}
     fusion_metric_rows: list[dict] = []
     fold_out = out / fold_tag if fold_tag else out
@@ -1032,6 +1123,33 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                      ev["pooled_macro"].get("f1", {}).get("macro", float("nan")),
                      ev["pooled_macro"].get("r2", {}).get("macro", float("nan")))
 
+    # Cross-user model selection: each training user is pseudo-held-out from
+    # fitting and feature scaling. Outer test users never enter these folds.
+    selection_cfg = pooled_cfg.get("model_selection") or {}
+    inner_cv_enabled = bool(selection_cfg.get("inner_user_cv", True))
+    if inner_cv_enabled and len(train_users) >= 2:
+        inner_masks = {"train": m_train, "model_val": m_val_model,
+                       "calibration": m_val_calibration, "policy": m_val_policy}
+        for spec in base_cfg.get("models", []):
+            name = str(spec["name"])
+            inner_rows = _inner_user_cv_model_metrics(
+                spec, train_users, X, y_norm, y_phys, data["pbus"], user_arr,
+                idx_all, {u: float(pre[u]["cap"]) for u in train_users},
+                on_thr_map, scale_cols, inner_masks, allow_negative,
+                state_threshold_fallback=float((spec.get("params") or {}).get(
+                    "state_gate_threshold", 0.5)))
+            inner_user_cv_by_model[name] = _aggregate_inner_user_cv(inner_rows)
+        if any(inner_user_cv_by_model.values()):
+            model_selection_validation = {
+                name: metrics for name, metrics in inner_user_cv_by_model.items()
+                if metrics
+            }
+            # Fusion fitted on same-user chronological blocks is not trusted as
+            # a proxy for a new user. Keep it off until nested CV evaluates it.
+            for name, fusion_info in state_power_fusion_by_model.items():
+                fusion_info["alpha_same_user_policy_ablation"] = fusion_info.get("alpha", 0.0)
+                fusion_info["alpha"] = 0.0
+                fusion_info["source"] = "disabled_pending_inner_user_cv_fusion_validation"
     # 落盘
     split_rows = []
     for mname, by in results_by_split.items():
@@ -1064,6 +1182,9 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     selected_model, model_selection_decision = _select_model_by_validation(
         model_selection_validation,
         power_mae_tolerance=float(selection_cfg.get("power_mae_tolerance", 0.10)))
+    model_selection_decision["selection_source"] = (
+        "inner_leave_one_training_user_out" if inner_cv_enabled and len(train_users) >= 2
+        and any(inner_user_cv_by_model.values()) else "training_validation_policy_days_fallback")
     if selected_model is None:
         selected_model = (base_cfg.get("models") or [{"name": "ridge"}])[0]["name"]
     config_snapshot = {
@@ -1086,6 +1207,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         "training_weight_summary_by_model": training_weight_summary_by_model,
         "state_gate_calibration_by_model": state_gate_calibration_by_model,
         "model_selection_validation": model_selection_validation,
+        "inner_user_cv_by_model": inner_user_cv_by_model,
         "model_selection_decision": model_selection_decision,
         "selected_model_by_validation": selected_model,
         "state_power_fusion_by_model": state_power_fusion_by_model,
