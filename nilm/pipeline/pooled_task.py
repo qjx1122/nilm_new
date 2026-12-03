@@ -587,6 +587,9 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     power_bin_rows: list[dict] = []
     training_weight_summary_by_model: dict[str, dict] = {}
     state_gate_calibration_by_model: dict[str, dict] = {}
+    state_head_rows: list[dict] = []
+    state_head_post_rows: list[dict] = []
+    model_selection_validation: dict[str, dict] = {}
     fold_out = out / fold_tag if fold_tag else out
     fold_out.mkdir(parents=True, exist_ok=True)
 
@@ -766,6 +769,64 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                 for x in calibrated
             },
         }
+        if (mname == "transformer" and bool(params.get("state_head_enabled", False))
+                and state_gate_calibration_by_model.get(mname, {}).get("enabled")):
+            state_cal = state_gate_calibration_by_model[mname]
+            state_thr = float(state_cal["threshold"])
+            state_candidates = {}
+            if m_val_policy.any():
+                policy_prob = model.predict_state_probability(
+                    Xs[m_val_policy], index=idx_all[m_val_policy])
+                for min_on_candidate in (1, 2, 3, 4):
+                    for fill_candidate in (0, 1, 2, 3):
+                        ev = _postprocessed_eval(
+                            y_phys[m_val_policy], policy_prob, user_arr[m_val_policy],
+                            idx_all[m_val_policy], on_thr_map, state_thr,
+                            min_on_candidate, fill_candidate)
+                        key = f"min{min_on_candidate}_fill{fill_candidate}"
+                        state_candidates[key] = {
+                            "post_min_on": min_on_candidate,
+                            "post_fill_short_off": fill_candidate,
+                            "policy_validation_macro": ev["macro"],
+                        }
+                selected_state_policy = max(
+                    state_candidates,
+                    key=lambda k: (state_candidates[k]["policy_validation_macro"]["f1"],
+                                   state_candidates[k]["policy_validation_macro"]["precision"],
+                                   -state_candidates[k]["post_min_on"]))
+                selected = state_candidates[selected_state_policy]
+                state_cal.update({
+                    "post_min_on": selected["post_min_on"],
+                    "post_fill_short_off": selected["post_fill_short_off"],
+                    "postprocess_policy_validation": state_candidates,
+                    "selected_policy_validation_macro": selected["policy_validation_macro"],
+                    "postprocess_selection_source": "training_validation_policy_days_only",
+                })
+            else:
+                state_cal.update({"post_min_on": 1, "post_fill_short_off": 3,
+                                  "postprocess_selection_source": "configured_fallback_no_policy_days"})
+        if m_val_policy.any():
+            if state_gate_calibration_by_model.get(mname, {}).get("enabled"):
+                selection_f1 = state_gate_calibration_by_model[mname].get(
+                    "selected_policy_validation_macro", {}).get("f1")
+            else:
+                selection_f1 = calibration_candidates.get(selected_aggregation, {}).get(
+                    "policy_validation_macro", {}).get("f1")
+            sel_norm = model.predict(Xs[m_val_policy], index=idx_all[m_val_policy])
+            sel_caps = np.asarray([pre[u]["cap"] for u in user_arr[m_val_policy]])
+            sel_power = denormalize_target(sel_norm.reshape(-1), sel_caps)
+            sel_power = apply_constraints(
+                sel_power[:, None], data["pbus"][m_val_policy],
+                nonnegative=not allow_negative, sum_consistency=False)[:, 0]
+            user_maes = []
+            for uk in np.unique(user_arr[m_val_policy]):
+                um = user_arr[m_val_policy] == uk
+                user_maes.append(float(np.mean(np.abs(sel_power[um] - y_phys[m_val_policy, 0][um]))))
+            model_selection_validation[mname] = {
+                "macro_f1": float(selection_f1) if selection_f1 is not None else None,
+                "macro_mae_w": float(np.mean(user_maes)) if user_maes else None,
+                "source": "training_validation_policy_days_only",
+            }
         model.save(fold_out / "models" / f"{mname}.pkl")
         results_by_split[mname] = {}
         postprocessed_results_by_split[mname] = {}
@@ -780,6 +841,30 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             y_hat_phys = apply_constraints(y_hat_phys, data["pbus"][m],
                                            nonnegative=not allow_negative,
                                            sum_consistency=False)
+            state_probability = None
+            state_cal = state_gate_calibration_by_model.get(mname, {})
+            if state_cal.get("enabled") and hasattr(model, "predict_state_probability"):
+                state_probability = model.predict_state_probability(Xs[m], index=idx_all[m])
+                state_decision = state_probability >= float(state_cal["threshold"])
+                for uk in sorted(set(user_arr[m].tolist())):
+                    ux = np.flatnonzero(user_arr[m] == uk)
+                    state_metrics = _binary_state_metrics(
+                        y_phys[m][ux, 0], state_decision[ux], on_thr_map[uk])
+                    state_head_rows.append({"fold": fold_tag, "model": mname,
+                                            "split": split, "user_key": uk,
+                                            **state_metrics,
+                                            "state_probability_threshold": state_cal["threshold"]})
+                state_post = _postprocessed_eval(
+                    y_phys[m], state_probability, user_arr[m], idx_all[m], on_thr_map,
+                    float(state_cal["threshold"]), int(state_cal.get("post_min_on", 1)),
+                    int(state_cal.get("post_fill_short_off", 3)))
+                for uk, vals in state_post["per_user"].items():
+                    state_head_post_rows.append({"fold": fold_tag, "model": mname,
+                                                 "split": split, "user_key": uk,
+                                                 **vals,
+                                                 "state_probability_threshold": state_cal["threshold"],
+                                                 "post_min_on": state_cal.get("post_min_on", 1),
+                                                 "post_fill_short_off": state_cal.get("post_fill_short_off", 3)})
             ev = _eval_per_user(y_phys[m], y_hat_phys, user_arr[m], on_thr_map, metric_names)
             results_by_split[mname][split] = ev["pooled_macro"]
             pp = postprocess_calibration_by_model[mname]
@@ -858,6 +943,10 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         fold_out / "metrics_by_power_band.csv", index=False, encoding="utf-8")
     pd.DataFrame(postprocessed_rows).to_csv(
         fold_out / "metrics_postprocessed_by_user.csv", index=False, encoding="utf-8")
+    pd.DataFrame(state_head_rows).to_csv(
+        fold_out / "metrics_state_head_by_user.csv", index=False, encoding="utf-8")
+    pd.DataFrame(state_head_post_rows).to_csv(
+        fold_out / "metrics_state_head_postprocessed_by_user.csv", index=False, encoding="utf-8")
     pp_split_rows = [{"fold": fold_tag, "model": mname, "split": split, **vals}
                      for mname, by in postprocessed_results_by_split.items()
                      for split, vals in by.items()]
@@ -866,6 +955,13 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     if daily_rows:
         pd.concat(daily_rows, ignore_index=True).to_csv(
             fold_out / "metrics_daily.csv", index=False, encoding="utf-8")
+    selectable = {name: info for name, info in model_selection_validation.items()
+                  if info.get("macro_f1") is not None}
+    selected_model = (max(selectable, key=lambda name: (
+        selectable[name]["macro_f1"],
+        -(selectable[name].get("macro_mae_w") or float("inf")),
+        name == "ridge")) if selectable else
+        (base_cfg.get("models") or [{"name": "ridge"}])[0]["name"])
     config_snapshot = {
         "seed": base_cfg.get("seed"),
         "models": base_cfg.get("models", []),
@@ -885,6 +981,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         "train_sample_count_by_user": train_sample_count_by_user,
         "training_weight_summary_by_model": training_weight_summary_by_model,
         "state_gate_calibration_by_model": state_gate_calibration_by_model,
+        "model_selection_validation": model_selection_validation,
+        "selected_model_by_validation": selected_model,
         "feature_names": names, "scale_cols": scale_cols, "scaler": scaler.state(),
         "pbus_mode_configured_by_user": {uk: pre[uk].get("pbus_mode_configured") for uk in pre},
         "infer_model_configured_by_user": {uk: pre[uk].get("infer_model_configured") for uk in pre},
@@ -1081,7 +1179,8 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
 
         scaler = TrainFitScaler.from_state(meta["scaler"])
         X = scaler.transform(valid.to_numpy(np.float64))
-        model_name = user_cfg.get("infer_model") or base_cfg.get("infer_model") or meta["models"][0]
+        model_name = (user_cfg.get("infer_model") or base_cfg.get("infer_model") or
+                      meta.get("selected_model_by_validation") or meta["models"][0])
         model_path = train_dir / "models" / f"{model_name}.pkl"
         if not model_path.exists():
             raise PooledTaskError(Status.MODEL_NOT_FOUND, f"模型文件缺失: {model_path}")
@@ -1114,8 +1213,18 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         post_min_on, post_fill_off, postproc_info = resolve_infer_postprocess_params(
             user_key, infer_cfg, user_meta_proxy, model_name=model_name
         )
-        pred_state = postprocess_state(pred, dec_thr, post_min_on, post_fill_off)
-        pred_prob = state_probability(pred, dec_thr)
+        state_gate_by_model = (meta.get("state_gate_calibration_by_model") or {}).get(model_name, {})
+        if (state_gate_by_model.get("enabled") and
+                hasattr(model, "predict_state_probability")):
+            pred_prob = model.predict_state_probability(X, index=valid.index)
+            state_thr = float(state_gate_by_model.get("threshold", 0.5))
+            state_min_on = int(state_gate_by_model.get("post_min_on", post_min_on))
+            state_fill_off = int(state_gate_by_model.get("post_fill_short_off", post_fill_off))
+            pred_state = postprocess_state(pred_prob, state_thr, state_min_on, state_fill_off)
+        else:
+            state_thr = None
+            pred_state = postprocess_state(pred, dec_thr, post_min_on, post_fill_off)
+            pred_prob = state_probability(pred, dec_thr)
 
         _, user_id = split_user_key(user_key) or ("", user_key)
         target_np = np.full(len(valid), np.nan)
@@ -1137,6 +1246,13 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             offline_postprocessed = _binary_state_metrics(
                 target_np[valid_truth], pred_state[valid_truth], on_thr)
             _dump(out / "offline_postprocessed_metrics.json", offline_postprocessed)
+            if state_thr is not None:
+                raw_state_metrics = _binary_state_metrics(
+                    target_np[valid_truth],
+                    pred_prob[valid_truth] >= state_thr, on_thr)
+                _dump(out / "offline_state_head_metrics.json", {
+                    **raw_state_metrics, "state_probability_threshold": state_thr,
+                })
         result_csv = out / INFERENCE_RESULT_REL
         result_csv.parent.mkdir(parents=True, exist_ok=True)
         df_result = pd.DataFrame({
@@ -1155,6 +1271,9 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             "target_col_spec": infer_target_spec,
             "on_thr_w": on_thr, "decision_thr_w": dec_thr,
             "post_min_on": post_min_on, "post_fill_short_off": post_fill_off,
+            "state_probability_threshold": state_thr,
+            "state_post_min_on": (state_gate_by_model.get("post_min_on") if state_thr is not None else None),
+            "state_post_fill_short_off": (state_gate_by_model.get("post_fill_short_off") if state_thr is not None else None),
             "postprocess": postproc_info,
             "finished_at": datetime.now().isoformat(timespec="seconds"),
         })

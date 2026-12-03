@@ -81,6 +81,6 @@ models:
   - name: ridge
     params: {alpha: 1.0, off_weight: 1.0, off_thr_w: 10.0}
   - name: transformer
-    params: {window: 96, d_model: 64, nhead: 4, num_layers: 2, epochs: 150, patience: 20, user_balanced: true, state_balance_power: 0.5, state_head_enabled: true, state_loss_weight: 0.5, state_gate_enabled: true, state_gate_threshold: 0.5}
+    params: {window: 96, d_model: 64, nhead: 4, num_layers: 2, epochs: 150, patience: 20, user_balanced: true, state_balance_power: 0.5, state_head_enabled: true, state_loss_weight: 0.5, state_gate_enabled: false, state_gate_threshold: 0.5}
 
 metrics: [mae, rmse, r2, sae, f1, accuracy, precision, recall, tp, fp, fn, tn]

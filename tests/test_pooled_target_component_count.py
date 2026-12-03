@@ -4,6 +4,7 @@ import pytest
 
 from nilm.pipeline.pooled_task import (
     _partition_validation_days,
+    _postprocessed_eval,
     _select_macro_state_threshold,
     _target_component_count,
     _user_state_balanced_weights,
@@ -102,3 +103,15 @@ def test_state_gate_threshold_rejects_misaligned_inputs():
     with pytest.raises(ValueError):
         _select_macro_state_threshold(
             np.asarray([0, 1]), np.asarray([0.1]), np.asarray(["u"]), {"u": 0.5})
+
+
+def test_postprocessed_eval_accepts_classifier_probability_scores():
+    index = pd.date_range("2026-01-01", periods=8, freq="15min")
+    truth = np.asarray([0, 0, 100, 100, 0, 0, 100, 100], dtype=float)
+    probability = np.asarray([0.1, 0.2, 0.8, 0.9, 0.1, 0.2, 0.8, 0.9])
+    result = _postprocessed_eval(
+        truth, probability, np.asarray(["u"] * 8), index,
+        {"u": 50.0}, decision_thr=0.5, min_on=1, fill_off=0)
+    assert result["per_user"]["u"]["f1"] == pytest.approx(1.0)
+    assert result["per_user"]["u"]["tp"] == 4
+    assert result["per_user"]["u"]["fp"] == 0
