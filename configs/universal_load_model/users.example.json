@@ -1,0 +1,17 @@
+{
+  "_default": {
+    "target_semantic": "EXAMPLE_REPLACE_WITH_CONFIRMED_SEMANTIC",
+    "target_col": "p1",
+    "pt_ratio": 1,
+    "ct_ratio": 1,
+    "branch_scale": 1,
+    "train": {"include": [], "exclude": []},
+    "infer": {"include": [], "exclude": []}
+  },
+  "101_201": {
+    "target_col": "p1+p2",
+    "pt_ratio": 100,
+    "ct_ratio": 80,
+    "branch_scale": 1
+  }
+}
