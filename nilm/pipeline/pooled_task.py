@@ -41,6 +41,7 @@ from nilm.pooled_runtime.pipeline.auto_thresholds import (
     resolve_train_on_thr_w,
 )
 from nilm.pooled_runtime.postprocess.state import postprocess_state, state_probability
+from nilm.pooled_runtime.pipeline.pooled_policy import policy_threshold, postprocess_contiguous
 from nilm.pooled_runtime.preprocess.align import align_frames, resample_bus
 from nilm.pooled_runtime.preprocess.clean import Cleaner
 from nilm.pooled_runtime.preprocess.dataset import DEFAULT_WINDOW, drop_invalid_rows
@@ -533,20 +534,120 @@ def _user_state_balanced_weights(user_arr: np.ndarray, state_arr: np.ndarray,
     return weights.astype(np.float32)
 
 
+def _adjust_regression_state_weights(weights: np.ndarray, user_arr: np.ndarray, state_arr: np.ndarray,
+                                     on_weight: float = 1.0, off_weight: float = 1.0) -> np.ndarray:
+    """Reweight on/off regression errors while preserving each training user's mass."""
+    weights = np.asarray(weights, dtype=np.float64).reshape(-1)
+    users = np.asarray(user_arr).reshape(-1)
+    states = np.asarray(state_arr, dtype=bool).reshape(-1)
+    on_weight, off_weight = float(on_weight), float(off_weight)
+    if not (len(weights) == len(users) == len(states)) or not len(weights):
+        raise ValueError("regression weights, user and state arrays must be non-empty and aligned")
+    if (not np.all(np.isfinite(weights)) or np.any(weights < 0)
+            or not np.isfinite(on_weight) or not np.isfinite(off_weight)
+            or on_weight <= 0 or off_weight <= 0):
+        raise ValueError("regression state weights must be finite and positive")
+    result = weights * np.where(states, on_weight, off_weight)
+    for user in np.unique(users):
+        mask = users == user
+        total, adjusted = weights[mask].sum(), result[mask].sum()
+        if total <= 0 or adjusted <= 0:
+            raise ValueError("each training user must have positive regression weight")
+        result[mask] *= total / adjusted
+    return result.astype(np.float32)
+
+
 def _postprocessed_eval(y_phys: np.ndarray, pred_phys: np.ndarray, user_arr: np.ndarray,
                         index: pd.DatetimeIndex, on_thr_map: dict[str, float],
-                        decision_thr: float, min_on: int, fill_off: int) -> dict:
+                        decision_thr: float | dict, min_on: int, fill_off: int) -> dict:
     per_user = {}
     for uk in sorted(set(user_arr.tolist())):
         ix = np.flatnonzero(user_arr == uk)
         order = np.argsort(index[ix].asi8)
         ix = ix[order]
-        state = postprocess_state(np.asarray(pred_phys)[ix].reshape(-1), decision_thr,
-                                  min_on, fill_off)
+        threshold = policy_threshold(decision_thr, on_thr_map[uk]) if isinstance(decision_thr, dict) else decision_thr
+        state = postprocess_contiguous(np.asarray(pred_phys)[ix].reshape(-1), index[ix],
+                                       threshold, min_on, fill_off)
         per_user[uk] = _binary_state_metrics(np.asarray(y_phys)[ix], state, on_thr_map[uk])
     macro = {k: float(np.mean([v[k] for v in per_user.values()]))
              for k in next(iter(per_user.values()))} if per_user else {}
     return {"per_user": per_user, "macro": macro}
+
+
+def _select_relative_power_policy(y, pred, users, index, on_thr_map, absolute_policy,
+                                  ratios=(0.5, 0.8, 1.0, 1.5, 2.0),
+                                  minimum_gain=0.01, max_worst_drop=0.05):
+    """Compare anchored policies to the existing absolute policy on policy days.
+
+    Only users with both states are scored, to avoid a one-class validation
+    block dominating policy selection. No held-out user is supplied by callers.
+    """
+    users = np.asarray(users)
+    y = np.asarray(y).reshape(-1)
+    usable = []
+    for user in sorted(set(users.tolist())):
+        truth = y[users == user] >= float(on_thr_map[user])
+        if len(truth) and truth.any() and (~truth).any():
+            usable.append(user)
+    if len(usable) < 2:
+        return absolute_policy, {"source": "absolute_fallback_insufficient_two_class_policy_users",
+                                 "eligible_users": usable, "candidate_scores": {}}
+    mask = np.isin(users, usable)
+    yy, pp, uu, ii = y[mask], np.asarray(pred).reshape(-1)[mask], users[mask], index[mask]
+
+    def score(policy):
+        ev = _postprocessed_eval(yy, pp, uu, ii, on_thr_map, policy,
+                                 policy["post_min_on"], policy["post_fill_short_off"])
+        return {"macro": ev["macro"], "per_user": ev["per_user"],
+                "min_user_f1": min(x["f1"] for x in ev["per_user"].values())}
+
+    baseline = score(absolute_policy)
+    scores = {"absolute_baseline": baseline}
+    best_policy, best_score = absolute_policy, baseline
+    for ratio in ratios:
+        ratio = float(ratio)
+        if not np.isfinite(ratio) or ratio <= 0:
+            raise ValueError("pooled relative threshold ratios must be finite and positive")
+        for min_on in (1, 2, 3, 4):
+            for fill_off in (0, 1, 2, 3):
+                candidate = {"threshold_mode": "on_thr_ratio", "decision_thr_ratio": ratio,
+                             "post_min_on": min_on, "post_fill_short_off": fill_off}
+                result = score(candidate)
+                key = f"ratio{ratio:g}_min{min_on}_fill{fill_off}"
+                scores[key] = result
+                if (result["min_user_f1"] >= baseline["min_user_f1"] - max_worst_drop
+                    and (result["macro"]["f1"], result["min_user_f1"], -min_on, -fill_off) >
+                        (best_score["macro"]["f1"], best_score["min_user_f1"],
+                         -best_policy["post_min_on"], -best_policy["post_fill_short_off"])):
+                    best_policy, best_score = candidate, result
+    if best_score["macro"]["f1"] < baseline["macro"]["f1"] + minimum_gain:
+        best_policy = absolute_policy
+    return best_policy, {"source": "training_validation_policy_days_only",
+                         "eligible_users": usable, "minimum_macro_f1_gain": minimum_gain,
+                         "max_worst_user_f1_drop": max_worst_drop, "candidate_scores": scores}
+
+
+def _select_deployment_state_path(power_eval: dict, state_eval: dict | None,
+                                  minimum_gain: float = 0.01, max_worst_drop: float = 0.05):
+    """Select once on training policy days, never separately on held-out users."""
+    if not state_eval or not power_eval.get("per_user"):
+        return "power", {"reason": "no_independent_state_policy_validation"}
+    power_users, state_users = power_eval["per_user"], state_eval["per_user"]
+    if set(power_users) != set(state_users):
+        return "power", {"reason": "inconsistent_policy_users"}
+    users = sorted(u for u, v in power_users.items()
+                   if v["tp"] + v["fn"] > 0 and v["fp"] + v["tn"] > 0)
+    if len(users) < 2:
+        return "power", {"reason": "insufficient_two_class_policy_users", "validation_users": users}
+    pm = float(np.mean([power_users[u]["f1"] for u in users]))
+    sm = float(np.mean([state_users[u]["f1"] for u in users]))
+    pw = min(power_users[u]["f1"] for u in users)
+    sw = min(state_users[u]["f1"] for u in users)
+    selected = "state_head" if sm >= pm + minimum_gain and sw >= pw - max_worst_drop else "power"
+    return selected, {"reason": "training_validation_policy_days_only", "power_macro_f1": pm,
+                      "state_macro_f1": sm, "power_min_user_f1": pw, "state_min_user_f1": sw,
+                      "minimum_macro_f1_gain": minimum_gain, "max_worst_user_f1_drop": max_worst_drop,
+                      "validation_users": users}
 
 
 def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: list[str],
@@ -615,6 +716,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         log.info("[%s] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=%s",
                  fold_tag, selected_mode)
 
+    pbus_idx = names.index("pbus") if "pbus" in names else None
     if selected_mode == "scaled" and pbus_idx is not None and pbus_idx not in scale_cols:
         scale_cols.append(pbus_idx)
     scaler = TrainFitScaler().fit(X[m_train], cols=scale_cols)
@@ -633,6 +735,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     state_gate_calibration_by_model: dict[str, dict] = {}
     state_head_rows: list[dict] = []
     state_head_post_rows: list[dict] = []
+    deployed_state_rows: list[dict] = []
     model_selection_validation: dict[str, dict] = {}
     state_power_fusion_by_model: dict[str, dict] = {}
     fusion_metric_rows: list[dict] = []
@@ -647,16 +750,38 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         # Equalize total contribution by training user, with optional tempered
         # on/off balancing inside each user. State labels come only from the
         # current fold's training targets and each user's configured on threshold.
+        if mname == "ridge":
+            train_user = user_arr[m_train]
+            train_idx = np.flatnonzero(m_train)
+            train_state = np.asarray([y_phys[i, 0] >= on_thr_map[user_arr[i]] for i in train_idx], dtype=bool)
+            # Ridge trains in normalized target units, so off_weight must use
+            # physical, per-user state labels rather than off_thr_w against y_norm.
+            fit_kwargs["state_target"] = train_state
+            if bool(pooled_cfg.get("ridge_user_balanced", False)):
+                fit_kwargs["sample_weight"] = _user_state_balanced_weights(train_user, train_state, power=0.0)
+            for uk in np.unique(train_user):
+                um = train_user == uk
+                weights = fit_kwargs.get("sample_weight", np.ones(len(train_user)))
+                training_weight_summary[str(uk)] = {
+                    "n_off": int(np.sum(um & ~train_state)), "n_on": int(np.sum(um & train_state)),
+                    "user_weight_total_before_off_weight": float(np.sum(weights[um])),
+                    "off_weight": float(params.get("off_weight", 1.0)),
+                }
         if mname == "transformer" and bool(params.get("user_balanced", False)):
             train_user = user_arr[m_train]
             train_idx = np.flatnonzero(m_train)
             train_state = np.asarray([
                 y_phys[i, 0] >= on_thr_map[user_arr[i]] for i in train_idx
             ], dtype=bool)
-            # Keep regression loss user-balanced only. State balancing is isolated
-            # to the auxiliary classifier so it cannot distort wattage regression.
+            # Optional, training-only on/off regression ablations. Preserve each
+            # user's total mass independently of their on/off proportions.
             fit_kwargs["sample_weight"] = _user_state_balanced_weights(
-                train_user, train_state, power=0.0)
+                train_user, train_state,
+                power=float(pooled_cfg.get("transformer_regression_state_balance_power", 0.0)))
+            fit_kwargs["sample_weight"] = _adjust_regression_state_weights(
+                fit_kwargs["sample_weight"], train_user, train_state,
+                on_weight=pooled_cfg.get("transformer_regression_on_weight", 1.0),
+                off_weight=pooled_cfg.get("transformer_regression_off_weight", 1.0))
             if bool(params.get("state_head_enabled", False)):
                 state_power = float(params.get("state_balance_power", 0.5))
                 fit_kwargs["state_target"] = train_state.astype(np.float32)
@@ -673,6 +798,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                     "n_off": int(np.sum(um & ~train_state)),
                     "n_on": int(np.sum(um & train_state)),
                     "regression_user_weight_total": float(fit_kwargs["sample_weight"][um].sum()),
+                    "regression_on_weight_total": float(fit_kwargs["sample_weight"][um & train_state].sum()),
+                    "regression_off_weight_total": float(fit_kwargs["sample_weight"][um & ~train_state].sum()),
                     "classifier_balanced_weight_total": (
                         float(fit_kwargs["state_sample_weight"][um].sum())
                         if "state_sample_weight" in fit_kwargs else None),
@@ -799,10 +926,19 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             global_decision = float(np.median([on_thr_map[u] for u in train_users]))
             global_min_on, global_fill_off = 1, 3
             cal_source = "fallback_no_usable_validation"
+        absolute_policy = {"threshold_mode": "absolute", "decision_thr_w": global_decision,
+                           "post_min_on": global_min_on, "post_fill_short_off": global_fill_off}
+        power_policy, relative_info = absolute_policy, {"source": "fallback_no_policy_days"}
+        if not bool(pooled_cfg.get("relative_threshold_enabled", True)):
+            relative_info = {"source": "disabled_by_config"}
         postprocess_calibration_by_model[mname] = {
-            "decision_thr_w": global_decision,
-            "post_min_on": global_min_on,
-            "post_fill_short_off": global_fill_off,
+            **power_policy,
+            # For relative policies this is only a reference value; resolve per user.
+            "decision_thr_w": (policy_threshold(power_policy, float(np.median([on_thr_map[u] for u in train_users])))
+                               if power_policy.get("threshold_mode") == "on_thr_ratio" else global_decision),
+            "relative_policy_selection": relative_info,
+            "post_min_on": power_policy["post_min_on"],
+            "post_fill_short_off": power_policy["post_fill_short_off"],
             "source": cal_source,
             "calibrated_users": [x[0] for x in calibrated],
             "excluded_users": calibration_excluded,
@@ -889,26 +1025,46 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             deployed_power = (sel_power if sel_state_probability is None else
                               sel_power * (1.0 - state_power_fusion_by_model[mname]["alpha"] +
                                            state_power_fusion_by_model[mname]["alpha"] * sel_state_probability))
+            # The deployed power can be state-fused. Select the relative policy
+            # against exactly that power, not the pre-fusion regression output.
+            if bool(pooled_cfg.get("relative_threshold_enabled", True)):
+                power_policy, relative_info = _select_relative_power_policy(
+                    y_phys[policy_mask], deployed_power, user_arr[policy_mask], idx_all[policy_mask],
+                    on_thr_map, absolute_policy,
+                    ratios=pooled_cfg.get("relative_threshold_ratios", [0.5, 0.8, 1.0, 1.5, 2.0]))
+                relative_info["prediction_variant"] = "deployed_power_after_state_fusion"
+                pp = postprocess_calibration_by_model[mname]
+                pp.update(power_policy)
+                if power_policy.get("threshold_mode") == "on_thr_ratio":
+                    pp["decision_thr_w"] = policy_threshold(
+                        power_policy, float(np.median([on_thr_map[u] for u in train_users])))
+                pp["relative_policy_selection"] = relative_info
             caps_by_user = {u: float(pre[u]["cap"]) for u in np.unique(user_arr[policy_mask])}
             power_metrics = _macro_power_validation_metrics(
                 y_phys[policy_mask, 0], deployed_power, user_arr[policy_mask], caps_by_user)
+            pp = postprocess_calibration_by_model[mname]
+            power_event_eval = _postprocessed_eval(
+                y_phys[policy_mask], deployed_power, user_arr[policy_mask],
+                idx_all[policy_mask], on_thr_map, pp,
+                pp["post_min_on"], pp["post_fill_short_off"])
+            state_event_eval = None
             if sel_state_probability is not None:
                 state_thr = float(state_cal["threshold"])
-                event_eval = _postprocessed_eval(
+                state_event_eval = _postprocessed_eval(
                     y_phys[policy_mask], sel_state_probability, user_arr[policy_mask],
                     idx_all[policy_mask], on_thr_map, state_thr,
                     int(state_cal.get("post_min_on", 1)),
                     int(state_cal.get("post_fill_short_off", 0)))
-                event_f1 = float(event_eval["macro"].get("f1", 0.0))
-                event_source = "state_head_postprocessed"
+            if bool(pooled_cfg.get("state_path_selection_enabled", True)):
+                state_path, path_info = _select_deployment_state_path(power_event_eval, state_event_eval)
             else:
-                pp = postprocess_calibration_by_model[mname]
-                event_eval = _postprocessed_eval(
-                    y_phys[policy_mask], deployed_power, user_arr[policy_mask],
-                    idx_all[policy_mask], on_thr_map, pp["decision_thr_w"],
-                    pp["post_min_on"], pp["post_fill_short_off"])
-                event_f1 = float(event_eval["macro"].get("f1", 0.0))
-                event_source = "power_regression_postprocessed"
+                state_path = "state_head" if state_event_eval is not None else "power"
+                path_info = {"reason": "disabled_by_config_legacy_preference"}
+            state_cal["deployment_state_path"] = state_path
+            state_cal["deployment_state_path_selection"] = path_info
+            event_eval = state_event_eval if state_path == "state_head" else power_event_eval
+            event_f1 = float(event_eval["macro"].get("f1", 0.0))
+            event_source = "state_head_postprocessed" if state_path == "state_head" else "power_regression_postprocessed"
             power_metrics.update({"event_f1": event_f1, "event_f1_source": event_source,
                                   "macro_mae_w": float(np.mean([
                                       np.mean(np.abs(deployed_power[user_arr[policy_mask] == u] -
@@ -916,6 +1072,13 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                                       for u in np.unique(user_arr[policy_mask])])),
                                   "source": "training_validation_policy_days_only"})
             model_selection_validation[mname] = power_metrics
+        if "deployment_state_path" not in state_gate_calibration_by_model[mname]:
+            legacy_head = (not bool(pooled_cfg.get("state_path_selection_enabled", True))
+                           and state_gate_calibration_by_model[mname].get("enabled", False))
+            state_gate_calibration_by_model[mname].update({
+                "deployment_state_path": "state_head" if legacy_head else "power",
+                "deployment_state_path_selection": {"reason": "no_policy_days_fallback"},
+            })
         model.save(fold_out / "models" / f"{mname}.pkl")
         results_by_split[mname] = {}
         postprocessed_results_by_split[mname] = {}
@@ -971,16 +1134,27 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             ev = _eval_per_user(y_phys[m], y_hat_phys, user_arr[m], on_thr_map, metric_names)
             results_by_split[mname][split] = ev["pooled_macro"]
             pp = postprocess_calibration_by_model[mname]
-            pp_ev = _postprocessed_eval(y_phys[m], y_hat_phys[:, 0], user_arr[m], idx_all[m],
-                                        on_thr_map, pp["decision_thr_w"],
+            pp_ev = _postprocessed_eval(y_phys[m], deployed_power[:, 0], user_arr[m], idx_all[m],
+                                        on_thr_map, pp,
                                         pp["post_min_on"], pp["post_fill_short_off"])
             postprocessed_results_by_split[mname][split] = pp_ev["macro"]
             for uk, vals in pp_ev["per_user"].items():
                 postprocessed_rows.append({"fold": fold_tag, "model": mname, "split": split,
                                            "user_key": uk, **vals,
-                                           "decision_thr_w": pp["decision_thr_w"],
+                                           "decision_thr_w": policy_threshold(pp, on_thr_map[uk]),
+                                           "threshold_mode": pp.get("threshold_mode", "absolute"),
                                            "post_min_on": pp["post_min_on"],
                                            "post_fill_short_off": pp["post_fill_short_off"]})
+            path = state_cal.get("deployment_state_path", "power")
+            selected_ev = state_post if path == "state_head" and state_probability is not None else pp_ev
+            for uk, vals in selected_ev["per_user"].items():
+                deployed_state_rows.append({"fold": fold_tag, "model": mname, "split": split,
+                                            "user_key": uk, "state_path": path, **vals,
+                                            "on_thr_w": on_thr_map[uk],
+                                            "decision_thr_w": policy_threshold(pp, on_thr_map[uk]),
+                                            "state_probability_threshold": state_cal.get("threshold") if path == "state_head" else None,
+                                            "post_min_on": state_cal.get("post_min_on") if path == "state_head" else pp["post_min_on"],
+                                            "post_fill_short_off": state_cal.get("post_fill_short_off") if path == "state_head" else pp["post_fill_short_off"]})
             for uk in sorted(set(user_arr[m].tolist())):
                 row = {"fold": fold_tag, "model": mname, "split": split, "user_key": uk}
                 for mn in metric_names:
@@ -1008,11 +1182,13 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                 yt_u = y_phys[m][ux].reshape(-1)
                 yp_u = y_hat_phys[ux].reshape(-1)
                 cap_u = max(float(pre[uk]["cap"]), 1e-9)
-                bounds = [("off", -np.inf, on_thr_map[uk]),
-                          ("low", on_thr_map[uk], 0.1 * cap_u),
-                          ("mid", 0.1 * cap_u, 0.25 * cap_u),
-                          ("high", 0.25 * cap_u, 0.5 * cap_u),
-                          ("peak", 0.5 * cap_u, np.inf)]
+                # Power bands must be disjoint even when on_thr exceeds a cap fraction.
+                on_u = float(on_thr_map[uk])
+                bounds = [("off", -np.inf, on_u),
+                          ("low", on_u, max(on_u, 0.1 * cap_u)),
+                          ("mid", max(on_u, 0.1 * cap_u), max(on_u, 0.25 * cap_u)),
+                          ("high", max(on_u, 0.25 * cap_u), max(on_u, 0.5 * cap_u)),
+                          ("peak", max(on_u, 0.5 * cap_u), np.inf)]
                 for band, lo, hi in bounds:
                     bm = (yt_u >= lo) & (yt_u < hi)
                     if not bm.any():
@@ -1050,6 +1226,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         fold_out / "metrics_state_head_by_user.csv", index=False, encoding="utf-8")
     pd.DataFrame(state_head_post_rows).to_csv(
         fold_out / "metrics_state_head_postprocessed_by_user.csv", index=False, encoding="utf-8")
+    pd.DataFrame(deployed_state_rows).to_csv(
+        fold_out / "metrics_deployed_state_by_user.csv", index=False, encoding="utf-8")
     pd.DataFrame(fusion_metric_rows).to_csv(
         fold_out / "metrics_power_fusion_by_user.csv", index=False, encoding="utf-8")
     pp_split_rows = [{"fold": fold_tag, "model": mname, "split": split, **vals}
@@ -1127,6 +1305,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     (fold_out / DONE_MARKER).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
     return {"results_by_split": results_by_split, "per_user_rows": per_user_rows,
             "postprocessed_rows": postprocessed_rows,
+            "deployed_state_rows": deployed_state_rows,
+            "state_head_rows": state_head_rows, "state_head_post_rows": state_head_post_rows,
             "scaler": scaler, "feature_names": names}
 
 
@@ -1135,6 +1315,10 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
                      target_col: str | None = None, loo: bool = False) -> PooledResult:
     """池化训练：多用户拼接 -> 全局 Scaler -> 通用模型。loo=True 时做 LOUO。"""
     out_root = Path(output_root)
+    if loo:
+        auto_users = [uk for uk in user_keys if str(user_cfgs.get(uk, {}).get("on_thr_w", "")).strip().lower() == "auto"]
+        if auto_users:
+            return PooledResult(Status.FAILED, "LOO 严禁从留出用户标签估计 on_thr_w；请为以下用户提供部署时已知的数值阈值: " + ", ".join(auto_users))
     tc = target_col or (base_cfg.get("pooled") or {}).get("target_col") or "p1"
     pooled_cfg = base_cfg.get("pooled") or {}
     expected_semantic = pooled_cfg.get("target_semantic")
@@ -1192,6 +1376,9 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
             folds = louo_folds(keep)
             louo_rows: list[dict] = []
             louo_postprocessed_rows: list[dict] = []
+            louo_deployed_rows: list[dict] = []
+            louo_state_rows: list[dict] = []
+            louo_state_post_rows: list[dict] = []
             for train_users, held in folds:
                 tag = f"loo_hold_{held}"
                 res = _train_one_fold(pre, train_users, [held], base_cfg, out, tag)
@@ -1201,6 +1388,16 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
                 for row in res["postprocessed_rows"]:
                     if row["split"] == "test":
                         louo_postprocessed_rows.append(row)
+                for key, dst in (("deployed_state_rows", louo_deployed_rows),
+                                 ("state_head_rows", louo_state_rows),
+                                 ("state_head_post_rows", louo_state_post_rows)):
+                    dst.extend(row for row in res[key] if row["split"] == "test")
+            state_columns = ["fold", "model", "split", "user_key", "f1", "precision", "recall",
+                             "accuracy", "tp", "fp", "fn", "tn", "state_probability_threshold"]
+            pd.DataFrame(louo_deployed_rows).to_csv(out / "louo_deployed_state_summary.csv", index=False)
+            pd.DataFrame(louo_state_rows, columns=state_columns).to_csv(out / "louo_state_head_summary.csv", index=False)
+            pd.DataFrame(louo_state_post_rows, columns=state_columns + ["post_min_on", "post_fill_short_off"]).to_csv(
+                out / "louo_state_head_postprocessed_summary.csv", index=False)
             louo_df = pd.DataFrame(louo_rows)
             louo_post_df = pd.DataFrame(louo_postprocessed_rows)
             louo_df.to_csv(out / "louo_summary.csv", index=False, encoding="utf-8")
@@ -1314,30 +1511,37 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         if pooled_cal:
             infer_cfg.update({"decision_thr_w": "auto", "post_min_on": "auto",
                               "post_fill_short_off": "auto"})
-        on_thr, dec_thr, _ = resolve_infer_thresholds(
+        on_thr, dec_thr, threshold_info = resolve_infer_thresholds(
             user_key, infer_cfg, user_meta_proxy, model_name=model_name
         )
+        if pooled_cal.get("threshold_mode") == "on_thr_ratio":
+            dec_thr = policy_threshold(pooled_cal, on_thr)
+            threshold_info.update({"decision_thr_w": dec_thr,
+                                   "decision_thr_w_source": "pooled_on_thr_ratio"})
         post_min_on, post_fill_off, postproc_info = resolve_infer_postprocess_params(
             user_key, infer_cfg, user_meta_proxy, model_name=model_name
         )
         state_gate_by_model = (meta.get("state_gate_calibration_by_model") or {}).get(model_name, {})
-        if (state_gate_by_model.get("enabled") and
-                hasattr(model, "predict_state_probability")):
-            pred_prob = model.predict_state_probability(X, index=valid.index)
+        deployment_path = state_gate_by_model.get("deployment_state_path", "state_head")
+        head_prob = None
+        if state_gate_by_model.get("enabled") and hasattr(model, "predict_state_probability"):
+            head_prob = model.predict_state_probability(X, index=valid.index)
+        fusion_info = (meta.get("state_power_fusion_by_model") or {}).get(model_name, {})
+        fusion_alpha = float(fusion_info.get("alpha", 0.0)) if head_prob is not None else 0.0
+        if fusion_alpha > 0:
+            pred = pred * (1.0 - fusion_alpha + fusion_alpha * np.asarray(head_prob, dtype=float))
+            pred = apply_constraints(pred[:, None], valid["pbus"].to_numpy() * pre["cap"],
+                                     nonnegative=not allow_negative, sum_consistency=False)[:, 0]
+        if deployment_path == "state_head" and head_prob is not None:
+            pred_prob = head_prob
             state_thr = float(state_gate_by_model.get("threshold", 0.5))
             state_min_on = int(state_gate_by_model.get("post_min_on", post_min_on))
             state_fill_off = int(state_gate_by_model.get("post_fill_short_off", post_fill_off))
-            pred_state = postprocess_state(pred_prob, state_thr, state_min_on, state_fill_off)
+            pred_state = postprocess_contiguous(pred_prob, valid.index, state_thr, state_min_on, state_fill_off)
         else:
             state_thr = None
-            pred_state = postprocess_state(pred, dec_thr, post_min_on, post_fill_off)
+            pred_state = postprocess_contiguous(pred, valid.index, dec_thr, post_min_on, post_fill_off)
             pred_prob = state_probability(pred, dec_thr)
-        fusion_info = (meta.get("state_power_fusion_by_model") or {}).get(model_name, {})
-        fusion_alpha = float(fusion_info.get("alpha", 0.0)) if state_thr is not None else 0.0
-        if fusion_alpha > 0:
-            pred = pred * (1.0 - fusion_alpha + fusion_alpha * np.asarray(pred_prob, dtype=float))
-            pred = apply_constraints(pred[:, None], valid["pbus"].to_numpy() * pre["cap"],
-                                     nonnegative=not allow_negative, sum_consistency=False)[:, 0]
 
         _, user_id = split_user_key(user_key) or ("", user_key)
         target_np = np.full(len(valid), np.nan)
@@ -1389,7 +1593,10 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             "state_power_fusion_source": fusion_info.get("source") if fusion_alpha > 0 else None,
             "state_post_min_on": (state_gate_by_model.get("post_min_on") if state_thr is not None else None),
             "state_post_fill_short_off": (state_gate_by_model.get("post_fill_short_off") if state_thr is not None else None),
-            "postprocess": postproc_info,
+            "postprocess": postproc_info, "threshold_resolution": threshold_info,
+            "deployment_state_path": "state_head" if state_thr is not None else "power",
+            "power_threshold_mode": pooled_cal.get("threshold_mode", "absolute"),
+            "power_threshold_ratio": pooled_cal.get("decision_thr_ratio"),
             "finished_at": datetime.now().isoformat(timespec="seconds"),
         })
         (out / DONE_MARKER).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")

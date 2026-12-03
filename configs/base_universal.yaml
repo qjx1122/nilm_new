@@ -52,6 +52,15 @@ dataset:
 # pooled 通用模型专用（仅 pooled_task 读取，单用户链路忽略）
 pooled:
   cap_quantile: 0.95          # cap = pbus 分位数（仅由总线估计，新用户可算）
+  # 仅训练用户策略验证日选择：相对阈值须较绝对基线提升 >=0.01，最差用户退化 <=0.05。
+  relative_threshold_enabled: true
+  relative_threshold_ratios: [0.5, 0.8, 1.0, 1.5, 2.0]
+  state_path_selection_enabled: true # false: 退回旧版 Transformer 状态头优先，便于消融
+  # 单变量消融用：默认保留原回归权重；Ridge off_weight 可在 models 中配置。
+  ridge_user_balanced: false
+  transformer_regression_state_balance_power: 0.0  # 范围 0..1，>0 时平衡训练开/关态
+  transformer_regression_on_weight: 1.0  # 开态低估消融；仅 user_balanced=true 时生效
+  transformer_regression_off_weight: 1.0 # 关态高估消融；不改变每用户总权重
   val_ratio: 0.2              # train 池内 val 占比
   split_strategy: stratified_by_state
   pbus_mode: auto             # auto 兼容入口；不做候选训练，直接采用下方 fallback

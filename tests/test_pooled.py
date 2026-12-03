@@ -225,6 +225,9 @@ def test_pooled_task_smoke(tmp_path):
     assert loo_res.status == "OK", loo_res.message
     assert (Path(loo_res.output_dir) / "louo_postprocessed_summary.csv").exists()
     assert (Path(loo_res.output_dir) / "louo_postprocessed_summary.json").exists()
+    assert (Path(loo_res.output_dir) / "louo_deployed_state_summary.csv").exists()
+    assert (Path(loo_res.output_dir) / "louo_state_head_summary.csv").exists()
+    assert (Path(loo_res.output_dir) / "louo_state_head_postprocessed_summary.csv").exists()
     for held in scans:
         fold = Path(loo_res.output_dir) / f"loo_hold_{held}"
         fold_meta = __import__("json").loads((fold / "meta.json").read_text(encoding="utf-8"))
@@ -253,6 +256,22 @@ def test_pooled_task_smoke(tmp_path):
     assert infer_meta["decision_thr_w"] == pytest.approx(pooled_choice["decision_thr_w"])
     assert infer_meta["post_min_on"] == pooled_choice["post_min_on"]
     assert infer_meta["post_fill_short_off"] == pooled_choice["post_fill_short_off"]
+
+    # A saved relative policy resolves against the *new* user's configured on
+    # threshold, not the training median reference value or held-out labels.
+    import json
+    pooled_choice.update({"threshold_mode": "on_thr_ratio", "decision_thr_ratio": 1.5})
+    (Path(res.output_dir) / "meta.json").write_text(json.dumps(pooled_meta), encoding="utf-8")
+    relative_result = run_pooled_infer(
+        uk_new, infer_scans[uk_new],
+        {"target_col": "p1", "target_semantic": "device_x_active_power", "on_thr_w": 20.0,
+         "_provenance": {"on_thr_w": "user-key"}, "branch_scale": 1.0},
+        base_cfg, out_root, universal_dir=res.output_dir, target_col="p1")
+    assert relative_result.status == "OK", relative_result.message
+    relative_meta = json.loads((Path(relative_result.output_dir) / "meta.json").read_text())
+    assert relative_meta["decision_thr_w"] == pytest.approx(30.0)
+    assert relative_meta["threshold_resolution"]["decision_thr_w_source"] == "pooled_on_thr_ratio"
+    assert relative_meta["deployment_state_path"] == "power"
 
 
 def test_apply_pt_ct():

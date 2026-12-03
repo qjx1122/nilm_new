@@ -569,7 +569,11 @@ def _eval_chain_candidate(y_true: np.ndarray, pred: np.ndarray,
                           post_min_on: int, post_fill_off: int) -> dict:
     """在给定评估集上计算单个候选 decision_thr_w 的完整判决链指标（含全关日 FP）。"""
     t_on = y_true >= on_thr_w
-    st = postprocess_state(pred, cand_thr, post_min_on, post_fill_off)
+    if idx is not None and len(idx) == len(pred):
+        from nilm.pooled_runtime.pipeline.pooled_policy import postprocess_contiguous
+        st = postprocess_contiguous(pred, idx, cand_thr, post_min_on, post_fill_off)
+    else:
+        st = postprocess_state(pred, cand_thr, post_min_on, post_fill_off)
     tp = int((st & t_on).sum())
     fp = int((st & ~t_on).sum())
     fn = int((~st & t_on).sum())

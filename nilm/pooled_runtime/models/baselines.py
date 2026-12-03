@@ -186,18 +186,27 @@ class RidgeDisaggregator(BaseModel):
         self.off_thr_w = float(off_thr_w)
 
     def fit(self, X, y, feature_names=None, X_val=None, y_val=None,
-            index=None, val_index=None) -> None:  # index 仅为接口一致（W-1），不使用
+            index=None, val_index=None, sample_weight=None, state_target=None) -> None:
         Xb = np.hstack([X, np.ones((len(X), 1))])
         reg = self.alpha * np.eye(Xb.shape[1])
-        reg[-1, -1] = 0.0  # 不惩罚截距
+        reg[-1, -1] = 0.0
+        w = np.ones(len(X), dtype=float)
+        if sample_weight is not None:
+            sample_weight = np.asarray(sample_weight, dtype=float).reshape(-1)
+            if len(sample_weight) != len(X) or not np.all(np.isfinite(sample_weight)) or np.any(sample_weight < 0) or not np.any(sample_weight > 0):
+                raise ValueError("sample_weight must be finite, nonnegative, nonzero and match training rows")
+            w *= sample_weight
         if self.off_weight != 1.0:
-            # 行权重：关态（各输出全部 < off_thr_w）样本权重放大
-            off = (np.asarray(y) < self.off_thr_w).all(axis=1)
-            w = np.where(off, self.off_weight, 1.0)
-            self._W = np.linalg.solve(Xb.T @ (Xb * w[:, None]) + reg,
-                                      Xb.T @ (y * w[:, None]))
-        else:
-            self._W = np.linalg.solve(Xb.T @ Xb + reg, Xb.T @ y)
+            if state_target is None:
+                off = (np.asarray(y) < self.off_thr_w).all(axis=1)
+            else:
+                state_target = np.asarray(state_target).reshape(-1)
+                if len(state_target) != len(X):
+                    raise ValueError("state_target must match training rows")
+                off = ~state_target.astype(bool)
+            w *= np.where(off, self.off_weight, 1.0)
+        self._W = np.linalg.solve(Xb.T @ (Xb * w[:, None]) + reg,
+                                  Xb.T @ (y * w[:, None]))
 
     def predict(self, X, index=None) -> np.ndarray:  # index 仅为接口一致（W-1），不使用
         Xb = np.hstack([X, np.ones((len(X), 1))])
