@@ -9,7 +9,7 @@ import pandas as pd
 
 from . import __version__
 from .config import resolve_user_config
-from .data import load_user
+from .data import BUS_TIME_AGGREGATION, load_user
 from .model import FEATURES, causal_features, fit_joint, fit_weak_label, weak_probability, predict_joint
 
 
@@ -120,6 +120,7 @@ def train_bundle(frames: dict[str, pd.DataFrame], configs: dict[str, dict], *, s
             "threshold_calibration": threshold_info, "state_available": bool(model["state_available"]),
             "weak_labels_training_only": labels, "split_days_by_user": {u: m[2] for u, m in masks.items()},
             "prediction": "causal_interval_end", "interval_minutes": 15,
+            "bus_time_aggregation": BUS_TIME_AGGREGATION,
             "training_weighting": "equal_user", "energy_unit": "kWh",
             "identifiability": {"usable_weak_label_users": sum(bool(v.get("usable")) for v in labels.values()),
                                 "total_training_users": len(labels),
@@ -142,6 +143,8 @@ def load_bundle(path: str | Path):
     meta = json.loads((path / "meta.json").read_text(encoding="utf-8"))
     if meta.get("schema") != "general_nilm_v2/0.1" or meta.get("feature_names") != FEATURES:
         raise ValueError("unsupported model bundle or feature schema")
+    if meta.get("bus_time_aggregation") != BUS_TIME_AGGREGATION:
+        raise ValueError("model uses an older or unknown bus time aggregation policy; retrain with this version")
     with np.load(path / "model.npz", allow_pickle=False) as arrays:
         model = {k: arrays[k].copy() for k in arrays.files}
     model["state_available"] = bool(meta["state_available"])
@@ -164,6 +167,8 @@ def predict_frame(frame, model, meta, *, bus_includes_target=False):
                                                np.where(prior_valid < 16, "cold_start",
                                                np.where(np.abs(prob - meta["state_probability_threshold"]) < .1,
                                                         "state_ambiguous", "ok"))))})
+    if "valid_bus_samples" in frame:
+        result["valid_bus_5min_slots"] = frame["valid_bus_samples"].to_numpy()
     # Preserve the original model feature schema while disclosing which mapped
     # optional measurements are absent or incomplete in each interval.
     data_quality = frame.attrs.get("data_quality", {})

@@ -520,3 +520,86 @@ def test_required_time_headers_are_reported_for_each_file(example, capsys):
     assert any("missing time" in s for s in report["errors"])
     with pytest.raises(ValueError, match="missing event_time"):
         load_user(folder, resolve_user_config(cfg, USERS[0], fmap), training=True)
+
+
+def test_off_grid_samples_are_binned_not_shifted(example):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]; folder = root / "trains" / user
+    path = next(folder.glob("e241*.csv"))
+    raw = pd.read_csv(path)
+    raw["event_time"] = pd.to_datetime(raw.event_time) + pd.Timedelta(minutes=2, seconds=30)
+    raw.to_csv(path, index=False)
+    with pytest.warns(UserWarning, match="off the exact 5-minute grid"):
+        frame = load_user(folder, resolve_user_config(cfg, user, fmap), training=True)
+    assert frame.bus_kw.notna().all() and frame.target_kw.notna().all()
+    assert frame.valid_bus_samples.eq(3).all()
+    report = frame.attrs["data_quality"]
+    assert report["bus_off_grid_timestamps"] == len(raw)
+    assert report["bus_time_aggregation"] == "containing_5min_slots_then_15min_left_closed"
+    assert str(frame.index[0]) == "2026-01-01 00:00:00"
+
+
+def test_slot_boundaries_and_multiple_samples_do_not_fabricate_coverage(example):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]; folder = root / "trains" / user
+    path = next(folder.glob("e241*.csv"))
+    times = ["2026-01-01 00:04:59", "2026-01-01 00:05:00", "2026-01-01 00:09:59",
+             "2026-01-01 00:10:00", "2026-01-01 00:15:00", "2026-01-01 00:16:00", "2026-01-01 00:17:00"]
+    raw = pd.DataFrame({"event_time": times, "pa": [1000, 2000, 4000, 5000, 7000, 8000, 9000],
+                        "pb": 0., "pc": 0.})
+    raw.to_csv(path, index=False)
+    with pytest.warns(UserWarning):
+        frame = load_user(folder, resolve_user_config(cfg, user, fmap), training=False, min_bus_samples=3)
+    assert frame.bus_kw.iloc[0] == pytest.approx(3.)  # (1 + mean(2,4) + 5) / 3
+    assert frame.valid_bus_samples.tolist() == [3, 1]
+    assert np.isnan(frame.bus_kw.iloc[1])  # three measurements in one slot, not three slots
+    with pytest.warns(UserWarning):
+        frame = load_user(folder, resolve_user_config(cfg, user, fmap), training=False, min_bus_samples=1)
+    assert frame.bus_kw.iloc[1] == pytest.approx(8.)
+
+
+def test_jittered_loo_end_to_end_and_legacy_bundle_rejected(example, tmp_path, capsys):
+    root, _, _, cp, fp = example
+    for user in USERS:
+        path = next((root / "trains" / user).glob("e241*.csv"))
+        raw = pd.read_csv(path)
+        raw["event_time"] = pd.to_datetime(raw.event_time) + pd.Timedelta(minutes=1, seconds=17)
+        raw.to_csv(path, index=False)
+    common = ["--data-root", str(root), "--user-config", str(cp), "--field-map-config", str(fp),
+              "--output-root", str(tmp_path / "result")]
+    with pytest.warns(UserWarning, match="off the exact 5-minute grid"):
+        assert main(["--stage", "loo", *common, "--users", *USERS]) == 0
+    out = Path(json.loads(capsys.readouterr().out)["output_dir"])
+    fold = out / ("loo_hold_" + USERS[0]); model, meta = load_bundle(fold)
+    assert meta["bus_time_aggregation"] == "containing_5min_slots_then_15min_left_closed"
+    assert all(v["bus_off_grid_timestamps"] > 0 for v in meta["training_data_quality"].values())
+    assert pd.read_csv(fold / "predictions.csv").valid_bus_5min_slots.eq(3).all()
+    # Existing models without an explicit aggregation policy cannot silently
+    # change preprocessing on reload.
+    del meta["bus_time_aggregation"]
+    (fold / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    with pytest.raises(ValueError, match="older or unknown bus time aggregation policy"):
+        load_bundle(fold)
+
+
+def test_mixed_timestamp_formats_not_silently_dropped(example):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]; folder = root / "trains" / user; path = next(folder.glob("e241*.csv"))
+    raw = pd.read_csv(path, dtype={"event_time": str})
+    raw.loc[1, "event_time"] = "2026-01-01 00:05:00.500"
+    raw.loc[2, "event_time"] = "2026/01/01 00:10:00"
+    raw.to_csv(path, index=False)
+    with pytest.warns(UserWarning, match="off the exact 5-minute grid"):
+        frame = load_user(folder, resolve_user_config(cfg, user, fmap), training=True)
+    assert frame.valid_bus_samples.iloc[0] == 3
+    assert frame.bus_kw.iloc[0] > 0 and frame.target_kw.iloc[0] > 0
+
+
+def test_timezones_rejected_rather_than_silently_shifted(example):
+    root, cfg, fmap, *_ = example
+    user = USERS[0]; folder = root / "trains" / user; path = next(folder.glob("e241*.csv"))
+    raw = pd.read_csv(path, dtype={"event_time": str})
+    raw["event_time"] = raw["event_time"] + "+00:00"
+    raw.to_csv(path, index=False)
+    with pytest.raises(ValueError, match="timezone-aware or mixed-timezone"):
+        load_user(folder, resolve_user_config(cfg, user, fmap), training=True)

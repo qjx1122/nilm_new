@@ -13,6 +13,7 @@ from .config import BUS_FIELDS, target_columns
 BUS = re.compile(r"^e241_(?P<device>[^_]+)_(?P<user>[^-]+)-Ch(?P<ch>\d+)-\d{6}-\d{6}(?:-1|-infer)?\.csv$")
 BRANCH = re.compile(r"^(?P<user>[^-]+)-\d{6}-\d{6}(?:-1|-infer)?\.csv$")
 SENTINELS = [-2147483648, 2147483647]
+BUS_TIME_AGGREGATION = "containing_5min_slots_then_15min_left_closed"
 
 
 def _headers(path: Path) -> list[str]:
@@ -47,7 +48,13 @@ def _read(path: Path, timestamp: str) -> pd.DataFrame:
     df = pd.read_csv(path).replace(SENTINELS, np.nan)
     if timestamp == "time":
         df = df.rename(columns={c: c.lower() for c in df.columns if re.fullmatch(r"p[0-9]+", str(c), re.I)})
-    ts = pd.to_datetime(df.pop(timestamp), errors="coerce")
+    ts = pd.to_datetime(df.pop(timestamp), errors="coerce", format="mixed")
+    if isinstance(ts.dtype, pd.DatetimeTZDtype) or not pd.api.types.is_datetime64_any_dtype(ts.dtype):
+        raise ValueError(f"{path}: timezone-aware or mixed-timezone timestamps are unsupported; "
+                         "provide consistently defined local naive times")
+    invalid = int(ts.isna().sum())
+    if invalid:
+        warnings.warn(f"{path}: {invalid} invalid {timestamp} values ignored", UserWarning, stacklevel=2)
     df.index = ts
     df = df.loc[~df.index.isna()].sort_index(kind="stable")
     return df[~df.index.duplicated(keep="first")]
@@ -77,8 +84,10 @@ def _window(df: pd.DataFrame, spec) -> pd.DataFrame:
 def load_user(user_dir: Path, cfg: dict, *, training: bool, min_bus_samples: int = 3) -> pd.DataFrame:
     """A returned row represents [timestamp, timestamp+15min); power is in kW.
 
-    Inference never opens branch files. Full bins require three aligned 5-minute
-    bus readings by default; missing bins stay NaN and do not accrue energy.
+    Inference never opens branch files. Measurements are assigned to their
+    containing five-minute time slots without shifting or rounding timestamps.
+    Full bins require three distinct valid slots by default; missing bins stay
+    NaN and do not accrue energy.
     """
     user_dir = Path(user_dir)
     device, user = user_dir.name.split("_", 1)
@@ -157,34 +166,53 @@ def load_user(user_dir: Path, cfg: dict, *, training: bool, min_bus_samples: int
     if missing_optional:
         warnings.warn(f"{user_dir}: optional mapped fields unavailable: " + ", ".join(missing_optional),
                       UserWarning, stacklevel=2)
-    if missing_by_file:
+    # Entirely absent optional fields were already reported above. Report
+    # per-file omissions separately only when the field exists in another file.
+    partial_by_file = {name: [field for field in fields if field not in missing]
+                       for name, fields in missing_by_file.items()}
+    partial_by_file = {name: fields for name, fields in partial_by_file.items() if fields}
+    if partial_by_file:
         warnings.warn(f"{user_dir}: some bus files lack mapped columns: " +
-                      "; ".join(f"{name}: {','.join(fields)}" for name, fields in missing_by_file.items()),
+                      "; ".join(f"{name}: {','.join(fields)}" for name, fields in partial_by_file.items()),
                       UserWarning, stacklevel=2)
-    bus = _window(pd.DataFrame(selected).sort_index(), cfg.get("train" if training else "infer"))
+    all_bus = pd.DataFrame(selected).sort_index()
+    window = cfg.get("train" if training else "infer")
+    bus = _window(all_bus, window)
     if bus.empty:
-        raise ValueError(f"{user_dir}: no bus data within time window")
-    # Accept only correctly aligned five-minute readings; no shifting timestamps.
-    aligned = ((bus.index.minute % 5 == 0) & (bus.index.second == 0) & (bus.index.microsecond == 0))
-    bus = bus.loc[aligned]
-    if bus.empty:
-        raise ValueError(f"{user_dir}: no bus timestamps on the exact 5-minute grid in the configured window")
+        time_range = f"{all_bus.index.min()} to {all_bus.index.max()}" if len(all_bus) else "no parseable timestamps"
+        raise ValueError(f"{user_dir}: no bus data within time window {window}; observed bus range: {time_range}")
+    # A measurement belongs to its containing [slot_start, slot_start+5min)
+    # interval, not to the nearest tick. No timestamp is shifted across a
+    # boundary, and multiple readings in one slot count only once.
+    exact = ((bus.index.minute % 5 == 0) & (bus.index.second == 0) & (bus.index.microsecond == 0)
+             & (bus.index.nanosecond == 0))
+    off_grid = int((~exact).sum())
+    if off_grid:
+        warnings.warn(f"{user_dir}: {off_grid}/{len(bus)} timestamps are off the exact 5-minute grid; "
+                      "aggregating within their containing 5-minute slots, without shifting timestamps",
+                      UserWarning, stacklevel=2)
     complete_rows = bus[power_fields].notna().all(axis=1)
-    counts = complete_rows.resample("15min").sum()
-    ag = bus.resample("15min").mean()
-    # For relaxed sample counts, never mix phases from different timestamps.
-    ag[power_fields] = bus[power_fields].where(complete_rows, np.nan).resample("15min").mean()
+    slot = bus.resample("5min", label="left", closed="left").mean()
+    power_slot = bus[power_fields].where(complete_rows, np.nan).resample(
+        "5min", label="left", closed="left").mean()
+    good_slots = power_slot.notna().all(axis=1)
+    counts = good_slots.resample("15min", label="left", closed="left").sum()
+    ag = slot.resample("15min", label="left", closed="left").mean()
+    ag[power_fields] = power_slot.resample("15min", label="left", closed="left").mean()
     good = counts >= int(min_bus_samples)
     ag.loc[~good, :] = np.nan
     ag["bus_kw"] = ag[power_fields].sum(axis=1, min_count=len(power_fields))
     if ag["bus_kw"].notna().sum() == 0:
         raise ValueError(f"{user_dir}: mapped power fields {power_fields} have no complete 15-minute bins "
                          f"with min_bus_samples={min_bus_samples} in the configured window; check numeric "
-                         "values, timestamps, per-file columns and sample alignment")
+                         "values, timestamps, per-file columns and sample alignment; "
+                         f"raw window: {bus.index.min()} to {bus.index.max()}, "
+                         f"off-grid timestamps: {off_grid}/{len(bus)}, "
+                         f"maximum distinct valid slots per 15min: {int(counts.max())}")
     ag["valid_bus_samples"] = counts.astype(int)
     # Track partial as well as entirely absent optional measurements without
     # mistaking a real zero for a missing value.
-    optional_counts = bus.resample("15min").count()
+    optional_counts = slot.notna().resample("15min", label="left", closed="left").sum()
     for field in optional_fields:
         ag["optional_count_" + field] = optional_counts[field] if field in optional_counts else 0
     no_values = [field for field in optional_fields if field in selected and
@@ -229,5 +257,10 @@ def load_user(user_dir: Path, cfg: dict, *, training: bool, min_bus_samples: int
                                 "aligned_target_intervals": int(valid_target.sum()) if training else None,
                                 "bus_missing_by_file": missing_by_file,
                                 "branch_missing_by_file": missing_branch_by_file if training else {},
-                                "min_bus_samples": int(min_bus_samples)}
+                                "min_bus_samples": int(min_bus_samples),
+                                "bus_time_aggregation": BUS_TIME_AGGREGATION,
+                                "bus_timestamps_in_window": int(len(bus)),
+                                "bus_off_grid_timestamps": off_grid,
+                                "bus_first_timestamp": str(bus.index.min()),
+                                "bus_last_timestamp": str(bus.index.max())}
     return ag
