@@ -197,6 +197,9 @@ def test_pooled_task_smoke(tmp_path):
     assert len(pooled_meta["config_sha256"]) == 64
     assert pooled_meta["training_config_snapshot"]["models"] == base_cfg["models"]
     assert pooled_meta["selected_model_by_validation"] in {"ridge", "transformer"}
+    assert "eligible_models" in pooled_meta["model_selection_decision"]
+    assert set(pooled_meta["state_power_fusion_by_model"]) == set(pooled_meta["models"])
+    assert (Path(res.output_dir) / "metrics_power_fusion_by_user.csv").exists()
     assert set(pooled_meta["train_sample_count_by_user"]) == set(pooled_meta["train_users"])
     assert set(pooled_meta["target_col_by_user"].values()) == {"p1", "p1+p2"}
     assert set(pooled_meta["target_component_count_by_user"].values()) == {1, 2}

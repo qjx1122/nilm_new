@@ -405,6 +405,50 @@ def _select_macro_state_threshold(y_true: np.ndarray, state_probability: np.ndar
                      "n_samples": int(len(y)), "threshold_grid": [0.10, 0.90, 0.025]}
 
 
+def _macro_power_validation_metrics(y_true: np.ndarray, y_pred: np.ndarray,
+                                    user_arr: np.ndarray, caps_by_user: dict[str, float]) -> dict:
+    """User-macro power error summary; normalization uses configured bus cap, not test labels."""
+    y = np.asarray(y_true, dtype=float).reshape(-1)
+    p = np.asarray(y_pred, dtype=float).reshape(-1)
+    users = np.asarray(user_arr)
+    if not (len(y) == len(p) == len(users)) or not len(y):
+        raise ValueError("power validation inputs must be non-empty and row-aligned")
+    relative_mae, sae = [], []
+    for user in sorted(set(users.tolist())):
+        mask = users == user
+        cap = max(float(caps_by_user[user]), 1e-9)
+        relative_mae.append(float(np.mean(np.abs(y[mask] - p[mask])) / cap))
+        total = abs(float(np.sum(y[mask])))
+        sae.append(float(abs(np.sum(p[mask]) - np.sum(y[mask])) / max(total, 1e-9)))
+    return {"macro_relative_mae": float(np.mean(relative_mae)),
+            "macro_sae": float(np.mean(sae)), "users": sorted(set(users.tolist()))}
+
+
+def _select_model_by_validation(metrics_by_model: dict[str, dict],
+                                power_mae_tolerance: float = 0.10) -> tuple[str | None, dict]:
+    """Prefer event F1 only among models within a bounded validation power-error margin."""
+    candidates = {name: m for name, m in metrics_by_model.items()
+                  if m.get("macro_relative_mae") is not None and
+                  m.get("event_f1") is not None}
+    if not candidates:
+        return None, {"eligible_models": [], "fallback": "no_policy_validation_metrics"}
+    best_error = min(float(m["macro_relative_mae"]) for m in candidates.values())
+    limit = best_error * (1.0 + max(0.0, float(power_mae_tolerance)))
+    eligible = {name: m for name, m in candidates.items()
+                if float(m["macro_relative_mae"]) <= limit + 1e-12}
+    selected = max(eligible, key=lambda name: (
+        float(eligible[name]["event_f1"]),
+        -float(eligible[name].get("macro_sae", float("inf"))),
+        -float(eligible[name]["macro_relative_mae"]),
+        name == "ridge"))
+    return selected, {"eligible_models": sorted(eligible),
+                      "best_macro_relative_mae": best_error,
+                      "power_mae_tolerance": float(power_mae_tolerance),
+                      "eligibility_limit": limit,
+                      "tie_break_order": ["event_f1_desc", "macro_sae_asc",
+                                          "macro_relative_mae_asc", "ridge_preference"]}
+
+
 def _binary_state_metrics(y_true: np.ndarray, pred_state: np.ndarray, on_thr: float) -> dict:
     truth = np.asarray(y_true).reshape(-1) >= float(on_thr)
     pred = np.asarray(pred_state, dtype=bool).reshape(-1)
@@ -590,6 +634,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     state_head_rows: list[dict] = []
     state_head_post_rows: list[dict] = []
     model_selection_validation: dict[str, dict] = {}
+    state_power_fusion_by_model: dict[str, dict] = {}
+    fusion_metric_rows: list[dict] = []
     fold_out = out / fold_tag if fold_tag else out
     fold_out.mkdir(parents=True, exist_ok=True)
 
@@ -805,28 +851,71 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             else:
                 state_cal.update({"post_min_on": 1, "post_fill_short_off": 3,
                                   "postprocess_selection_source": "configured_fallback_no_policy_days"})
+        state_power_fusion_by_model[mname] = {"alpha": 0.0, "source": "disabled_no_state_head"}
         if m_val_policy.any():
-            if state_gate_calibration_by_model.get(mname, {}).get("enabled"):
-                selection_f1 = state_gate_calibration_by_model[mname].get(
-                    "selected_policy_validation_macro", {}).get("f1")
-            else:
-                selection_f1 = calibration_candidates.get(selected_aggregation, {}).get(
-                    "policy_validation_macro", {}).get("f1")
-            sel_norm = model.predict(Xs[m_val_policy], index=idx_all[m_val_policy])
-            sel_caps = np.asarray([pre[u]["cap"] for u in user_arr[m_val_policy]])
-            sel_power = denormalize_target(sel_norm.reshape(-1), sel_caps)
+            policy_mask = m_val_policy
+            sel_norm = model.predict(Xs[policy_mask], index=idx_all[policy_mask]).reshape(-1)
+            sel_caps = np.asarray([pre[u]["cap"] for u in user_arr[policy_mask]])
+            sel_power = denormalize_target(sel_norm, sel_caps)
             sel_power = apply_constraints(
-                sel_power[:, None], data["pbus"][m_val_policy],
+                sel_power[:, None], data["pbus"][policy_mask],
                 nonnegative=not allow_negative, sum_consistency=False)[:, 0]
-            user_maes = []
-            for uk in np.unique(user_arr[m_val_policy]):
-                um = user_arr[m_val_policy] == uk
-                user_maes.append(float(np.mean(np.abs(sel_power[um] - y_phys[m_val_policy, 0][um]))))
-            model_selection_validation[mname] = {
-                "macro_f1": float(selection_f1) if selection_f1 is not None else None,
-                "macro_mae_w": float(np.mean(user_maes)) if user_maes else None,
-                "source": "training_validation_policy_days_only",
-            }
+            state_cal = state_gate_calibration_by_model.get(mname, {})
+            sel_state_probability = None
+            if (state_cal.get("enabled") and hasattr(model, "predict_state_probability")):
+                sel_state_probability = model.predict_state_probability(
+                    Xs[policy_mask], index=idx_all[policy_mask])
+                # Validation-only soft-gating ablation. Keep alpha=0 unless it
+                # gives a material macro normalized-MAE gain on policy days.
+                caps_by_user = {u: float(pre[u]["cap"]) for u in np.unique(user_arr[policy_mask])}
+                fusion_candidates = {}
+                for alpha in (0.0, 0.25, 0.5, 0.75, 1.0):
+                    candidate_power = sel_power * (1.0 - alpha + alpha * sel_state_probability)
+                    fusion_candidates[str(alpha)] = _macro_power_validation_metrics(
+                        y_phys[policy_mask, 0], candidate_power, user_arr[policy_mask], caps_by_user)
+                best_alpha = max((float(k) for k in fusion_candidates),
+                                 key=lambda a: (-fusion_candidates[str(a)]["macro_relative_mae"], -a))
+                raw_error = fusion_candidates["0.0"]["macro_relative_mae"]
+                best_error = fusion_candidates[str(best_alpha)]["macro_relative_mae"]
+                if best_alpha > 0 and best_error > raw_error * 0.98:
+                    best_alpha = 0.0
+                state_power_fusion_by_model[mname] = {
+                    "alpha": float(best_alpha),
+                    "source": "training_validation_policy_days_only",
+                    "selection_metric": "user_macro_mae_normalized_by_bus_cap",
+                    "minimum_relative_improvement": 0.02,
+                    "candidate_metrics": fusion_candidates,
+                }
+            deployed_power = (sel_power if sel_state_probability is None else
+                              sel_power * (1.0 - state_power_fusion_by_model[mname]["alpha"] +
+                                           state_power_fusion_by_model[mname]["alpha"] * sel_state_probability))
+            caps_by_user = {u: float(pre[u]["cap"]) for u in np.unique(user_arr[policy_mask])}
+            power_metrics = _macro_power_validation_metrics(
+                y_phys[policy_mask, 0], deployed_power, user_arr[policy_mask], caps_by_user)
+            if sel_state_probability is not None:
+                state_thr = float(state_cal["threshold"])
+                event_eval = _postprocessed_eval(
+                    y_phys[policy_mask], sel_state_probability, user_arr[policy_mask],
+                    idx_all[policy_mask], on_thr_map, state_thr,
+                    int(state_cal.get("post_min_on", 1)),
+                    int(state_cal.get("post_fill_short_off", 0)))
+                event_f1 = float(event_eval["macro"].get("f1", 0.0))
+                event_source = "state_head_postprocessed"
+            else:
+                pp = postprocess_calibration_by_model[mname]
+                event_eval = _postprocessed_eval(
+                    y_phys[policy_mask], deployed_power, user_arr[policy_mask],
+                    idx_all[policy_mask], on_thr_map, pp["decision_thr_w"],
+                    pp["post_min_on"], pp["post_fill_short_off"])
+                event_f1 = float(event_eval["macro"].get("f1", 0.0))
+                event_source = "power_regression_postprocessed"
+            power_metrics.update({"event_f1": event_f1, "event_f1_source": event_source,
+                                  "macro_mae_w": float(np.mean([
+                                      np.mean(np.abs(deployed_power[user_arr[policy_mask] == u] -
+                                                     y_phys[policy_mask, 0][user_arr[policy_mask] == u]))
+                                      for u in np.unique(user_arr[policy_mask])])),
+                                  "source": "training_validation_policy_days_only"})
+            model_selection_validation[mname] = power_metrics
         model.save(fold_out / "models" / f"{mname}.pkl")
         results_by_split[mname] = {}
         postprocessed_results_by_split[mname] = {}
@@ -865,6 +954,20 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                                                  "state_probability_threshold": state_cal["threshold"],
                                                  "post_min_on": state_cal.get("post_min_on", 1),
                                                  "post_fill_short_off": state_cal.get("post_fill_short_off", 3)})
+            fusion_info = state_power_fusion_by_model.get(mname, {})
+            fusion_alpha = float(fusion_info.get("alpha", 0.0))
+            deployed_power = y_hat_phys.copy()
+            if state_probability is not None and fusion_alpha > 0:
+                deployed_power[:, 0] *= (1.0 - fusion_alpha + fusion_alpha * state_probability)
+            for variant, variant_power in (("raw_regression", y_hat_phys),
+                                           ("state_probability_soft_fusion", deployed_power)):
+                v_eval = _eval_per_user(y_phys[m], variant_power, user_arr[m], on_thr_map,
+                                        [x for x in metric_names if x in {"mae", "rmse", "r2", "sae"}])
+                for uk, vals in v_eval["per_user"].items():
+                    fusion_metric_rows.append({"fold": fold_tag, "model": mname, "split": split,
+                                               "variant": variant, "user_key": uk,
+                                               "fusion_alpha": fusion_alpha if variant != "raw_regression" else 0.0,
+                                               **{k: v["macro"] for k, v in vals.items()}})
             ev = _eval_per_user(y_phys[m], y_hat_phys, user_arr[m], on_thr_map, metric_names)
             results_by_split[mname][split] = ev["pooled_macro"]
             pp = postprocess_calibration_by_model[mname]
@@ -947,6 +1050,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         fold_out / "metrics_state_head_by_user.csv", index=False, encoding="utf-8")
     pd.DataFrame(state_head_post_rows).to_csv(
         fold_out / "metrics_state_head_postprocessed_by_user.csv", index=False, encoding="utf-8")
+    pd.DataFrame(fusion_metric_rows).to_csv(
+        fold_out / "metrics_power_fusion_by_user.csv", index=False, encoding="utf-8")
     pp_split_rows = [{"fold": fold_tag, "model": mname, "split": split, **vals}
                      for mname, by in postprocessed_results_by_split.items()
                      for split, vals in by.items()]
@@ -955,13 +1060,12 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     if daily_rows:
         pd.concat(daily_rows, ignore_index=True).to_csv(
             fold_out / "metrics_daily.csv", index=False, encoding="utf-8")
-    selectable = {name: info for name, info in model_selection_validation.items()
-                  if info.get("macro_f1") is not None}
-    selected_model = (max(selectable, key=lambda name: (
-        selectable[name]["macro_f1"],
-        -(selectable[name].get("macro_mae_w") or float("inf")),
-        name == "ridge")) if selectable else
-        (base_cfg.get("models") or [{"name": "ridge"}])[0]["name"])
+    selection_cfg = pooled_cfg.get("model_selection") or {}
+    selected_model, model_selection_decision = _select_model_by_validation(
+        model_selection_validation,
+        power_mae_tolerance=float(selection_cfg.get("power_mae_tolerance", 0.10)))
+    if selected_model is None:
+        selected_model = (base_cfg.get("models") or [{"name": "ridge"}])[0]["name"]
     config_snapshot = {
         "seed": base_cfg.get("seed"),
         "models": base_cfg.get("models", []),
@@ -982,7 +1086,9 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         "training_weight_summary_by_model": training_weight_summary_by_model,
         "state_gate_calibration_by_model": state_gate_calibration_by_model,
         "model_selection_validation": model_selection_validation,
+        "model_selection_decision": model_selection_decision,
         "selected_model_by_validation": selected_model,
+        "state_power_fusion_by_model": state_power_fusion_by_model,
         "feature_names": names, "scale_cols": scale_cols, "scaler": scaler.state(),
         "pbus_mode_configured_by_user": {uk: pre[uk].get("pbus_mode_configured") for uk in pre},
         "infer_model_configured_by_user": {uk: pre[uk].get("infer_model_configured") for uk in pre},
@@ -1225,6 +1331,12 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             state_thr = None
             pred_state = postprocess_state(pred, dec_thr, post_min_on, post_fill_off)
             pred_prob = state_probability(pred, dec_thr)
+        fusion_info = (meta.get("state_power_fusion_by_model") or {}).get(model_name, {})
+        fusion_alpha = float(fusion_info.get("alpha", 0.0)) if state_thr is not None else 0.0
+        if fusion_alpha > 0:
+            pred = pred * (1.0 - fusion_alpha + fusion_alpha * np.asarray(pred_prob, dtype=float))
+            pred = apply_constraints(pred[:, None], valid["pbus"].to_numpy() * pre["cap"],
+                                     nonnegative=not allow_negative, sum_consistency=False)[:, 0]
 
         _, user_id = split_user_key(user_key) or ("", user_key)
         target_np = np.full(len(valid), np.nan)
@@ -1272,6 +1384,8 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             "on_thr_w": on_thr, "decision_thr_w": dec_thr,
             "post_min_on": post_min_on, "post_fill_short_off": post_fill_off,
             "state_probability_threshold": state_thr,
+            "state_power_fusion_alpha": fusion_alpha,
+            "state_power_fusion_source": fusion_info.get("source") if fusion_alpha > 0 else None,
             "state_post_min_on": (state_gate_by_model.get("post_min_on") if state_thr is not None else None),
             "state_post_fill_short_off": (state_gate_by_model.get("post_fill_short_off") if state_thr is not None else None),
             "postprocess": postproc_info,

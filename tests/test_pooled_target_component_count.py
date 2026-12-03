@@ -3,8 +3,10 @@
 import pytest
 
 from nilm.pipeline.pooled_task import (
+    _macro_power_validation_metrics,
     _partition_validation_days,
     _postprocessed_eval,
+    _select_model_by_validation,
     _select_macro_state_threshold,
     _target_component_count,
     _user_state_balanced_weights,
@@ -115,3 +117,31 @@ def test_postprocessed_eval_accepts_classifier_probability_scores():
     assert result["per_user"]["u"]["f1"] == pytest.approx(1.0)
     assert result["per_user"]["u"]["tp"] == 4
     assert result["per_user"]["u"]["fp"] == 0
+
+
+def test_model_selection_applies_power_error_guardrail_before_event_f1():
+    scores = {
+        "ridge": {"macro_relative_mae": 0.10, "macro_sae": 0.2, "event_f1": 0.80},
+        "transformer": {"macro_relative_mae": 0.125, "macro_sae": 0.1, "event_f1": 0.99},
+    }
+    chosen, info = _select_model_by_validation(scores, power_mae_tolerance=0.10)
+    assert chosen == "ridge"
+    assert info["eligible_models"] == ["ridge"]
+
+
+def test_model_selection_uses_event_f1_only_within_power_tolerance():
+    scores = {
+        "ridge": {"macro_relative_mae": 0.10, "macro_sae": 0.2, "event_f1": 0.80},
+        "transformer": {"macro_relative_mae": 0.105, "macro_sae": 0.3, "event_f1": 0.90},
+    }
+    chosen, _ = _select_model_by_validation(scores, power_mae_tolerance=0.10)
+    assert chosen == "transformer"
+
+
+def test_macro_power_validation_metrics_normalize_per_user_cap():
+    result = _macro_power_validation_metrics(
+        np.asarray([100.0, 100.0, 200.0, 200.0]),
+        np.asarray([90.0, 90.0, 180.0, 180.0]),
+        np.asarray(["a", "a", "b", "b"]), {"a": 100.0, "b": 400.0})
+    assert result["macro_relative_mae"] == pytest.approx(0.075)
+    assert result["macro_sae"] == pytest.approx(0.1)
