@@ -79,6 +79,13 @@ def test_batch_multi_user_isolation_and_resume(tmp_path, base_cfg_file, time_fil
                   "train_window_index.csv", "metrics_by_split.csv",
                   "metrics_daily.csv", "branch_sessions.csv", "_DONE"]:
         assert (train_dir / fname).exists(), fname
+    train_version = json.loads((train_dir / "version.json").read_text(encoding="utf-8"))
+    infer_version = json.loads((infer_dirs[-1] / "version.json").read_text(encoding="utf-8"))
+    assert train_version["model_version"] == "single_user" and train_version["stage"] == "train"
+    assert train_version["git"]["commit"] and train_version["models"]
+    assert infer_version["training_provenance"] == train_version and infer_version["stage"] == "infer"
+    assert infer_version["models"] == [json.loads((infer_dirs[-1]/"meta.json").read_text())["model"]]
+    assert json.loads((train_dir/"meta.json").read_text())["provenance"] == train_version
     ident = json.loads((train_dir / "identifiability_report.json").read_text(encoding="utf-8"))
     assert ident["identifiable"] is True            # 合成数据高相关，应可辨识
     # 质量报告带清洗后数据统计（总天数/全关天数量/全关天清单）
@@ -1240,3 +1247,19 @@ def test_day_gate_min_on_day_ratio(tmp_path, base_cfg):
     assert r1["status"] == Status.DATA_QUALITY_FAILED
     assert "开机日占比" in r1["message"]
     assert r2["status"] == Status.OK, r2["message"]          # 开机占比 1.0 ≥ 0.9 → 放行
+
+
+def test_single_user_inference_with_legacy_training_metadata(tmp_path, base_cfg_file, time_filter_file):
+    data_root = _setup(tmp_path); out_root = tmp_path / "outputs"
+    common = dict(base_config_path=base_cfg_file, data_root=data_root, output_root=out_root,
+                  user_keys=[USER_KEY], resume=False)
+    train = run_batch(time_filter_file, stages=("train",), **common)
+    assert train["rows"][0].status == Status.OK
+    train_dir = Path(train["rows"][0].output_dir)
+    meta = json.loads((train_dir / "meta.json").read_text(encoding="utf-8"))
+    meta.pop("provenance")
+    (train_dir / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    infer = run_batch(time_filter_file, stages=("infer",), **common)
+    assert infer["rows"][0].status == Status.OK
+    version = json.loads((Path(infer["rows"][0].output_dir) / "version.json").read_text(encoding="utf-8"))
+    assert version["model_version"] == "single_user" and version["training_provenance"] is None

@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from .config import USER, load_config, resolve
+from . import __version__
+from .provenance import provenance
 from .data import load_bus, load_state, load_target
 from .metrics import evaluate
 from .runner import (_predict, _truth_path, comparison, dump, new_run, read_model, save_model, prepare_prediction,
@@ -97,6 +99,7 @@ def _main(argv=None):
     if args.tcn_epochs < 1 or args.transformer_epochs < 1:
         raise ValueError("sequence model epochs must be positive")
     models = list(dict.fromkeys(args.models))
+    version = provenance("V2", __version__, args.stage, models)
     data = Path(args.data_root); raw, mapping = load_config(args.user_config, args.field_map_config)
     if args.stage in ("train", "loo"):
         root = data/"trains"; users = _find_users(root, args.users)
@@ -109,11 +112,12 @@ def _main(argv=None):
             print(f"loading {u} ({len(frames)+1}/{len(users)})", file=sys.stderr, flush=True)
             frames[u] = load_bus(root/u, configs[u], mode="train", min_slots=args.min_slots)
         out = new_run(args.output_root, args.stage)
-        dump(out/"run_manifest.json", {"stage": args.stage, "users": users, "models": models,
+        dump(out/"version.json", version)
+        dump(out/"run_manifest.json", {"provenance": version, "stage": args.stage, "users": users, "models": models,
                                        "target_semantic": semantic, "min_slots": args.min_slots, "seed": args.seed})
         if args.stage == "train":
             bundles, records = train_all(frames, configs, {u: root/u for u in users}, models, semantic=semantic,
-                                         state_root=args.state_truth_root, seed=args.seed, tcn_epochs=args.tcn_epochs, transformer_epochs=args.transformer_epochs)
+                                         state_root=args.state_truth_root, seed=args.seed, tcn_epochs=args.tcn_epochs, transformer_epochs=args.transformer_epochs, version=version)
             for name, bundle in bundles.items():
                 bundle["meta"]["min_slots"] = args.min_slots
                 folder = out/"models"/name; save_model(folder, bundle); write_training(folder, bundle, records)
@@ -140,8 +144,9 @@ def _main(argv=None):
                 print(f"fold {i+1}/{len(users)}: hold {held}", file=sys.stderr, flush=True)
                 bundles, records = train_all({u: frames[u] for u in train_users}, {u: configs[u] for u in train_users},
                                              {u: root/u for u in train_users}, models, semantic=semantic,
-                                             state_root=args.state_truth_root, seed=args.seed, tcn_epochs=args.tcn_epochs, transformer_epochs=args.transformer_epochs)
+                                             state_root=args.state_truth_root, seed=args.seed, tcn_epochs=args.tcn_epochs, transformer_epochs=args.transformer_epochs, version=version)
                 fold = out/("loo_hold_"+held); fold.mkdir()
+                dump(fold/"version.json", version)
                 for name, bundle in bundles.items():
                     bundle["meta"]["min_slots"] = args.min_slots
                     save_model(fold/"models"/name, bundle); write_training(fold/"models"/name, bundle, records)
@@ -184,6 +189,8 @@ def _main(argv=None):
         source = _root_for_infer(data, args.user_key)
         frame = load_bus(source, cfg, mode="infer", min_slots=next(iter(slots)))
         out = new_run(args.output_root, "infer")
+        version["training_provenance_by_model"] = {name: bundle["meta"].get("provenance") for name, bundle in bundles.items()}
+        dump(out/"version.json", version)
         preds = {name: prepare_prediction(_predict(bundle, frame), other=args.bus_includes_target) for name, bundle in bundles.items()}
         for name, pred in preds.items():
             folder = out/"models"/name; folder.mkdir(parents=True)
@@ -197,7 +204,7 @@ def _main(argv=None):
         common, rows = _freeze_compare(preds, actual, truth, args.user_key)
         pd.DataFrame(rows).to_csv(out/"model_comparison.csv", index=False)
         dump(out/"comparison_common_support.json", common); dump(out/"metrics_summary.json", reports)
-        dump(out/"run_manifest.json", {"stage": "infer", "user_key": args.user_key, "models": models,
+        dump(out/"run_manifest.json", {"provenance": version, "stage": "infer", "user_key": args.user_key, "models": models,
                                        "user_config": cfg, "data_quality": frame.attrs.get("quality", {}),
                                        "branch_evaluated_after_freeze": args.evaluate_branch,
                                        "state_truth_supplied": bool(path), "bus_includes_target": args.bus_includes_target})

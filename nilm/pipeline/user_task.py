@@ -19,6 +19,8 @@ from nilm.analysis import analyze_branch_sessions, identifiability_report
 from nilm.common.contracts import (INFER_RESULT_COLUMNS, INFERENCE_RESULT_REL,
                                    Status, split_user_key)
 from nilm.common.logging import get_logger, red_text, yellow_text
+from nilm.common.provenance import provenance
+from nilm import __version__ as package_version
 from nilm.common.schema import bus_total
 from nilm.common.timefilter import filter_dataframe
 from nilm.data_io.csv_source import CsvBranchLoader, CsvBusLoader
@@ -515,8 +517,11 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                    output_root: str | Path) -> UserTaskResult:
     """单用户训练全流程（§3–§11），返回带状态码的结果。"""
     mode = "train"
+    version = provenance("single_user", package_version, mode,
+                         [spec["name"] for spec in base_cfg.get("models", [])])
     out = _new_outdir(Path(output_root), user_key, mode)
     try:
+        _dump(out / "version.json", version)
         pp = base_cfg.get("preprocess", {})
         qcfg = base_cfg.get("quality", {})
 
@@ -1455,6 +1460,7 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         )
 
         _dump(out / "meta.json", {
+            "provenance": version,
             "user_key": user_key, "mode": mode, "target_cols": target_cols,
             "pbus_mode": pbus_mode,
             "pbus_mode_configured": cfg_pbus_mode,
@@ -1506,8 +1512,11 @@ def run_user_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                    output_root: str | Path) -> UserTaskResult:
     """单用户推理：只使用该用户自己的模型（§13：MODEL_NOT_FOUND 不得借用他人模型）。"""
     mode = "infer"
+    version = provenance("single_user", package_version, mode,
+                         [spec["name"] for spec in base_cfg.get("models", [])])
     out = _new_outdir(Path(output_root), user_key, mode)
     try:
+        _dump(out / "version.json", version)
         train_root = Path(output_root) / user_key / "train"
         train_dir = latest_done_dir(train_root)
         if train_dir is None:
@@ -1790,7 +1799,11 @@ def run_user_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             except Exception as e:  # noqa: BLE001
                 log.warning("[%s] 离线漂移诊断跳过: %s", user_key, e)
 
+        version["models"] = [model_name]
+        version["training_provenance"] = meta.get("provenance")
+        _dump(out / "version.json", version)
         _dump(out / "meta.json", {
+            "provenance": version,
             "user_key": user_key, "mode": mode, "model": model_name,
             "pbus_mode": trained_pbus_mode,
             "pbus_mode_configured": cfg_pbus_mode,

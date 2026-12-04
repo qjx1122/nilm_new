@@ -167,11 +167,15 @@ def test_seven_user_loo_all_models(tmp_path):
     assert cli.main(['--stage','loo','--data-root',str(data),'--user-config',str(cfg),'--output-root',str(out),
                      '--models','linear','tree','tcn','transformer','--tcn-epochs','1','--transformer-epochs','1'])==0
     run=next(out.glob('loo_*')); rows=pd.read_csv(run/'model_comparison.csv')
+    version=json.loads((run/'version.json').read_text())
+    assert version['model_version']=='V2' and version['stage']=='loo'
     assert len(rows)==28 and len(rows.user_key.unique())==7
     assert all(rows.groupby('user_key').power_n.nunique()==1)
     for u in users:
         for model in ('linear','tree','tcn','transformer'):
             meta=json.loads((run/('loo_hold_'+u)/'models'/model/'model_meta.json').read_text())
+            assert meta['provenance']==version
+            assert json.loads((run/('loo_hold_'+u)/'version.json').read_text()) == version
             assert len(meta['training_users'])==6 and u not in meta['training_users']
 
 
@@ -296,6 +300,9 @@ def test_default_four_model_train_and_infer(tmp_path, monkeypatch):
           '--tcn-epochs','1','--transformer-epochs','1']
     assert cli.main(['--stage','train',*base])==0
     train=next(out.glob('train_*'))
+    version=json.loads((train/'version.json').read_text())
+    assert version['model_version']=='V2' and version['stage']=='train' and version['git']['commit']
+    assert json.loads((train/'models'/'transformer'/'model_meta.json').read_text())['provenance']==version
     assert {p.name for p in (train/'models').iterdir()}=={'linear','tree','tcn','transformer'}
     meta=json.loads((train/'models'/'transformer'/'model_meta.json').read_text())
     assert meta['transformer_architecture']['attention_heads']==2
@@ -303,6 +310,9 @@ def test_default_four_model_train_and_infer(tmp_path, monkeypatch):
     monkeypatch.setattr(cli,'load_target',no_branch)
     assert cli.main(['--stage','infer','--user-key',USERS[0],'--model-root',str(train/'models'),*base])==0
     infer=next(out.glob('infer_*'))
+    infer_version=json.loads((infer/'version.json').read_text())
+    assert infer_version['stage']=='infer' and infer_version['training_provenance_by_model']['transformer']==version
+    assert json.loads((infer/'run_manifest.json').read_text())['provenance']==infer_version
     assert set(pd.read_csv(infer/'model_comparison.csv').model)=={'linear','tree','tcn','transformer'}
     assert json.loads((infer/'models'/'transformer'/'metrics.json').read_text())['power']['reason']=='power_truth_not_supplied'
     # Reload serialized models in a separate interpreter with no branch files.
@@ -313,3 +323,16 @@ def test_default_four_model_train_and_infer(tmp_path, monkeypatch):
                            '--model-root',str(train/'models'), *base], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)['status']=='ok'
+
+
+def test_v2_infer_old_model_without_provenance(tmp_path):
+    import joblib
+    data,cfg=fixture_data(tmp_path); out=tmp_path/'out'
+    common=['--data-root',str(data),'--user-config',str(cfg),'--output-root',str(out),'--models','linear']
+    assert cli.main(['--stage','train',*common]) == 0
+    train=next(out.glob('train_*')); path=train/'models'/'linear'/'model.joblib'
+    model=joblib.load(path); model['meta'].pop('provenance'); joblib.dump(model,path)
+    assert cli.main(['--stage','infer','--user-key',USERS[0],'--model-root',str(train/'models'),*common]) == 0
+    infer=next(out.glob('infer_*')); v=json.loads((infer/'version.json').read_text())
+    assert v['training_provenance_by_model']['linear'] is None
+    assert v['model_version']=='V2' and v['git']['commit']

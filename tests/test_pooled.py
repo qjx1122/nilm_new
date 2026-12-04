@@ -193,6 +193,9 @@ def test_pooled_task_smoke(tmp_path):
     assert res.status == "OK", res.message
     assert (Path(res.output_dir) / "meta.json").exists()
     pooled_meta = __import__("json").loads((Path(res.output_dir) / "meta.json").read_text(encoding="utf-8"))
+    version = __import__("json").loads((Path(res.output_dir) / "version.json").read_text(encoding="utf-8"))
+    assert pooled_meta["provenance"] == version and version["model_version"] == "V1"
+    assert version["stage"] == "train" and version["models"] == ["ridge"] and version["git"]["commit"]
     assert pooled_meta["target_semantic"] == "device_x_active_power"
     assert len(pooled_meta["config_sha256"]) == 64
     assert pooled_meta["training_config_snapshot"]["models"] == base_cfg["models"]
@@ -223,6 +226,8 @@ def test_pooled_task_smoke(tmp_path):
     loo_res = run_pooled_train(sorted(scans.keys()), scans, user_cfgs, base_cfg,
                                loo_root, target_col="p1", loo=True)
     assert loo_res.status == "OK", loo_res.message
+    loo_version = __import__("json").loads((Path(loo_res.output_dir) / "version.json").read_text())
+    assert loo_version["model_version"] == "V1" and loo_version["stage"] == "loo"
     assert (Path(loo_res.output_dir) / "louo_postprocessed_summary.csv").exists()
     assert (Path(loo_res.output_dir) / "louo_postprocessed_summary.json").exists()
     assert (Path(loo_res.output_dir) / "louo_deployed_state_summary.csv").exists()
@@ -231,6 +236,8 @@ def test_pooled_task_smoke(tmp_path):
     for held in scans:
         fold = Path(loo_res.output_dir) / f"loo_hold_{held}"
         fold_meta = __import__("json").loads((fold / "meta.json").read_text(encoding="utf-8"))
+        assert fold_meta["provenance"] == loo_version
+        assert __import__("json").loads((fold / "version.json").read_text()) == loo_version
         assert fold_meta["test_users"] == [held]
         calibrated_users = fold_meta["postprocess_validation_calibration_by_model"]["ridge"]["calibrated_users"]
         assert held not in calibrated_users
@@ -250,6 +257,9 @@ def test_pooled_task_smoke(tmp_path):
     assert res2.status == "OK", res2.message
     assert (Path(res2.output_dir) / "predictions" / "inference_result.csv").exists()
     infer_meta = __import__("json").loads((Path(res2.output_dir) / "meta.json").read_text(encoding="utf-8"))
+    infer_version = __import__("json").loads((Path(res2.output_dir) / "version.json").read_text())
+    assert infer_version["training_provenance"] == version and infer_version["models"] == ["ridge"]
+    assert infer_meta["provenance"] == infer_version
     assert infer_meta["target_component_count"] == 1
     assert infer_meta["target_col_spec"] == "p1"
     pooled_choice = pooled_meta["postprocess_validation_calibration_by_model"]["ridge"]
@@ -261,6 +271,7 @@ def test_pooled_task_smoke(tmp_path):
     # threshold, not the training median reference value or held-out labels.
     import json
     pooled_choice.update({"threshold_mode": "on_thr_ratio", "decision_thr_ratio": 1.5})
+    pooled_meta.pop("provenance")  # legacy model without source version metadata
     (Path(res.output_dir) / "meta.json").write_text(json.dumps(pooled_meta), encoding="utf-8")
     relative_result = run_pooled_infer(
         uk_new, infer_scans[uk_new],
@@ -269,6 +280,7 @@ def test_pooled_task_smoke(tmp_path):
         base_cfg, out_root, universal_dir=res.output_dir, target_col="p1")
     assert relative_result.status == "OK", relative_result.message
     relative_meta = json.loads((Path(relative_result.output_dir) / "meta.json").read_text())
+    assert relative_meta["provenance"]["training_provenance"] is None
     assert relative_meta["decision_thr_w"] == pytest.approx(30.0)
     assert relative_meta["threshold_resolution"]["decision_thr_w_source"] == "pooled_on_thr_ratio"
     assert relative_meta["deployment_state_path"] == "power"

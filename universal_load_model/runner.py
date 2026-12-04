@@ -7,6 +7,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from . import __version__
+from .provenance import provenance
 from .data import load_target, load_state
 from .features import build, NAMES
 from .metrics import evaluate, energy, events
@@ -88,7 +89,7 @@ def _calibrate(model, records):
                "note": "may include weak labels; not independent device F1"}
 
 
-def train_all(frames, configs, train_dirs, models, *, semantic, state_root=None, seed=42, tcn_epochs=8, transformer_epochs=8):
+def train_all(frames, configs, train_dirs, models, *, semantic, state_root=None, seed=42, tcn_epochs=8, transformer_epochs=8, version=None):
     if len(frames) < 2:
         raise ValueError("at least two training users are required")
     if not semantic or not str(semantic).strip():
@@ -128,6 +129,8 @@ def train_all(frames, configs, train_dirs, models, *, semantic, state_root=None,
     for r in recs:
         r["x"] = (r["x"]-mean)/std
     all_x = (all_x-mean)/std; all_y = np.concatenate(train_y); all_s = np.concatenate(train_s)
+    if version is None:
+        version = provenance("V2", __version__, "train", models)
     bundles = {}
     for name in models:
         print(f"  fitting {name}: users={len(frames)} samples={len(all_y)}", file=__import__('sys').stderr, flush=True)
@@ -140,7 +143,7 @@ def train_all(frames, configs, train_dirs, models, *, semantic, state_root=None,
         else:
             raise ValueError(f"unknown model: {name}")
         threshold, calibration = _calibrate(model, recs)
-        meta = {"schema": "universal_load_model/1", "version": __version__, "model": name, "feature_names": NAMES,
+        meta = {"provenance": version, "schema": "universal_load_model/1", "version": __version__, "model": name, "feature_names": NAMES,
                 "training_users": sorted(frames), "target_semantic": semantic, "global_scale_kw": global_scale,
                 "threshold": threshold, "threshold_calibration": calibration, "state_available": bool(model.state_available),
                 "splits": {r["user"]: split[r["user"]][2] for r in recs},

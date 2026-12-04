@@ -5,7 +5,7 @@
 - **V1（旧版）**：本 pooled 泛化通用负荷辨识链路，运行时实现位于 `nilm/pooled_runtime`；现有入口包括 `nilm.pipeline.pooled_task` 和 `scripts/run_pooled.py`。
 - **V2（新版）**：独立多模型链路，位于 `universal_load_model`，详见 [UNIVERSAL_LOAD_MODEL.md](UNIVERSAL_LOAD_MODEL.md)。这里的 V2 不是此前已删除的 `general_nilm_v2`。
 
-版本命名用于区分链路，不改变现有代码路径，也不代表模型或产物可互换。
+版本命名用于区分链路，不改变现有代码路径，也不代表模型或产物可互换。 训练、留一测试与推理输出的版本记录见 [RUN_PROVENANCE.md](RUN_PROVENANCE.md)。
 
 The pooled/generalization pipeline has a private implementation namespace at
 `nilm.pooled_runtime`. Its data I/O, contracts, preprocessing, feature building,

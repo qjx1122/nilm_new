@@ -6,6 +6,7 @@ NILM（Non-Intrusive Load Monitoring，非侵入式负荷监测）项目工作�
 - **开发规范（最高优先级）**：[`docs/工商业负荷辨识算法开发指南.pdf`](docs/工商业负荷辨识算法开发指南.pdf)（V2.1，多算法模型物理隔离与运行模式版）
 - 技术方案：[`docs/TECH_DESIGN_LOAD_ID_PIPELINE.md`](docs/TECH_DESIGN_LOAD_ID_PIPELINE.md)
 - Agent 协作协议：[`BOOTSTRAP.md`](BOOTSTRAP.md)
+- 训练、留一测试与推理产物的 Git 和模型版本记录：[`docs/RUN_PROVENANCE.md`](docs/RUN_PROVENANCE.md)
 
 ## 安装与环境
 

@@ -22,6 +22,8 @@ import numpy as np
 import pandas as pd
 
 from nilm.pooled_runtime.analysis import identifiability_report
+from nilm.pooled_runtime import __version__ as pooled_package_version
+from nilm.pooled_runtime.common.provenance import provenance
 from nilm.pooled_runtime.common.contracts import (INFER_RESULT_COLUMNS, INFERENCE_RESULT_REL,
                                    Status, split_user_key)
 from nilm.pooled_runtime.common.logging import get_logger
@@ -651,7 +653,7 @@ def _select_deployment_state_path(power_eval: dict, state_eval: dict | None,
 
 
 def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: list[str],
-                    base_cfg: dict, out: Path, fold_tag: str) -> dict:
+                    base_cfg: dict, out: Path, fold_tag: str, version: dict | None = None) -> dict:
     """单折训练：train_users 内切 train/val，test_users 整体 test。"""
     pooled_cfg = base_cfg.get("pooled") or {}
     val_ratio = float(pooled_cfg.get("val_ratio", 0.2))
@@ -741,6 +743,9 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     fusion_metric_rows: list[dict] = []
     fold_out = out / fold_tag if fold_tag else out
     fold_out.mkdir(parents=True, exist_ok=True)
+    version = version or provenance("V1", pooled_package_version, "loo" if fold_tag else "train",
+                                    [s["name"] for s in base_cfg.get("models", [])])
+    _dump(fold_out / "version.json", version)
 
     for spec in base_cfg.get("models", []):
         mname, params = spec["name"], dict(spec.get("params", {}))
@@ -1258,6 +1263,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         uk: int(np.sum(m_train & (user_arr == uk))) for uk in train_users
     }
     _dump(fold_out / "meta.json", {
+        "provenance": version,
         "fold": fold_tag, "train_users": train_users, "test_users": test_users,
         "config_sha256": hashlib.sha256(config_json.encode("utf-8")).hexdigest(),
         "training_config_snapshot": config_snapshot,
@@ -1354,8 +1360,11 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
                 skip.append(uk)
         semantic = None
         output_key = tc
+    version = provenance("V1", pooled_package_version, "loo" if loo else "train",
+                         [s["name"] for s in base_cfg.get("models", [])])
     out = _new_outdir(out_root, output_key, "train")
     try:
+        _dump(out / "version.json", version)
         if skip:
             log.warning("target_col=%s 分组：跳过 %s（未启用共同 target_semantic 或 target_col 不匹配）", tc, skip)
         if len(keep) < 2 and not loo:
@@ -1381,7 +1390,7 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
             louo_state_post_rows: list[dict] = []
             for train_users, held in folds:
                 tag = f"loo_hold_{held}"
-                res = _train_one_fold(pre, train_users, [held], base_cfg, out, tag)
+                res = _train_one_fold(pre, train_users, [held], base_cfg, out, tag, version)
                 for row in res["per_user_rows"]:
                     if row["split"] == "test":
                         louo_rows.append(row)
@@ -1429,7 +1438,7 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
             return PooledResult(Status.OK, f"loo folds={len(folds)}", str(out),
                                 metrics={"raw": summary, "postprocessed": post_summary})
         else:
-            res = _train_one_fold(pre, keep, [], base_cfg, out, "")
+            res = _train_one_fold(pre, keep, [], base_cfg, out, "", version)
             # 非 LOO 时 test 为空（train/val 切分），best 模型按 val F1 选
             return PooledResult(Status.OK, f"users={len(keep)}", str(out),
                                 metrics=res["results_by_split"])
@@ -1453,8 +1462,10 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
     if (Path(target_key).name != target_key or "/" in target_key or "\\" in target_key
             or target_key in {".", ".."}):
         return PooledResult(Status.FAILED, "target semantic/output key must be a safe single-level name")
+    version = provenance("V1", pooled_package_version, "infer")
     out = _new_outdir(out_root, target_key, "infer")
     try:
+        _dump(out / "version.json", version)
         train_dir = Path(universal_dir) if universal_dir else latest_universal_dir(out_root, target_key, "train")
         if train_dir is None or not (train_dir / "meta.json").exists():
             raise PooledTaskError(Status.MODEL_NOT_FOUND,
@@ -1581,7 +1592,11 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             "decision_thr_w": dec_thr, "pred_prob": np.round(pred_prob, 6),
         })
         df_result[INFER_RESULT_COLUMNS].to_csv(result_csv, index=False)
+        version["models"] = [model_name]
+        version["training_provenance"] = meta.get("provenance")
+        _dump(out / "version.json", version)
         _dump(out / "meta.json", {
+            "provenance": version,
             "user_key": user_key, "mode": "infer", "model": model_name,
             "universal_dir": str(train_dir), "cap": pre["cap"], "n_points": len(valid),
             "target_component_count": int(pre.get("target_component_count", 1)),

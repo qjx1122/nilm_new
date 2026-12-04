@@ -49,6 +49,8 @@ python -m universal_load_model --stage infer `
 
 若有独立设备或目标组状态标注，提供 `--state-truth-root <目录>`，文件名 `<用户键>.csv`，包含 `interval_start,state`，state 取 0/1 或空，时间精确对应区间起点。训练和 LOO 传入时需为各用户提供文件；推理传入时需提供当前用户的文件。无独立标注则真实状态 F1、启停事件指标不可计算。模型可用训练户功率拟合弱状态标签，但训练报告中的 `state_weak_consistency` 只表示弱标签一致性，**不是真实设备状态 F1**；若弱标签不可靠且无足够独立状态，状态头不可用，功率预测仍可输出。事件按连续已观察状态段产生；首尾、缺失边界不虚构启停，匹配容差 15 分钟，不测未观察的真实边界。
 
+Git 提交号、模型版本和训练来源记录说明见 [RUN_PROVENANCE.md](RUN_PROVENANCE.md)。
+
 ## 产物与口径
 
 默认在 `outputs/universal_load_model/` 下创建唯一 `train_*`、`loo_*` 或 `infer_*` 目录，不会覆盖已有运行，禁止把输出目录指向 `output_tmp/`。运行完成才有 `_DONE`；异常中断的目录可能只有部分产物，不可作为完整结果。输出包括：
