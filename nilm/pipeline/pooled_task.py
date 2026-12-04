@@ -33,6 +33,8 @@ from nilm.pooled_runtime.data_io.csv_source import CsvBranchLoader, CsvBusLoader
 from nilm.pooled_runtime.data_io.validator import (daily_quality_table, invalid_data_days,
                                     quality_report)
 from nilm.pooled_runtime.evaluation import evaluate_all, evaluate_daily
+from nilm.pooled_runtime.pipeline.state_objective import state_policy_rank
+from nilm.pooled_runtime.pipeline.state_acceptance import evaluate_state_acceptance
 from nilm.pooled_runtime.models import MODEL_REGISTRY
 from nilm.pooled_runtime.models.base import BaseModel
 from nilm.pooled_runtime.models.constraints import apply_constraints
@@ -392,23 +394,28 @@ def _select_macro_state_threshold(y_true: np.ndarray, state_probability: np.ndar
     if not (len(y) == len(p) == len(users)) or len(y) == 0:
         raise ValueError("threshold calibration inputs must be non-empty and row-aligned")
     best = None
-    for threshold in np.arange(0.10, 0.901, 0.025):
+    for threshold in np.arange(0.025, 0.976, 0.025):
         scores = []
         for user in np.unique(users):
             mask = users == user
             truth = y[mask] >= float(on_thr_map[user])
+            if not truth.any() or not (~truth).any():
+                continue
             pred = p[mask] >= threshold
             tp = int(np.sum(truth & pred)); fp = int(np.sum(~truth & pred)); fn = int(np.sum(truth & ~pred))
             precision = tp / (tp + fp) if tp + fp else 0.0
             recall = tp / (tp + fn) if tp + fn else 0.0
             scores.append(2 * precision * recall / (precision + recall)
                           if precision + recall else 0.0)
+        if not scores:
+            return 0.5, {"source": "no_two_class_calibration_users",
+                         "calibration_users": sorted(set(users.tolist())), "n_samples": int(len(y))}
         macro_f1 = float(np.mean(scores))
-        candidate = (macro_f1, -abs(float(threshold) - 0.5), float(threshold))
+        candidate = (state_policy_rank(scores), -abs(float(threshold) - 0.5), float(threshold), macro_f1)
         if best is None or candidate > best:
             best = candidate
-    return best[2], {"macro_f1": best[0], "calibration_users": sorted(set(users.tolist())),
-                     "n_samples": int(len(y)), "threshold_grid": [0.10, 0.90, 0.025]}
+    return best[2], {"macro_f1": best[3], "selection_objective": "minimize_user_f1_shortfall_below_0.8", "calibration_users": sorted(set(users.tolist())),
+                     "n_samples": int(len(y)), "threshold_grid": [0.025, 0.975, 0.025]}
 
 
 def _macro_power_validation_metrics(y_true: np.ndarray, y_pred: np.ndarray,
@@ -621,11 +628,13 @@ def _select_relative_power_policy(y, pred, users, index, on_thr_map, absolute_po
                 key = f"ratio{ratio:g}_min{min_on}_fill{fill_off}"
                 scores[key] = result
                 if (result["min_user_f1"] >= baseline["min_user_f1"] - max_worst_drop
-                    and (result["macro"]["f1"], result["min_user_f1"], -min_on, -fill_off) >
-                        (best_score["macro"]["f1"], best_score["min_user_f1"],
+                    and (state_policy_rank(v["f1"] for v in result["per_user"].values()), -min_on, -fill_off) >
+                        (state_policy_rank(v["f1"] for v in best_score["per_user"].values()),
                          -best_policy["post_min_on"], -best_policy["post_fill_short_off"])):
                     best_policy, best_score = candidate, result
-    if best_score["macro"]["f1"] < baseline["macro"]["f1"] + minimum_gain:
+    if (state_policy_rank(v["f1"] for v in best_score["per_user"].values())[0] >=
+            state_policy_rank(v["f1"] for v in baseline["per_user"].values())[0] - 1e-12
+            and best_score["macro"]["f1"] < baseline["macro"]["f1"] + minimum_gain):
         best_policy = absolute_policy
     return best_policy, {"source": "training_validation_policy_days_only",
                          "eligible_users": usable, "minimum_macro_f1_gain": minimum_gain,
@@ -648,9 +657,13 @@ def _select_deployment_state_path(power_eval: dict, state_eval: dict | None,
     sm = float(np.mean([state_users[u]["f1"] for u in users]))
     pw = min(power_users[u]["f1"] for u in users)
     sw = min(state_users[u]["f1"] for u in users)
-    selected = "state_head" if sm >= pm + minimum_gain and sw >= pw - max_worst_drop else "power"
+    pr = state_policy_rank(power_users[u]["f1"] for u in users)
+    sr = state_policy_rank(state_users[u]["f1"] for u in users)
+    better = sr[0] > pr[0] + 1e-12 or (sr[0] >= pr[0] - 1e-12 and sm >= pm + minimum_gain)
+    selected = "state_head" if better and sw >= pw - max_worst_drop else "power"
     return selected, {"reason": "training_validation_policy_days_only", "power_macro_f1": pm,
                       "state_macro_f1": sm, "power_min_user_f1": pw, "state_min_user_f1": sw,
+                      "selection_objective": "minimize_user_f1_shortfall_below_0.8",
                       "minimum_macro_f1_gain": minimum_gain, "max_worst_user_f1_drop": max_worst_drop,
                       "validation_users": users}
 
@@ -1005,10 +1018,14 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                             "post_min_on": min_on_candidate,
                             "post_fill_short_off": fill_candidate,
                             "policy_validation_macro": ev["macro"],
+                            "policy_rank": state_policy_rank(v["f1"] for v in ev["per_user"].values()
+                                                           if v["tp"] + v["fn"] > 0 and v["fp"] + v["tn"] > 0)
+                            if any(v["tp"] + v["fn"] > 0 and v["fp"] + v["tn"] > 0
+                                   for v in ev["per_user"].values()) else (0., 0., 0.),
                         }
                 selected_state_policy = max(
                     state_candidates,
-                    key=lambda k: (state_candidates[k]["policy_validation_macro"]["f1"],
+                    key=lambda k: (state_candidates[k]["policy_rank"],
                                    state_candidates[k]["policy_validation_macro"]["precision"],
                                    -state_candidates[k]["post_min_on"]))
                 selected = state_candidates[selected_state_policy]
@@ -1356,6 +1373,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             "postprocessed_rows": postprocessed_rows,
             "deployed_state_rows": deployed_state_rows,
             "state_head_rows": state_head_rows, "state_head_post_rows": state_head_post_rows,
+            "selected_model_by_validation": selected_model,
             "scaler": scaler, "feature_names": names}
 
 
@@ -1429,11 +1447,15 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
             louo_rows: list[dict] = []
             louo_postprocessed_rows: list[dict] = []
             louo_deployed_rows: list[dict] = []
+            selected_state_rows: list[dict] = []
             louo_state_rows: list[dict] = []
             louo_state_post_rows: list[dict] = []
             for train_users, held in folds:
                 tag = f"loo_hold_{held}"
                 res = _train_one_fold(pre, train_users, [held], base_cfg, out, tag, version)
+                selected_state_rows.extend(row for row in res["deployed_state_rows"]
+                                           if row["split"] == "test" and
+                                           row["model"] == res["selected_model_by_validation"])
                 for row in res["per_user_rows"]:
                     if row["split"] == "test":
                         louo_rows.append(row)
@@ -1477,9 +1499,13 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
                         "n_users": int(g["user_key"].nunique()),
                     }
             _dump(out / "louo_summary.json", summary)
+            acceptance = evaluate_state_acceptance(pd.DataFrame(selected_state_rows), keep)
+            _dump(out / "loo_state_acceptance.json", acceptance)
+            log.info("LOUO 逐户 F1 > 0.8 验收: %s", acceptance["passed"])
             log.info("LOUO 汇总: %s", summary)
             return PooledResult(Status.OK, f"loo folds={len(folds)}", str(out),
-                                metrics={"raw": summary, "postprocessed": post_summary})
+                                metrics={"raw": summary, "postprocessed": post_summary,
+                                         "state_acceptance": acceptance})
         else:
             res = _train_one_fold(pre, keep, [], base_cfg, out, "", version)
             # 非 LOO 时 test 为空（train/val 切分），best 模型按 val F1 选
