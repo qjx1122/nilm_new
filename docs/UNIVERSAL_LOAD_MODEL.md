@@ -1,6 +1,13 @@
-# 独立多模型泛化负荷辨识（实验性）
+# V2：独立多模型泛化负荷辨识（实验性）
 
-这是独立实现，不导入既有单用户、pooled 或 V2 链路。四模型为 Ridge + Logistic、直方图梯度提升树、NumPy 手写的因果膨胀残差多任务 TCN 和轻量因果 Transformer；统一 15 分钟特征、训练/评估边界和共同有效区间。TCN 和 Transformer 均为 CPU 参考实现，未用真实七户验证准确度或运行耗时；不要将它视为已达到生产精度。运行前请备份/确认自己的配置与数据。
+## 泛化模型版本命名
+
+- **V1（旧版）**：泛化通用负荷辨识的 pooled 链路，运行时实现位于 `nilm/pooled_runtime`；相关入口与隔离说明见 [POOLED_CODE_ISOLATION.md](POOLED_CODE_ISOLATION.md)。
+- **V2（新版）**：本独立多模型链路，代码位于 `universal_load_model`，入口为 `python -m universal_load_model`。
+
+这里的 V2 指 `universal_load_model`，不是此前已删除的 `general_nilm_v2`；版本名称仅用于区分链路，不表示修改目录、自动迁移模型或兼容既有产物。
+
+V2 是独立实现，不导入既有单用户、V1 pooled 或已删除的 `general_nilm_v2` 链路。四模型为 Ridge + Logistic、直方图梯度提升树、NumPy 手写的因果膨胀残差多任务 TCN 和轻量因果 Transformer；统一 15 分钟特征、训练/评估边界和共同有效区间。TCN 和 Transformer 均为 CPU 参考实现，未用真实七户验证准确度或运行耗时；不要将它视为已达到生产精度。运行前请备份/确认自己的配置与数据。
 
 ## 安装和输入
 
