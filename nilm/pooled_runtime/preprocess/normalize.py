@@ -31,17 +31,30 @@ _CURRENT_EXACT = {"ia", "ib", "ic", "d_i"}
 _CURRENT_PREFIX = ("roll_mean_i_", "roll_std_i_")
 
 
+def compute_cap_details(pbus: pd.Series, quantile: float = 0.95) -> dict:
+    """Return measured bus-only cap and whether the historical 1.0 fallback was used.
+
+    A genuine positive P95 of exactly 1.0 remains valid; it is not evidence of
+    failure. No branch values or labels are used to diagnose the bus.
+    """
+    q = float(quantile)
+    if not 0 <= q <= 1:
+        raise ValueError("cap quantile must be in [0,1]")
+    s = pd.to_numeric(pd.Series(pbus), errors="coerce").replace([np.inf, -np.inf], np.nan).dropna()
+    measured = float(s.quantile(q)) if len(s) else None
+    valid = measured is not None and np.isfinite(measured) and measured > 1e-9
+    reason = "ok" if valid else ("no_finite_bus_points" if not len(s) else "nonpositive_bus_quantile")
+    return {"quantile": q, "bus_quantile": measured, "finite_bus_points": int(len(s)),
+            "fallback_used": not valid, "reason": reason,
+            "cap": measured if valid else 1.0}
+
+
 def compute_cap(pbus: pd.Series, quantile: float = 0.95) -> float:
-    """由总线 pbus 估计用户容量 cap（仅需总线，新用户可算）。"""
-    s = pd.Series(pbus).dropna()
-    if len(s) == 0:
-        log.warning("pbus 为空，cap 回退 1.0")
-        return 1.0
-    cap = float(s.quantile(float(quantile)))
-    if not np.isfinite(cap) or cap <= 1e-9:
-        log.warning("cap 非法（%.6g），回退 1.0", cap)
-        return 1.0
-    return cap
+    """Historical API; the pipeline also records why any fallback occurred."""
+    info = compute_cap_details(pbus, quantile)
+    if info["fallback_used"]:
+        log.warning("bus cap 无效 (%s)，临时回退 1.0", info["reason"])
+    return info["cap"]
 
 
 def _is_power_col(col: str) -> bool:

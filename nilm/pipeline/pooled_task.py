@@ -44,12 +44,14 @@ from nilm.pooled_runtime.pipeline.auto_thresholds import (
 )
 from nilm.pooled_runtime.postprocess.state import postprocess_state, state_probability
 from nilm.pooled_runtime.pipeline.pooled_policy import policy_threshold, postprocess_contiguous
+from nilm.pooled_runtime.pipeline.bus_fallback import (apply_reference_cap, resolve_fold_caps,
+                                                       fit_time_prior, time_prior_probability)
 from nilm.pooled_runtime.preprocess.align import align_frames, resample_bus
 from nilm.pooled_runtime.preprocess.clean import Cleaner
 from nilm.pooled_runtime.preprocess.dataset import DEFAULT_WINDOW, drop_invalid_rows
 from nilm.pooled_runtime.preprocess.features import build_features
 from nilm.pooled_runtime.preprocess.normalize import (apply_branch_scale, apply_pt_ct,
-                                       cap_from_bus, denormalize_target,
+                                       compute_cap_details, denormalize_target,
                                        normalize_features, normalize_target)
 from nilm.pooled_runtime.preprocess.pooled_splits import (assign_pooled_splits, louo_folds,
                                            split_mask_for_index)
@@ -286,7 +288,8 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
     target_component_count = _target_component_count(target_spec, target_cols)
     feat["target_component_count"] = float(target_component_count)
     cap_q = float((base_cfg.get("pooled") or {}).get("cap_quantile", 0.95))
-    cap = cap_from_bus(bus_al, quantile=cap_q)
+    cap_diagnostics = compute_cap_details(bus_total(bus_al), quantile=cap_q)
+    cap = cap_diagnostics["cap"]
     feat_norm = normalize_features(feat, cap)
 
     if target is not None:
@@ -309,7 +312,7 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
     return {
         "user_key": user_key, "feat": f, "y_phys": y_phys, "y_norm": y_norm,
         "daily_quality": daily_q_for_split,
-        "index": f.index, "cap": cap, "on_thr_w": eff_on_thr,
+        "index": f.index, "cap": cap, "cap_diagnostics": cap_diagnostics, "on_thr_w": eff_on_thr,
         "target_col_spec": user_cfg.get("target_col") or target_col_override,
         "target_cols": target_cols,
         "target_component_count": target_component_count,
@@ -656,6 +659,13 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                     base_cfg: dict, out: Path, fold_tag: str, version: dict | None = None) -> dict:
     """单折训练：train_users 内切 train/val，test_users 整体 test。"""
     pooled_cfg = base_cfg.get("pooled") or {}
+    # A failed bus quantile must never silently become a label scale of 1.
+    # The reference uses only this fold's training-user bus measurements.
+    pre, reference_cap = resolve_fold_caps(pre, train_users)
+    for uk in train_users + test_users:
+        if pre[uk].get("cap_diagnostics", {}).get("fallback_used"):
+            log.warning("[%s] [%s] 总线 cap 无效 (%s)；采用训练户母线参考 %.6g，状态使用低可信时间先验",
+                        fold_tag, uk, pre[uk]["cap_diagnostics"].get("reason"), reference_cap)
     val_ratio = float(pooled_cfg.get("val_ratio", 0.2))
     base_strategy = str(pooled_cfg.get("split_strategy", "stratified_by_state"))
     strategies = {
@@ -688,6 +698,26 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         _partition_validation_days(user_arr, idx_all, m_val)
     if m_train.sum() == 0:
         raise PooledTaskError(Status.INSUFFICIENT_TIME_RANGE, f"[{fold_tag}] train 为空")
+
+    time_prior = fit_time_prior(y_phys, user_arr, idx_all, m_train, on_thr_map)
+    if time_prior.get("available"):
+        # Calibrate only on training users' held-back calibration days. No
+        # held-out-user labels or model fits are used to choose this threshold.
+        eligible = []
+        for user in sorted(set(user_arr[m_val_calibration].tolist())):
+            mask = m_val_calibration & (user_arr == user)
+            labels = y_phys[mask, 0] >= float(on_thr_map[user])
+            if len(labels) >= 16 and labels.any() and (~labels).any():
+                eligible.append(user)
+        mask = m_val_calibration & np.isin(user_arr, eligible)
+        if len(eligible) >= 2:
+            probs = time_prior_probability(time_prior, idx_all[mask])
+            threshold, cal = _select_macro_state_threshold(y_phys[mask, 0], probs, user_arr[mask], on_thr_map)
+            time_prior.update(threshold=threshold, threshold_source="training_users_calibration_days_only",
+                              threshold_calibration=cal)
+    bus_fallback_policy = {"schema": "bus_fallback/1", "reference_cap": reference_cap,
+                           "reference_source": "median_valid_training_user_bus_caps",
+                           "reference_training_users": list(train_users), "time_prior": time_prior}
 
     # Resolve one global pbus transform per fold. AUTO is a deterministic fallback
     # alias (no raw/scaled candidate model fits); held-out LOUO labels are untouched.
@@ -1153,13 +1183,24 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             path = state_cal.get("deployment_state_path", "power")
             selected_ev = state_post if path == "state_head" and state_probability is not None else pp_ev
             for uk, vals in selected_ev["per_user"].items():
+                use_prior = bool(pre[uk].get("cap_diagnostics", {}).get("fallback_used"))
+                user_path = path
+                if use_prior:
+                    if not time_prior.get("available"):
+                        raise PooledTaskError(Status.FAILED, "bus cap 无效且训练状态先验不可用")
+                    ux = np.flatnonzero(user_arr[m] == uk)
+                    prior_prob = time_prior_probability(time_prior, idx_all[m][ux])
+                    prior_state = postprocess_contiguous(prior_prob, idx_all[m][ux],
+                                                         time_prior["threshold"], 1, 0)
+                    vals = _binary_state_metrics(y_phys[m][ux], prior_state, on_thr_map[uk])
+                    user_path = "time_prior_bus_unavailable"
                 deployed_state_rows.append({"fold": fold_tag, "model": mname, "split": split,
-                                            "user_key": uk, "state_path": path, **vals,
+                                            "user_key": uk, "state_path": user_path, **vals,
                                             "on_thr_w": on_thr_map[uk],
                                             "decision_thr_w": policy_threshold(pp, on_thr_map[uk]),
-                                            "state_probability_threshold": state_cal.get("threshold") if path == "state_head" else None,
-                                            "post_min_on": state_cal.get("post_min_on") if path == "state_head" else pp["post_min_on"],
-                                            "post_fill_short_off": state_cal.get("post_fill_short_off") if path == "state_head" else pp["post_fill_short_off"]})
+                                            "state_probability_threshold": (time_prior["threshold"] if use_prior else state_cal.get("threshold") if path == "state_head" else None),
+                                            "post_min_on": (1 if use_prior else state_cal.get("post_min_on") if path == "state_head" else pp["post_min_on"]),
+                                            "post_fill_short_off": (0 if use_prior else state_cal.get("post_fill_short_off") if path == "state_head" else pp["post_fill_short_off"])})
             for uk in sorted(set(user_arr[m].tolist())):
                 row = {"fold": fold_tag, "model": mname, "split": split, "user_key": uk}
                 for mn in metric_names:
@@ -1302,6 +1343,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         },
         "cap_quantile": float((base_cfg.get("pooled") or {}).get("cap_quantile", 0.95)),
         "caps": {uk: pre[uk]["cap"] for uk in pre},
+        "cap_diagnostics_by_user": {uk: pre[uk].get("cap_diagnostics") for uk in pre},
+        "bus_fallback_policy": bus_fallback_policy,
         "on_thr_map": on_thr_map,
         "pt_ct_map": {uk: {"pt_ratio": pre[uk].get("pt_ratio", 1.0),
                            "ct_ratio": pre[uk].get("ct_ratio", 1.0),
@@ -1481,8 +1524,20 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         names = meta["feature_names"]
 
         infer_target_spec = user_cfg.get("target_col") or tc
-        pre = _load_user_preprocessed(user_key, scan, user_cfg, base_cfg,
+        fallback_info = meta.get("bus_fallback_policy")
+        # New bundles must use the same bus quantile used during training.
+        # Old bundles retain their prior configuration-driven behavior.
+        preprocess_cfg = base_cfg
+        if fallback_info and "cap_quantile" in meta:
+            preprocess_cfg = {**base_cfg, "pooled": {**pooled_cfg, "cap_quantile": meta["cap_quantile"]}}
+        pre = _load_user_preprocessed(user_key, scan, user_cfg, preprocess_cfg,
                                       target_col_override=infer_target_spec, need_branch=False)
+        bus_unavailable = bool(pre.get("cap_diagnostics", {}).get("fallback_used"))
+        if bus_unavailable:
+            if not fallback_info or not fallback_info.get("time_prior", {}).get("available"):
+                raise PooledTaskError(Status.FAILED, "总线 cap 无效；旧模型缺少训练期回退策略，请重新训练")
+            pre = apply_reference_cap(pre, fallback_info["reference_cap"])
+            log.warning("[%s] 总线 cap 无效：使用训练用户母线参考尺度和低可信时间先验；功率不可视为可靠", user_key)
         feat = pre["feat"]
         missing = [c for c in names if c not in feat.columns]
         if missing:
@@ -1554,6 +1609,14 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             pred_state = postprocess_contiguous(pred, valid.index, dec_thr, post_min_on, post_fill_off)
             pred_prob = state_probability(pred, dec_thr)
 
+        if bus_unavailable:
+            prior = fallback_info["time_prior"]
+            pred_prob = time_prior_probability(prior, valid.index)
+            state_thr = float(prior["threshold"])
+            state_min_on, state_fill_off = 1, 0
+            pred_state = postprocess_contiguous(pred_prob, valid.index, state_thr, state_min_on, state_fill_off)
+            deployment_path = "time_prior_bus_unavailable"
+
         _, user_id = split_user_key(user_key) or ("", user_key)
         target_np = np.full(len(valid), np.nan)
         offline = None
@@ -1578,8 +1641,11 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                 raw_state_metrics = _binary_state_metrics(
                     target_np[valid_truth],
                     pred_prob[valid_truth] >= state_thr, on_thr)
-                _dump(out / "offline_state_head_metrics.json", {
+                state_metrics_name = ("offline_time_prior_metrics.json" if bus_unavailable
+                                      else "offline_state_head_metrics.json")
+                _dump(out / state_metrics_name, {
                     **raw_state_metrics, "state_probability_threshold": state_thr,
+                    "state_path": deployment_path,
                 })
         result_csv = out / INFERENCE_RESULT_REL
         result_csv.parent.mkdir(parents=True, exist_ok=True)
@@ -1606,10 +1672,14 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             "state_probability_threshold": state_thr,
             "state_power_fusion_alpha": fusion_alpha,
             "state_power_fusion_source": fusion_info.get("source") if fusion_alpha > 0 else None,
-            "state_post_min_on": (state_gate_by_model.get("post_min_on") if state_thr is not None else None),
-            "state_post_fill_short_off": (state_gate_by_model.get("post_fill_short_off") if state_thr is not None else None),
+            "state_post_min_on": (state_min_on if state_thr is not None else None),
+            "state_post_fill_short_off": (state_fill_off if state_thr is not None else None),
             "postprocess": postproc_info, "threshold_resolution": threshold_info,
-            "deployment_state_path": "state_head" if state_thr is not None else "power",
+            "deployment_state_path": deployment_path if state_thr is not None else "power",
+            "state_quality": "low_confidence_training_time_prior" if bus_unavailable else "model_prediction",
+            "power_quality": "unreliable_bus_cap" if bus_unavailable else "model_prediction",
+            "cap_diagnostics": pre.get("cap_diagnostics"),
+            "fallback_prior_threshold_source": fallback_info["time_prior"].get("threshold_source") if bus_unavailable else None,
             "power_threshold_mode": pooled_cal.get("threshold_mode", "absolute"),
             "power_threshold_ratio": pooled_cal.get("decision_thr_ratio"),
             "finished_at": datetime.now().isoformat(timespec="seconds"),
