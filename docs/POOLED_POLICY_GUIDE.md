@@ -112,3 +112,13 @@ python -m nilm.pooled_runtime.pipeline.state_acceptance OUTPUT_DIR --users \
 提供可选训练项 `pooled.transformer_high_power_weight`（默认 1.0，保持训练损失兼容）。可仅在训练用户内部比较 1.0/1.5/2.0：对每户训练开态功率上四分位提高回归权重，再保持该户原总权重不变，避免高负荷户垄断池化损失。额外记录最终权重总量；原有 on/off 权重统计为高负荷再加权前的口径。该参数不能用 901 留出标签选取；上线前同时检查关态误报和功率偏差，不能只优化 F1。
 
 完整验收依然需要真实数据重训、严格逐户 F1>0.8 检查及独立功率门槛。代码不会为 710/901 硬编码，也不会修改历史 output_tmp 指标。
+
+## 15086c4 后续：训练隔离与联合状态校准
+
+本节取代前文“状态头后处理在政策验证日选择”的旧实现说明。
+
+- 默认 `pooled.exclude_unavailable_bus_from_signal_training=true`：不可用母线训练户不进入信号模型、scaler、早停、阈值/路径校准；测试行不删除。元数据记录 `signal_training_excluded_users`、`effective_signal_train_samples_by_user`，八户名义池不代表八户均实际参加信号拟合。训练标签仍可进入标为低可信的时间先验。设为 false 只用于训练内部消融。
+- 状态头的阈值与 min_on/fill_off 统一在 training calibration 日联合搜索，而非先选点级阈值后用政策日挑后处理。按每用户校准日拆为早/晚两个时间块，只对双类块计算最差移除块目标缺口评分；单类块及空校准的回退有显式记录。政策日继续用于后续功率策略与路径比较，没有宣称完整嵌套重新训练。
+- 用户配置新增 `bus_active_power_polarity`，默认 +1，只允许 +1/-1。只有现场确认全部有功字段计量方向相反后，才可设 -1；在 cleaner 截断负功率之前应用，不改分路目标，不自动取绝对值。805 本批 raw P95=-0.004、processed P95=0 只是诊断线索，不足以自动反号。原始诊断保留 P05、负值占比、未修正源及配置极性。该值为每个现场的配置，新现场推理也必须独立确认。
+
+相关测试：60 passed、1 skipped（torch 不可用的真实 Transformer 合成用例）。无原始输入，未真实重训，F1>0.8 仍须逐户验收。详细产物分析和局限见 `reports/V1_LOO_15086c4_九户分析及优化.md`。

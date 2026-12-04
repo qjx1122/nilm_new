@@ -17,7 +17,9 @@ def audit_bus_sources(bus, mode="audit"):
         x = np.asarray(series, dtype=float)
         good = np.isfinite(x)
         return {"finite_fraction": float(good.mean()) if len(x) else 0.,
-                "p95": float(np.quantile(x[good], .95)) if good.any() else None}
+                "p95": float(np.quantile(x[good], .95)) if good.any() else None,
+                "p05": float(np.quantile(x[good], .05)) if good.any() else None,
+                "negative_fraction": float(np.mean(x[good] < 0)) if good.any() else None}
     phase = bus[["pa", "pb", "pc"]].sum(axis=1, min_count=3)
     selected = bus["ptotal"] if "ptotal" in bus else phase
     current, alternative = details(selected), details(phase)
@@ -31,3 +33,15 @@ def audit_bus_sources(bus, mode="audit"):
     if mode == "strict" and not report["available"]:
         raise ValueError("bus active power unavailable; verify field mapping, units and PT/CT")
     return out, report
+
+
+def apply_active_power_polarity(bus, polarity=1.):
+    """Explicit wiring convention only; never infer polarity from target labels."""
+    polarity = float(polarity)
+    if polarity not in (-1., 1.):
+        raise ValueError('bus_active_power_polarity must be +1 or -1 after wiring confirmation')
+    out = bus.copy()
+    for col in ('pa', 'pb', 'pc', 'ptotal'):
+        if col in out:
+            out[col] = out[col] * polarity
+    return out

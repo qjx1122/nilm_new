@@ -146,6 +146,10 @@ def test_transformer_state_path_training_and_inference_agree(tmp_path, monkeypat
     task._train_one_fold(pre, users[:2], users[2:], cfg, tmp_path, "fold")
     meta = json.loads((tmp_path / "fold" / "meta.json").read_text())
     assert meta["state_gate_calibration_by_model"]["transformer"]["deployment_state_path"] == "state_head"
+    state_cal = meta["state_gate_calibration_by_model"]["transformer"]
+    assert state_cal["source"] == "training_calibration_days_joint_temporal_blocks"
+    assert set(state_cal["calibration_users"]) <= set(users[:2])
+    assert "postprocess_policy_validation" not in state_cal
     weights = meta["training_weight_summary_by_model"]["transformer"]
     assert set(weights) == set(users[:2])
     for item in weights.values():

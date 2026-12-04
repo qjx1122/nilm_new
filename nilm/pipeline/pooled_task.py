@@ -34,8 +34,9 @@ from nilm.pooled_runtime.data_io.validator import (daily_quality_table, invalid_
                                     quality_report)
 from nilm.pooled_runtime.evaluation import evaluate_all, evaluate_daily
 from nilm.pooled_runtime.pipeline.state_objective import state_policy_rank
+from nilm.pooled_runtime.pipeline.state_calibration import select_state_policy
 from nilm.pooled_runtime.pipeline.power_policy import power_diagnostics, fusion_is_safe, reweight_high_power
-from nilm.pooled_runtime.preprocess.bus_health import audit_bus_sources
+from nilm.pooled_runtime.preprocess.bus_health import audit_bus_sources, apply_active_power_polarity
 from nilm.pooled_runtime.pipeline.state_acceptance import evaluate_state_acceptance
 from nilm.pooled_runtime.models import MODEL_REGISTRY
 from nilm.pooled_runtime.models.base import BaseModel
@@ -159,7 +160,12 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
     cleaner = Cleaner(clip_negative=not allow_negative,
                       max_gap_interp=int(pp.get("max_gap_interp", 2)))
     source_policy = (base_cfg.get("pooled") or {}).get("bus_source_policy", "audit")
+    polarity = float(user_cfg.get("bus_active_power_polarity", 1.0))
+    _, uncorrected_source = audit_bus_sources(bus_raw, "audit")
+    bus_raw = apply_active_power_polarity(bus_raw, polarity)
     bus_raw, bus_source_raw = audit_bus_sources(bus_raw, source_policy)
+    bus_source_raw["active_power_polarity"] = polarity
+    bus_source_raw["uncorrected_source"] = uncorrected_source
     bus_c = cleaner.transform(bus_raw)
     # PT/CT 变比（与 on_thr_w 同级，默认 1.0=不校正）：总线二次侧->一次侧。
     # 质量打分（BOUNDS 1000V 二次侧 sanity 上限）必须在校正前（二次侧）执行，
@@ -744,6 +750,20 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                            "reference_source": "median_valid_training_user_bus_caps",
                            "reference_training_users": list(train_users), "time_prior": time_prior}
 
+    # Missing-bus targets can train a low-confidence time prior, but must not
+    # teach the signal model that zero bus corresponds to arbitrary branch power.
+    excluded_signal_users = sorted(u for u in train_users
+        if pre[u].get("cap_diagnostics", {}).get("fallback_used", False))
+    if bool(pooled_cfg.get("exclude_unavailable_bus_from_signal_training", True)):
+        signal_ok = ~np.isin(user_arr, excluded_signal_users)
+        m_train = m_train & signal_ok
+        m_val_model, m_val_calibration, m_val_policy, validation_day_partitions = \
+            _partition_validation_days(user_arr, idx_all, m_val & signal_ok)
+        if not m_train.any():
+            raise PooledTaskError(Status.INSUFFICIENT_TIME_RANGE, "no healthy-bus signal training samples")
+    else:
+        excluded_signal_users = []
+
     # Resolve one global pbus transform per fold. AUTO is a deterministic fallback
     # alias (no raw/scaled candidate model fits); held-out LOUO labels are untouched.
     configured_modes = {str(d.get("pbus_mode_configured")).lower()
@@ -885,8 +905,10 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             if m_val_calibration.any():
                 cal_prob = model.predict_state_probability(
                     Xs[m_val_calibration], index=idx_all[m_val_calibration])
-                cal_threshold, cal_info = _select_macro_state_threshold(
-                    y_phys[m_val_calibration, 0], cal_prob, user_arr[m_val_calibration], on_thr_map)
+                cal_info = select_state_policy(
+                    y_phys[m_val_calibration, 0], cal_prob, user_arr[m_val_calibration],
+                    idx_all[m_val_calibration], on_thr_map)
+                cal_threshold = cal_info["threshold"]
                 model.set_state_gate_threshold(cal_threshold)
                 state_gate_calibration_by_model[mname] = {
                     "enabled": True, "threshold": cal_threshold,
@@ -1020,46 +1042,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                 for x in calibrated
             },
         }
-        if (mname == "transformer" and bool(params.get("state_head_enabled", False))
-                and state_gate_calibration_by_model.get(mname, {}).get("enabled")):
-            state_cal = state_gate_calibration_by_model[mname]
-            state_thr = float(state_cal["threshold"])
-            state_candidates = {}
-            if m_val_policy.any():
-                policy_prob = model.predict_state_probability(
-                    Xs[m_val_policy], index=idx_all[m_val_policy])
-                for min_on_candidate in (1, 2, 3, 4):
-                    for fill_candidate in (0, 1, 2, 3):
-                        ev = _postprocessed_eval(
-                            y_phys[m_val_policy], policy_prob, user_arr[m_val_policy],
-                            idx_all[m_val_policy], on_thr_map, state_thr,
-                            min_on_candidate, fill_candidate)
-                        key = f"min{min_on_candidate}_fill{fill_candidate}"
-                        state_candidates[key] = {
-                            "post_min_on": min_on_candidate,
-                            "post_fill_short_off": fill_candidate,
-                            "policy_validation_macro": ev["macro"],
-                            "policy_rank": state_policy_rank(v["f1"] for v in ev["per_user"].values()
-                                                           if v["tp"] + v["fn"] > 0 and v["fp"] + v["tn"] > 0)
-                            if any(v["tp"] + v["fn"] > 0 and v["fp"] + v["tn"] > 0
-                                   for v in ev["per_user"].values()) else (0., 0., 0.),
-                        }
-                selected_state_policy = max(
-                    state_candidates,
-                    key=lambda k: (state_candidates[k]["policy_rank"],
-                                   state_candidates[k]["policy_validation_macro"]["precision"],
-                                   -state_candidates[k]["post_min_on"]))
-                selected = state_candidates[selected_state_policy]
-                state_cal.update({
-                    "post_min_on": selected["post_min_on"],
-                    "post_fill_short_off": selected["post_fill_short_off"],
-                    "postprocess_policy_validation": state_candidates,
-                    "selected_policy_validation_macro": selected["policy_validation_macro"],
-                    "postprocess_selection_source": "training_validation_policy_days_only",
-                })
-            else:
-                state_cal.update({"post_min_on": 1, "post_fill_short_off": 3,
-                                  "postprocess_selection_source": "configured_fallback_no_policy_days"})
+        # State threshold and run-length parameters are fitted jointly above on
+        # calibration days. Policy days remain independent for path comparison.
         state_power_fusion_by_model[mname] = {"alpha": 0.0, "source": "disabled_no_state_head"}
         if m_val_policy.any():
             policy_mask = m_val_policy
@@ -1388,6 +1372,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         "target_component_count_by_user": {
             uk: int(d.get("target_component_count", 1)) for uk, d in pre.items()
         },
+        "signal_training_excluded_users": excluded_signal_users,
+        "effective_signal_train_samples_by_user": {u: int(np.sum(m_train & (user_arr == u))) for u in train_users},
         "cap_quantile": float((base_cfg.get("pooled") or {}).get("cap_quantile", 0.95)),
         "caps": {uk: pre[uk]["cap"] for uk in pre},
         "cap_diagnostics_by_user": {uk: pre[uk].get("cap_diagnostics") for uk in pre},
