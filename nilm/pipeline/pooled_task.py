@@ -34,6 +34,8 @@ from nilm.pooled_runtime.data_io.validator import (daily_quality_table, invalid_
                                     quality_report)
 from nilm.pooled_runtime.evaluation import evaluate_all, evaluate_daily
 from nilm.pooled_runtime.pipeline.state_objective import state_policy_rank
+from nilm.pooled_runtime.pipeline.power_policy import power_diagnostics, fusion_is_safe, reweight_high_power
+from nilm.pooled_runtime.preprocess.bus_health import audit_bus_sources
 from nilm.pooled_runtime.pipeline.state_acceptance import evaluate_state_acceptance
 from nilm.pooled_runtime.models import MODEL_REGISTRY
 from nilm.pooled_runtime.models.base import BaseModel
@@ -156,6 +158,8 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
     allow_negative = bool(pp.get("allow_negative_power", False))
     cleaner = Cleaner(clip_negative=not allow_negative,
                       max_gap_interp=int(pp.get("max_gap_interp", 2)))
+    source_policy = (base_cfg.get("pooled") or {}).get("bus_source_policy", "audit")
+    bus_raw, bus_source_raw = audit_bus_sources(bus_raw, source_policy)
     bus_c = cleaner.transform(bus_raw)
     # PT/CT 变比（与 on_thr_w 同级，默认 1.0=不校正）：总线二次侧->一次侧。
     # 质量打分（BOUNDS 1000V 二次侧 sanity 上限）必须在校正前（二次侧）执行，
@@ -259,6 +263,11 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
     # PT/CT 校正（二次侧->一次侧 kW）：质量已在二次侧打分，此后才转一次侧 kW
     # 供 ident/特征/cap 使用（pt/ct=1.0 时仅功率 W->kW /1000）
     bus_al = apply_pt_ct(bus_al, pt_ratio, ct_ratio)
+    bus_al, bus_source_final = audit_bus_sources(bus_al, source_policy)
+    if not bus_source_final["available"]:
+        log.warning("[%s] 母线功率不可用，需核对映射/单位/PTCT；诊断=%s", user_key, bus_source_final)
+    elif bus_source_raw["recovered"] or bus_source_final["recovered"]:
+        log.warning("[%s] 已显式改用实测三相和，请确认计量范围一致", user_key)
     log.info("[%s] PT/CT 校正 pt=%.4g ct=%.4g（综合 %.4g，功率转 kW）",
              user_key, pt_ratio, ct_ratio, pt_ratio * ct_ratio)
 
@@ -314,7 +323,8 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
     return {
         "user_key": user_key, "feat": f, "y_phys": y_phys, "y_norm": y_norm,
         "daily_quality": daily_q_for_split,
-        "index": f.index, "cap": cap, "cap_diagnostics": cap_diagnostics, "on_thr_w": eff_on_thr,
+        "index": f.index, "cap": cap, "cap_diagnostics": cap_diagnostics,
+        "bus_source_diagnostics": {"raw": bus_source_raw, "processed": bus_source_final}, "on_thr_w": eff_on_thr,
         "target_col_spec": user_cfg.get("target_col") or target_col_override,
         "target_cols": target_cols,
         "target_component_count": target_component_count,
@@ -414,7 +424,7 @@ def _select_macro_state_threshold(y_true: np.ndarray, state_probability: np.ndar
         candidate = (state_policy_rank(scores), -abs(float(threshold) - 0.5), float(threshold), macro_f1)
         if best is None or candidate > best:
             best = candidate
-    return best[2], {"macro_f1": best[3], "selection_objective": "minimize_user_f1_shortfall_below_0.8", "calibration_users": sorted(set(users.tolist())),
+    return best[2], {"macro_f1": best[3], "selection_objective": "worst_leave_one_user_out_f1_shortfall_below_0.8", "calibration_users": sorted(set(users.tolist())),
                      "n_samples": int(len(y)), "threshold_grid": [0.025, 0.975, 0.025]}
 
 
@@ -663,7 +673,9 @@ def _select_deployment_state_path(power_eval: dict, state_eval: dict | None,
     selected = "state_head" if better and sw >= pw - max_worst_drop else "power"
     return selected, {"reason": "training_validation_policy_days_only", "power_macro_f1": pm,
                       "state_macro_f1": sm, "power_min_user_f1": pw, "state_min_user_f1": sw,
-                      "selection_objective": "minimize_user_f1_shortfall_below_0.8",
+                      "power_stability_rank": pr, "state_stability_rank": sr,
+                      "stability_scope": "leave_one_validation_user_out_scores_not_model_retraining",
+                      "selection_objective": "worst_leave_one_user_out_f1_shortfall_below_0.8",
                       "minimum_macro_f1_gain": minimum_gain, "max_worst_user_f1_drop": max_worst_drop,
                       "validation_users": users}
 
@@ -852,6 +864,15 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                         float(fit_kwargs["state_sample_weight"][um].sum())
                         if "state_sample_weight" in fit_kwargs else None),
                 }
+        if mname == "transformer" and "sample_weight" in fit_kwargs:
+            high_factor = float(pooled_cfg.get("transformer_high_power_weight", 1.0))
+            fit_kwargs["sample_weight"] = reweight_high_power(
+                fit_kwargs["sample_weight"], y_phys[m_train, 0], user_arr[m_train],
+                on_thr_map, high_factor)
+            for uk, item in training_weight_summary.items():
+                item["high_power_weight_factor"] = high_factor
+                item["final_regression_weight_total"] = float(
+                    fit_kwargs["sample_weight"][user_arr[m_train] == uk].sum())
         training_weight_summary_by_model[mname] = training_weight_summary
         model.fit(Xs[m_train], y_norm[m_train], feature_names=names,
                   X_val=(Xs[m_val_model] if m_val_model.any() else None),
@@ -1057,11 +1078,17 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                 # gives a material macro normalized-MAE gain on policy days.
                 caps_by_user = {u: float(pre[u]["cap"]) for u in np.unique(user_arr[policy_mask])}
                 fusion_candidates = {}
+                fusion_diagnostics = {}
                 for alpha in (0.0, 0.25, 0.5, 0.75, 1.0):
                     candidate_power = sel_power * (1.0 - alpha + alpha * sel_state_probability)
+                    fusion_diagnostics[str(alpha)] = power_diagnostics(
+                        y_phys[policy_mask, 0], candidate_power, user_arr[policy_mask],
+                        caps_by_user, on_thr_map)
                     fusion_candidates[str(alpha)] = _macro_power_validation_metrics(
                         y_phys[policy_mask, 0], candidate_power, user_arr[policy_mask], caps_by_user)
-                best_alpha = max((float(k) for k in fusion_candidates),
+                safe_alphas = [float(k) for k in fusion_candidates
+                               if k == "0.0" or fusion_is_safe(fusion_diagnostics["0.0"], fusion_diagnostics[k])]
+                best_alpha = max(safe_alphas,
                                  key=lambda a: (-fusion_candidates[str(a)]["macro_relative_mae"], -a))
                 raw_error = fusion_candidates["0.0"]["macro_relative_mae"]
                 best_error = fusion_candidates[str(best_alpha)]["macro_relative_mae"]
@@ -1073,6 +1100,9 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                     "selection_metric": "user_macro_mae_normalized_by_bus_cap",
                     "minimum_relative_improvement": 0.02,
                     "candidate_metrics": fusion_candidates,
+                    "candidate_per_user_power_diagnostics": fusion_diagnostics,
+                    "safe_alphas": safe_alphas,
+                    "per_user_band_guard": {"relative_tolerance": .10, "cap_normalized_slack": .001},
                 }
             deployed_power = (sel_power if sel_state_probability is None else
                               sel_power * (1.0 - state_power_fusion_by_model[mname]["alpha"] +
@@ -1361,6 +1391,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         "cap_quantile": float((base_cfg.get("pooled") or {}).get("cap_quantile", 0.95)),
         "caps": {uk: pre[uk]["cap"] for uk in pre},
         "cap_diagnostics_by_user": {uk: pre[uk].get("cap_diagnostics") for uk in pre},
+        "bus_source_diagnostics_by_user": {uk: pre[uk].get("bus_source_diagnostics") for uk in pre},
+        "bus_source_policy": pooled_cfg.get("bus_source_policy", "audit"),
         "bus_fallback_policy": bus_fallback_policy,
         "on_thr_map": on_thr_map,
         "pt_ct_map": {uk: {"pt_ratio": pre[uk].get("pt_ratio", 1.0),
@@ -1556,6 +1588,9 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         preprocess_cfg = base_cfg
         if fallback_info and "cap_quantile" in meta:
             preprocess_cfg = {**base_cfg, "pooled": {**pooled_cfg, "cap_quantile": meta["cap_quantile"]}}
+        if "bus_source_policy" in meta:
+            preprocess_cfg = {**preprocess_cfg, "pooled": {**preprocess_cfg.get("pooled", {}),
+                              "bus_source_policy": meta["bus_source_policy"]}}
         pre = _load_user_preprocessed(user_key, scan, user_cfg, preprocess_cfg,
                                       target_col_override=infer_target_spec, need_branch=False)
         bus_unavailable = bool(pre.get("cap_diagnostics", {}).get("fallback_used"))
@@ -1701,6 +1736,7 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             "state_post_min_on": (state_min_on if state_thr is not None else None),
             "state_post_fill_short_off": (state_fill_off if state_thr is not None else None),
             "postprocess": postproc_info, "threshold_resolution": threshold_info,
+            "bus_source_diagnostics": pre.get("bus_source_diagnostics"),
             "deployment_state_path": deployment_path if state_thr is not None else "power",
             "state_quality": "low_confidence_training_time_prior" if bus_unavailable else "model_prediction",
             "power_quality": "unreliable_bus_cap" if bus_unavailable else "model_prediction",

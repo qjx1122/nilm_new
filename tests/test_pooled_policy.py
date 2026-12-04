@@ -151,9 +151,11 @@ def test_transformer_state_path_training_and_inference_agree(tmp_path, monkeypat
     for item in weights.values():
         assert item["regression_on_weight_total"] / item["regression_off_weight_total"] == pytest.approx(2 * item["n_on"] / item["n_off"])
     assert len(model.fit_kwargs["sample_weight"]) == sum(v["n_on"] + v["n_off"] for v in weights.values())
-    assert meta["state_power_fusion_by_model"]["transformer"]["alpha"] == 1.0
+    # Fusion improves overall MAE here but worsens the already underestimated
+    # on/high-power band; the new band guard must reject it.
+    assert meta["state_power_fusion_by_model"]["transformer"]["alpha"] == 0.0
     assert len(seen_policy_predictions) == 1
-    assert set(np.round(np.unique(seen_policy_predictions[0]), 5)) == {3., 27.}
+    assert set(np.round(np.unique(seen_policy_predictions[0]), 5)) == {30.}
     assert meta["postprocess_validation_calibration_by_model"]["transformer"]["relative_policy_selection"]["prediction_variant"] == "deployed_power_after_state_fusion"
     assert users[2] not in meta["state_gate_calibration_by_model"]["transformer"]["deployment_state_path_selection"]["validation_users"]
     rows = pd.read_csv(tmp_path / "fold" / "metrics_deployed_state_by_user.csv")
