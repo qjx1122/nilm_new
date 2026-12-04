@@ -9,12 +9,12 @@
     "n_users": 9
   },
   "transformer": {
-    "f1_mean": 0.7187078713300452,
+    "f1_mean": 0.6795144876988533,
     "f1_min": 0.0,
-    "precision_mean": 0.7210678212669923,
-    "recall_mean": 0.7646711992820773,
-    "fp_sum": 2603,
-    "fn_sum": 4418,
+    "precision_mean": 0.736581144421074,
+    "recall_mean": 0.7086299655443505,
+    "fp_sum": 2318,
+    "fn_sum": 5557,
     "n_users": 9
   }
 }
