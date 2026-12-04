@@ -10,7 +10,7 @@
     ],
     "git": {
       "status": "ok",
-      "commit": "d8613821766ff659b244f538ae7a4213f81d2ae6",
+      "commit": "f657b7257b9a906a3a68f413c4d9f831a04a5ea3",
       "branch": "arena/01a0896c-nilm-new",
       "dirty": true,
       "reason": null
@@ -253,7 +253,8 @@
       "enabled": true,
       "threshold": 0.125,
       "source": "training_validation_calibration_days_only",
-      "macro_f1": 0.9462260766273244,
+      "macro_f1": 0.938544087574085,
+      "selection_objective": "minimize_user_f1_shortfall_below_0.8",
       "calibration_users": [
         "800080270728_4206847332566",
         "800080270732_4200904302272",
@@ -266,12 +267,12 @@
       ],
       "n_samples": 1824,
       "threshold_grid": [
-        0.1,
-        0.9,
+        0.025,
+        0.975,
         0.025
       ],
-      "post_min_on": 3,
-      "post_fill_short_off": 2,
+      "post_min_on": 1,
+      "post_fill_short_off": 1,
       "postprocess_policy_validation": {
         "min1_fill0": {
           "post_min_on": 1,
@@ -285,7 +286,12 @@
             "fp": 24.625,
             "fn": 2.875,
             "tn": 109.5
-          }
+          },
+          "policy_rank": [
+            -0.051035986913849515,
+            0.8455571205389779,
+            0.44274809160305345
+          ]
         },
         "min1_fill1": {
           "post_min_on": 1,
@@ -299,7 +305,12 @@
             "fp": 25.125,
             "fn": 2.75,
             "tn": 109.0
-          }
+          },
+          "policy_rank": [
+            -0.04935064935064936,
+            0.8449933520998878,
+            0.45454545454545453
+          ]
         },
         "min1_fill2": {
           "post_min_on": 1,
@@ -313,7 +324,12 @@
             "fp": 25.875,
             "fn": 2.5,
             "tn": 108.25
-          }
+          },
+          "policy_rank": [
+            -0.05031982942430705,
+            0.8437527905778879,
+            0.4477611940298507
+          ]
         },
         "min1_fill3": {
           "post_min_on": 1,
@@ -327,7 +343,12 @@
             "fp": 26.625,
             "fn": 2.5,
             "tn": 107.5
-          }
+          },
+          "policy_rank": [
+            -0.05306122448979593,
+            0.8410113955123989,
+            0.42857142857142855
+          ]
         },
         "min2_fill0": {
           "post_min_on": 2,
@@ -341,7 +362,12 @@
             "fp": 24.125,
             "fn": 3.0,
             "tn": 110.0
-          }
+          },
+          "policy_rank": [
+            -0.05227021040974529,
+            0.8459716270679406,
+            0.434108527131783
+          ]
         },
         "min2_fill1": {
           "post_min_on": 2,
@@ -355,7 +381,12 @@
             "fp": 24.25,
             "fn": 3.0,
             "tn": 109.875
-          }
+          },
+          "policy_rank": [
+            -0.05227021040974529,
+            0.8453183607362824,
+            0.434108527131783
+          ]
         },
         "min2_fill2": {
           "post_min_on": 2,
@@ -369,7 +400,12 @@
             "fp": 25.0,
             "fn": 2.75,
             "tn": 109.125
-          }
+          },
+          "policy_rank": [
+            -0.05321701199563795,
+            0.8441001777020475,
+            0.4274809160305344
+          ]
         },
         "min2_fill3": {
           "post_min_on": 2,
@@ -383,7 +419,12 @@
             "fp": 25.375,
             "fn": 2.75,
             "tn": 108.75
-          }
+          },
+          "policy_rank": [
+            -0.05458422174840085,
+            0.8427329679492844,
+            0.41791044776119407
+          ]
         },
         "min3_fill0": {
           "post_min_on": 3,
@@ -397,7 +438,12 @@
             "fp": 23.375,
             "fn": 3.0,
             "tn": 110.75
-          }
+          },
+          "policy_rank": [
+            -0.05129358830146232,
+            0.8491612651498853,
+            0.4409448818897638
+          ]
         },
         "min3_fill1": {
           "post_min_on": 3,
@@ -411,7 +457,12 @@
             "fp": 23.375,
             "fn": 3.0,
             "tn": 110.75
-          }
+          },
+          "policy_rank": [
+            -0.05129358830146232,
+            0.8491612651498853,
+            0.4409448818897638
+          ]
         },
         "min3_fill2": {
           "post_min_on": 3,
@@ -425,7 +476,12 @@
             "fp": 23.625,
             "fn": 2.75,
             "tn": 110.5
-          }
+          },
+          "policy_rank": [
+            -0.05129358830146232,
+            0.8497652479567349,
+            0.4409448818897638
+          ]
         },
         "min3_fill3": {
           "post_min_on": 3,
@@ -439,7 +495,12 @@
             "fp": 24.0,
             "fn": 2.75,
             "tn": 110.125
-          }
+          },
+          "policy_rank": [
+            -0.05274725274725275,
+            0.8483115835109445,
+            0.4307692307692308
+          ]
         },
         "min4_fill0": {
           "post_min_on": 4,
@@ -453,7 +514,12 @@
             "fp": 23.375,
             "fn": 3.375,
             "tn": 110.75
-          }
+          },
+          "policy_rank": [
+            -0.05129358830146232,
+            0.8471132700043924,
+            0.4409448818897638
+          ]
         },
         "min4_fill1": {
           "post_min_on": 4,
@@ -467,7 +533,12 @@
             "fp": 23.375,
             "fn": 3.375,
             "tn": 110.75
-          }
+          },
+          "policy_rank": [
+            -0.05129358830146232,
+            0.8471132700043924,
+            0.4409448818897638
+          ]
         },
         "min4_fill2": {
           "post_min_on": 4,
@@ -481,7 +552,12 @@
             "fp": 23.625,
             "fn": 3.375,
             "tn": 110.5
-          }
+          },
+          "policy_rank": [
+            -0.05129358830146232,
+            0.8463793389812546,
+            0.4409448818897638
+          ]
         },
         "min4_fill3": {
           "post_min_on": 4,
@@ -495,27 +571,33 @@
             "fp": 24.0,
             "fn": 3.375,
             "tn": 110.125
-          }
+          },
+          "policy_rank": [
+            -0.05274725274725275,
+            0.8449256745354641,
+            0.4307692307692308
+          ]
         }
       },
       "selected_policy_validation_macro": {
-        "f1": 0.8685445919621431,
-        "precision": 0.8140103373473428,
-        "recall": 0.9468273011880421,
-        "accuracy": 0.8927708576146076,
+        "f1": 0.8643691830874018,
+        "precision": 0.8058038446214749,
+        "recall": 0.9503264398615994,
+        "accuracy": 0.8877734678515928,
         "tp": 126.875,
-        "fp": 23.625,
+        "fp": 25.125,
         "fn": 2.75,
-        "tn": 110.5
+        "tn": 109.0
       },
       "postprocess_selection_source": "training_validation_policy_days_only",
-      "deployment_state_path": "power",
+      "deployment_state_path": "state_head",
       "deployment_state_path_selection": {
         "reason": "training_validation_policy_days_only",
         "power_macro_f1": 0.8466903059067651,
-        "state_macro_f1": 0.8497652479567349,
+        "state_macro_f1": 0.8449933520998878,
         "power_min_user_f1": 0.4777777777777778,
-        "state_min_user_f1": 0.4409448818897638,
+        "state_min_user_f1": 0.45454545454545453,
+        "selection_objective": "minimize_user_f1_shortfall_below_0.8",
         "minimum_macro_f1_gain": 0.01,
         "max_worst_user_f1_drop": 0.05,
         "validation_users": [
@@ -562,8 +644,8 @@
         "800080270902_4206689248131",
         "800080270906_4206657407780"
       ],
-      "event_f1": 0.8658540176684194,
-      "event_f1_source": "power_regression_postprocessed",
+      "event_f1": 0.8643691830874018,
+      "event_f1_source": "state_head_postprocessed",
       "macro_mae_w": 72.55075840952813,
       "source": "training_validation_policy_days_only"
     }
@@ -16063,12 +16145,13 @@
         0.3249149658650469,
         0.3224204066617423
       ],
-      "threshold": 0.47499999999999987,
+      "threshold": 0.47500000000000003,
       "threshold_source": "training_users_calibration_days_only",
       "post_min_on": 1,
       "post_fill_short_off": 0,
       "threshold_calibration": {
         "macro_f1": 0.7831169616207588,
+        "selection_objective": "minimize_user_f1_shortfall_below_0.8",
         "calibration_users": [
           "800080270728_4206847332566",
           "800080270732_4200904302272",
@@ -16080,8 +16163,8 @@
         ],
         "n_samples": 1632,
         "threshold_grid": [
-          0.1,
-          0.9,
+          0.025,
+          0.975,
           0.025
         ]
       }
@@ -16145,5 +16228,5 @@
       "branch_scale": 1.0
     }
   },
-  "finished_at": "2026-12-04T17:06:08"
+  "finished_at": "2026-12-04T17:56:32"
 }
