@@ -20,3 +20,22 @@ def state_policy_rank(scores, target=0.8):
     worst_omission = max(float(np.delete(deficit, i).mean()) for i in range(len(values))) if len(values) > 1 else float(deficit[0])
     return (-worst_omission, -float(np.mean(deficit)),
             float(np.mean(values)), float(np.min(values)))
+
+
+def state_quality_rank(per_user):
+    """Guard off-state discrimination without replacing reported F1.
+
+    For mixed blocks use min(F1,specificity); off-only blocks use specificity,
+    on-only blocks use recall. This prevents an always-on policy winning merely
+    because positives dominate. Only training calibration/policy data belong here.
+    """
+    scores = []
+    for value in per_user.values():
+        tp, fp, fn, tn = (float(value.get(k, 0)) for k in ('tp', 'fp', 'fn', 'tn'))
+        if tp + fn > 0 and fp + tn > 0:
+            scores.append(min(float(value['f1']), tn / (tn + fp)))
+        elif fp + tn > 0:
+            scores.append(tn / (tn + fp))
+        elif tp + fn > 0:
+            scores.append(tp / (tp + fn))
+    return state_policy_rank(scores)

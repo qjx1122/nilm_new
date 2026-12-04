@@ -33,8 +33,9 @@ from nilm.pooled_runtime.data_io.csv_source import CsvBranchLoader, CsvBusLoader
 from nilm.pooled_runtime.data_io.validator import (daily_quality_table, invalid_data_days,
                                     quality_report)
 from nilm.pooled_runtime.evaluation import evaluate_all, evaluate_daily
-from nilm.pooled_runtime.pipeline.state_objective import state_policy_rank
+from nilm.pooled_runtime.pipeline.state_objective import state_policy_rank, state_quality_rank
 from nilm.pooled_runtime.pipeline.state_calibration import select_state_policy
+from nilm.pooled_runtime.pipeline.target_context import with_target_context
 from nilm.pooled_runtime.pipeline.power_policy import power_diagnostics, fusion_is_safe, reweight_high_power
 from nilm.pooled_runtime.preprocess.bus_health import audit_bus_sources, apply_active_power_polarity
 from nilm.pooled_runtime.pipeline.state_acceptance import evaluate_state_acceptance
@@ -607,8 +608,8 @@ def _select_relative_power_policy(y, pred, users, index, on_thr_map, absolute_po
                                   minimum_gain=0.01, max_worst_drop=0.05):
     """Compare anchored policies to the existing absolute policy on policy days.
 
-    Only users with both states are scored, to avoid a one-class validation
-    block dominating policy selection. No held-out user is supplied by callers.
+    Require two mixed-state users for fitting; retain single-class users as
+    specificity/recall constraints. Callers supply no held-out users.
     """
     users = np.asarray(users)
     y = np.asarray(y).reshape(-1)
@@ -620,8 +621,9 @@ def _select_relative_power_policy(y, pred, users, index, on_thr_map, absolute_po
     if len(usable) < 2:
         return absolute_policy, {"source": "absolute_fallback_insufficient_two_class_policy_users",
                                  "eligible_users": usable, "candidate_scores": {}}
-    mask = np.isin(users, usable)
-    yy, pp, uu, ii = y[mask], np.asarray(pred).reshape(-1)[mask], users[mask], index[mask]
+    # Single-class users still constrain off/on errors. Two mixed users are
+    # required to fit a global relative policy, but never discard off-only data.
+    yy, pp, uu, ii = y, np.asarray(pred).reshape(-1), users, index
 
     def score(policy):
         ev = _postprocessed_eval(yy, pp, uu, ii, on_thr_map, policy,
@@ -644,16 +646,18 @@ def _select_relative_power_policy(y, pred, users, index, on_thr_map, absolute_po
                 key = f"ratio{ratio:g}_min{min_on}_fill{fill_off}"
                 scores[key] = result
                 if (result["min_user_f1"] >= baseline["min_user_f1"] - max_worst_drop
-                    and (state_policy_rank(v["f1"] for v in result["per_user"].values()), -min_on, -fill_off) >
-                        (state_policy_rank(v["f1"] for v in best_score["per_user"].values()),
+                    and (state_quality_rank(result["per_user"]), -min_on, -fill_off) >
+                        (state_quality_rank(best_score["per_user"]),
                          -best_policy["post_min_on"], -best_policy["post_fill_short_off"])):
                     best_policy, best_score = candidate, result
-    if (state_policy_rank(v["f1"] for v in best_score["per_user"].values())[0] >=
-            state_policy_rank(v["f1"] for v in baseline["per_user"].values())[0] - 1e-12
+    if (state_quality_rank(best_score["per_user"])[0] >=
+            state_quality_rank(baseline["per_user"])[0] - 1e-12
             and best_score["macro"]["f1"] < baseline["macro"]["f1"] + minimum_gain):
         best_policy = absolute_policy
     return best_policy, {"source": "training_validation_policy_days_only",
-                         "eligible_users": usable, "minimum_macro_f1_gain": minimum_gain,
+                         "eligible_users": usable, "quality_scored_users": sorted(set(users.tolist())),
+                         "selection_objective": "min_f1_specificity_shortfall",
+                         "minimum_macro_f1_gain": minimum_gain,
                          "max_worst_user_f1_drop": max_worst_drop, "candidate_scores": scores}
 
 
@@ -668,22 +672,22 @@ def _select_deployment_state_path(power_eval: dict, state_eval: dict | None,
     users = sorted(u for u, v in power_users.items()
                    if v["tp"] + v["fn"] > 0 and v["fp"] + v["tn"] > 0)
     if len(users) < 2:
-        return "power", {"reason": "insufficient_two_class_policy_users", "validation_users": users}
+        return "power", {"reason": "insufficient_two_class_policy_users", "validation_users": users, "quality_scored_users": sorted(power_users)}
     pm = float(np.mean([power_users[u]["f1"] for u in users]))
     sm = float(np.mean([state_users[u]["f1"] for u in users]))
     pw = min(power_users[u]["f1"] for u in users)
     sw = min(state_users[u]["f1"] for u in users)
-    pr = state_policy_rank(power_users[u]["f1"] for u in users)
-    sr = state_policy_rank(state_users[u]["f1"] for u in users)
+    pr = state_quality_rank(power_users)
+    sr = state_quality_rank(state_users)
     better = sr[0] > pr[0] + 1e-12 or (sr[0] >= pr[0] - 1e-12 and sm >= pm + minimum_gain)
     selected = "state_head" if better and sw >= pw - max_worst_drop else "power"
     return selected, {"reason": "training_validation_policy_days_only", "power_macro_f1": pm,
                       "state_macro_f1": sm, "power_min_user_f1": pw, "state_min_user_f1": sw,
                       "power_stability_rank": pr, "state_stability_rank": sr,
                       "stability_scope": "leave_one_validation_user_out_scores_not_model_retraining",
-                      "selection_objective": "worst_leave_one_user_out_f1_shortfall_below_0.8",
+                      "selection_objective": "worst_user_omission_min_f1_specificity_shortfall_below_0.8",
                       "minimum_macro_f1_gain": minimum_gain, "max_worst_user_f1_drop": max_worst_drop,
-                      "validation_users": users}
+                      "validation_users": users, "quality_scored_users": sorted(power_users)}
 
 
 def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: list[str],
@@ -693,6 +697,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     # A failed bus quantile must never silently become a label scale of 1.
     # The reference uses only this fold's training-user bus measurements.
     pre, reference_cap = resolve_fold_caps(pre, train_users)
+    pre = {u: with_target_context(row) for u, row in pre.items()}
     for uk in train_users + test_users:
         if pre[uk].get("cap_diagnostics", {}).get("fallback_used"):
             log.warning("[%s] [%s] 总线 cap 无效 (%s)；采用训练户母线参考 %.6g，状态使用低可信时间先验",
@@ -1585,6 +1590,7 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                 raise PooledTaskError(Status.FAILED, "总线 cap 无效；旧模型缺少训练期回退策略，请重新训练")
             pre = apply_reference_cap(pre, fallback_info["reference_cap"])
             log.warning("[%s] 总线 cap 无效：使用训练用户母线参考尺度和低可信时间先验；功率不可视为可靠", user_key)
+        pre = with_target_context(pre)
         feat = pre["feat"]
         missing = [c for c in names if c not in feat.columns]
         if missing:
