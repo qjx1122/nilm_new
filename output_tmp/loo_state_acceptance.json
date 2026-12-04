@@ -2,33 +2,36 @@
   "passed": false,
   "threshold_exclusive": 0.8,
   "problems": [
+    "800080270710_4200001116010: requires test F1 > 0.8",
     "800080270732_4200904302272: requires test F1 > 0.8",
     "800080270788_4206701750448: requires test F1 > 0.8",
     "800080270805_4200008003297: requires test F1 > 0.8",
-    "800080270902_4206689248131: requires test F1 > 0.8"
+    "800080270901_4200008005677: requires test F1 > 0.8",
+    "800080270902_4206689248131: requires test F1 > 0.8",
+    "800080270906_4206657407780: requires test F1 > 0.8"
   ],
   "users": [
     {
       "user_key": "800080270710_4200001116010",
-      "f1": 0.8628192999053927,
-      "passed": true,
+      "f1": 0.5216240070609003,
+      "passed": false,
       "state_path": "power"
     },
     {
       "user_key": "800080270728_4206847332566",
-      "f1": 0.8522898301440551,
+      "f1": 0.8680526092490454,
       "passed": true,
       "state_path": "state_head"
     },
     {
       "user_key": "800080270732_4200904302272",
-      "f1": 0.7886730634214838,
+      "f1": 0.7666060054595086,
       "passed": false,
       "state_path": "state_head"
     },
     {
       "user_key": "800080270788_4206701750448",
-      "f1": 0.7085149665794827,
+      "f1": 0.7703001579778832,
       "passed": false,
       "state_path": "power"
     },
@@ -40,27 +43,27 @@
     },
     {
       "user_key": "800080270900_4200008005677",
-      "f1": 0.9598004694835681,
-      "passed": true,
-      "state_path": "power"
-    },
-    {
-      "user_key": "800080270901_4200008005677",
-      "f1": 0.8673087212413055,
+      "f1": 0.9096864763687412,
       "passed": true,
       "state_path": "state_head"
     },
     {
+      "user_key": "800080270901_4200008005677",
+      "f1": 0.6403339755940912,
+      "passed": false,
+      "state_path": "state_head"
+    },
+    {
       "user_key": "800080270902_4206689248131",
-      "f1": 0.7873070325900514,
+      "f1": 0.45626242544731616,
       "passed": false,
       "state_path": "state_head"
     },
     {
       "user_key": "800080270906_4206657407780",
-      "f1": 0.8435841398688729,
-      "passed": true,
-      "state_path": "power"
+      "f1": 0.7882149046793762,
+      "passed": false,
+      "state_path": "state_head"
     }
   ]
 }
