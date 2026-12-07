@@ -1,0 +1,17 @@
+{
+  "schema": "nilm_provenance/1",
+  "model_version": "V1",
+  "package_version": "0.1.0",
+  "stage": "loo",
+  "models": [
+    "ridge",
+    "transformer"
+  ],
+  "git": {
+    "status": "ok",
+    "commit": "74a5d490c0df2c31ce05467b73a23ddd5960d882",
+    "branch": "arena/01a0896c-nilm-new",
+    "dirty": true,
+    "reason": null
+  }
+}
