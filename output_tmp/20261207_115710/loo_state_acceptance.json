@@ -1,0 +1,65 @@
+{
+  "passed": false,
+  "threshold_exclusive": 0.8,
+  "problems": [
+    "800080270708_4206602981958: requires test F1 > 0.8",
+    "800080270750_4206668913762: requires test F1 > 0.8",
+    "800080270856_4206810972139: requires test F1 > 0.8"
+  ],
+  "users": [
+    {
+      "user_key": "800080252842_4206894986488",
+      "f1": 0.8692929819984347,
+      "passed": true,
+      "state_path": "power"
+    },
+    {
+      "user_key": "800080252844_4206894986488",
+      "f1": 0.8055555555555555,
+      "passed": true,
+      "state_path": "power"
+    },
+    {
+      "user_key": "800080270708_4206602981958",
+      "f1": 0.6108468125594673,
+      "passed": false,
+      "state_path": "power"
+    },
+    {
+      "user_key": "800080270721_4206626113953",
+      "f1": 0.9592209373097992,
+      "passed": true,
+      "state_path": "power"
+    },
+    {
+      "user_key": "800080270750_4206668913762",
+      "f1": 0.7885586090858104,
+      "passed": false,
+      "state_path": "power"
+    },
+    {
+      "user_key": "800080270815_4206668913762",
+      "f1": 0.9140245644101685,
+      "passed": true,
+      "state_path": "power"
+    },
+    {
+      "user_key": "800080270818_4200008006073",
+      "f1": 0.9639264654873396,
+      "passed": true,
+      "state_path": "power"
+    },
+    {
+      "user_key": "800080270836_4206692360301",
+      "f1": 0.9162916291629163,
+      "passed": true,
+      "state_path": "power"
+    },
+    {
+      "user_key": "800080270856_4206810972139",
+      "f1": 0.5924491771539206,
+      "passed": false,
+      "state_path": "power"
+    }
+  ]
+}
