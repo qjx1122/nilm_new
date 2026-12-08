@@ -138,13 +138,15 @@ def _dump(path: Path, payload) -> None:
 
 def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                             target_col_override: str | None = None,
-                            need_branch: bool = True) -> dict:
+                            need_branch: bool = True, stage: str = "train") -> dict:
     """单用户预处理（与 user_task.train 前半段同口径），返回归一化后样本。
 
     返回 dict: feat_norm(DataFrame), y_phys(Series), y_norm(Series),
                index, cap, on_thr_w, feature_names, bus_al(15min总线),
                target_cols, ident(dict)
     """
+    if stage not in {"train", "infer"}:
+        raise ValueError(f"invalid pooled preprocessing stage: {stage!r}")
     pp = base_cfg.get("preprocess", {})
     qcfg = base_cfg.get("quality", {})
     field_map = user_cfg.get("bus_field_map") or base_cfg.get("bus_field_map")
@@ -225,14 +227,32 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
     else:
         bus_al, branch_al = bus15, branch_c
 
-    # train 时间过滤（与单用户一致）
-    tspec = user_cfg.get("train") or {}
+    # The execution stage is independent of scan.mode and label availability.
+    # Inference may use trains/ files, but must never inherit the train window.
+    tspec = user_cfg.get(stage) or {}
+    def coverage(index):
+        return {"n_points": len(index), "start": index.min().isoformat() if len(index) else None,
+                "end": index.max().isoformat() if len(index) else None}
+    time_filter_audit = {"stage": stage, "include": tspec.get("include") or [],
+                         "exclude": tspec.get("exclude") or [],
+                         "source_bus": coverage(bus_al.index),
+                         "source_bus_files": [str(p) for p in scan.bus_files],
+                         "source_branch_files": [str(p) for p in scan.branch_files]}
+
     if tspec.get("include") or tspec.get("exclude"):
         bus_al = filter_dataframe(bus_al, tspec.get("include"), tspec.get("exclude"))
         if branch_al is not None:
             branch_al = filter_dataframe(branch_al, tspec.get("include"), tspec.get("exclude"))
         if target is not None:
             target = target.loc[target.index.intersection(bus_al.index)]
+
+    time_filter_audit["filtered_bus"] = coverage(bus_al.index)
+    log.info("[%s] 时间过滤 stage=%s include=%s exclude=%s before=%s after=%s",
+             user_key, stage, time_filter_audit["include"], time_filter_audit["exclude"],
+             time_filter_audit["source_bus"], time_filter_audit["filtered_bus"])
+    if bus_al.empty:
+        raise PooledTaskError(Status.INSUFFICIENT_TIME_RANGE,
+                              f"[{user_key}] {stage} 时间过滤后无母线数据: {tspec}")
 
     # 无效天剔除
     daily_thr = float(qcfg.get("max_daily_missing_rate", 1.0))
@@ -330,7 +350,10 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                 bus_al, branch_al, 96, float(qcfg.get("min_score", 70)), allow_negative)
         except Exception as e:
             log.warning("[%s] split daily_quality 计算失败，auto split 使用有效点覆盖率回退: %s", user_key, e)
+    time_filter_audit["output"] = coverage(f.index)
+    log.info("[%s] 预处理输出 stage=%s coverage=%s", user_key, stage, time_filter_audit["output"])
     return {
+        "time_filter_audit": time_filter_audit,
         "user_key": user_key, "feat": f, "y_phys": y_phys, "y_norm": y_norm,
         "daily_quality": daily_q_for_split,
         "index": f.index, "cap": cap, "cap_diagnostics": cap_diagnostics,
@@ -1505,6 +1528,7 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
         "effective_signal_train_samples_by_user": {u: int(np.sum(m_train & (user_arr == u))) for u in train_users},
         "cap_quantile": float((base_cfg.get("pooled") or {}).get("cap_quantile", 0.95)),
         "caps": {uk: pre[uk]["cap"] for uk in pre},
+        "time_filter_audit_by_user": {uk: pre[uk].get("time_filter_audit") for uk in pre},
         "cap_diagnostics_by_user": {uk: pre[uk].get("cap_diagnostics") for uk in pre},
         "bus_source_diagnostics_by_user": {uk: pre[uk].get("bus_source_diagnostics") for uk in pre},
         "bus_source_policy": pooled_cfg.get("bus_source_policy", "audit"),
@@ -1589,7 +1613,7 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
         pre: dict[str, dict] = {}
         for uk in keep:
             pre[uk] = _load_user_preprocessed(uk, scans[uk], user_cfgs[uk], base_cfg,
-                                              target_col_override=per_user_specs[uk], need_branch=True)
+                                              target_col_override=per_user_specs[uk], need_branch=True, stage="train")
             pre[uk]["target_semantic"] = semantic
             log.info("[%s] cap=%.1f on_thr=%.1f n=%d", uk, pre[uk]["cap"],
                      pre[uk]["on_thr_w"], len(pre[uk]["feat"]))
@@ -1727,7 +1751,7 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             preprocess_cfg = {**preprocess_cfg, "pooled": {**preprocess_cfg.get("pooled", {}),
                               "bus_source_policy": meta["bus_source_policy"]}}
         pre = _load_user_preprocessed(user_key, scan, user_cfg, preprocess_cfg,
-                                      target_col_override=infer_target_spec, need_branch=False)
+                                      target_col_override=infer_target_spec, need_branch=False, stage="infer")
         bus_unavailable = bool(pre.get("cap_diagnostics", {}).get("fallback_used"))
         if bus_unavailable:
             if not fallback_info or not fallback_info.get("time_prior", {}).get("available"):
@@ -1890,6 +1914,7 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             "deployment_state_path": deployment_path if state_thr is not None else "power",
             "state_quality": "low_confidence_training_time_prior" if bus_unavailable else "model_prediction",
             "power_quality": "unreliable_bus_cap" if bus_unavailable else "model_prediction",
+            "time_filter_audit": pre.get("time_filter_audit"),
             "cap_diagnostics": pre.get("cap_diagnostics"),
             "fallback_prior_threshold_source": fallback_info["time_prior"].get("threshold_source") if bus_unavailable else None,
             "power_threshold_mode": pooled_cal.get("threshold_mode", "absolute"),
