@@ -147,6 +147,7 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
     """
     if stage not in {"train", "infer"}:
         raise ValueError(f"invalid pooled preprocessing stage: {stage!r}")
+    need_branch = need_branch and stage == "train"
     pp = base_cfg.get("preprocess", {})
     qcfg = base_cfg.get("quality", {})
     field_map = user_cfg.get("bus_field_map") or base_cfg.get("bus_field_map")
@@ -203,21 +204,7 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             log.info("[%s] 丢弃无效分路通道 %s（仅保留 %s）", user_key, invalid_ch, target_cols)
             branch_c = branch_c[target_cols]
         target = build_target(branch_c, target_cols)
-    else:
-        # 推理：有分路则加载供离线评估，无则仅总线
-        if scan.branch_files:
-            branch_raw, _ = CsvBranchLoader().load(scan.branch_files, sentinels=sentinels)
-            branch_c = cleaner.transform(branch_raw)
-            if branch_scale != 1.0:
-                branch_c = apply_branch_scale(branch_c, branch_scale)
-                log.info("[%s] 分路单位换算 branch_scale=%.4g（到 kW）", user_key, branch_scale)
-            tc = target_col_override or user_cfg.get("target_col")
-            try:
-                target_cols = resolve_target_cols(tc, branch_c)
-                branch_c = branch_c[target_cols]
-                target = build_target(branch_c, target_cols)
-            except Exception:
-                branch_c, target, target_cols = None, None, []
+    # Inference never reads labels here: cap, features and rows are bus-only.
 
     bus15, _ = resample_bus(bus_c, strategy=pp.get("agg_strategy"))
     if need_branch:
@@ -1852,35 +1839,38 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                     nonnegative=not allow_negative, sum_consistency=False)[:, 0]
             pred = apply_power_calibration(raw_power, pre["cap"], frozen["power_by_model"][power_model_name])
         _, user_id = split_user_key(user_key) or ("", user_key)
-        target_np = np.full(len(valid), np.nan)
-        offline = None
-        if pre["y_phys"] is not None:
-            t = pre["y_phys"].reindex(valid.index)
-            target_np = t.to_numpy(dtype=np.float64)
-            have = t.dropna()
-            if len(have) > 0:
-                metric_names = base_cfg.get("metrics", ["mae", "rmse", "r2", "sae", "f1"])
-                pred_on_have = pd.Series(pred, index=valid.index).loc[have.index]
-                offline = evaluate_all(have.to_numpy()[:, None], pred_on_have.to_numpy()[:, None],
-                                       metric_names, on_thr_w=on_thr)
-                _dump(out / "offline_metrics.json", offline)
-        target_state = np.where(np.isnan(target_np), np.nan, (target_np >= on_thr).astype(float))
-        offline_postprocessed = None
-        valid_truth = np.isfinite(target_np)
-        if valid_truth.any():
-            offline_postprocessed = _binary_state_metrics(
-                target_np[valid_truth], pred_state[valid_truth], on_thr)
-            _dump(out / "offline_postprocessed_metrics.json", offline_postprocessed)
+        from nilm.pooled_runtime.evaluation.inference import load_truth, score
+        truth, observed, label_info = load_truth(scan, user_cfg, base_cfg, infer_target_spec, valid.index)
+        # Compatibility for injected preprocessed fixtures without a file scan.
+        if scan is None and pre.get("y_phys") is not None:
+            truth = pre["y_phys"].reindex(valid.index)
+            observed = np.isfinite(truth.to_numpy(float))
+            label_info = {"status": "preprocessed_labels"}
+        target_np = truth.to_numpy(dtype=float)
+        evaluation, scored_mask = score(target_np, observed, pred, pred_state,
+                                        on_thr, pre["cap"], label_info, power_metric_names=base_cfg.get("metrics"))
+        evaluation["coverage"]["bus_time_filter"] = pre.get("time_filter_audit")
+        evaluation["quality"] = {"state": "low_confidence_training_time_prior" if bus_unavailable else "model_prediction",
+                                 "power": "unreliable_bus_cap" if bus_unavailable else "model_prediction"}
+        _dump(out/"offline_evaluation.json", evaluation)
+        if label_info["status"] in {"label_error", "no_labels"}:
+            log.warning("[%s] offline evaluation: %s", user_key, label_info)
+        if evaluation["power"] is not None:
+            # Compatibility filename, now regression-only. No ambiguous F1 here.
+            _dump(out/"offline_metrics.json", {
+                k:{"per_branch":[v], "macro":v} for k,v in evaluation["power"].items()})
+            _dump(out/"offline_postprocessed_metrics.json", evaluation["deployed_state"])
+            _dump(out/"offline_power_threshold_state_diagnostics.json",
+                  evaluation["power_threshold_diagnostics"])
             if state_thr is not None:
-                raw_state_metrics = _binary_state_metrics(
-                    target_np[valid_truth],
-                    pred_prob[valid_truth] >= state_thr, on_thr)
-                state_metrics_name = ("offline_time_prior_metrics.json" if bus_unavailable
-                                      else "offline_state_head_metrics.json")
-                _dump(out / state_metrics_name, {
-                    **raw_state_metrics, "state_probability_threshold": state_thr,
-                    "state_path": deployment_path,
-                })
+                name = "offline_time_prior_metrics.json" if bus_unavailable else "offline_state_head_metrics.json"
+                _dump(out/name, {**_binary_state_metrics(target_np[scored_mask],
+                    pred_prob[scored_mask]>=state_thr, on_thr),
+                    "state_probability_threshold": state_thr, "state_path": deployment_path,
+                    "scope": "raw_probability_before_temporal_postprocess"})
+        target_state = np.where(np.isfinite(target_np), (target_np>=on_thr).astype(float), np.nan)
+        # Interpolated labels are visible in CSV, but never silently scored.
+        target_observed = observed & np.isfinite(target_np)
         result_csv = out / INFERENCE_RESULT_REL
         result_csv.parent.mkdir(parents=True, exist_ok=True)
         df_result = pd.DataFrame({
@@ -1891,7 +1881,10 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             "on_thr_w": on_thr, "pred": pred, "pred_state": pred_state.astype(int),
             "decision_thr_w": dec_thr, "pred_prob": np.round(pred_prob, 6),
         })
-        df_result[INFER_RESULT_COLUMNS].to_csv(result_csv, index=False)
+        df_result = df_result[INFER_RESULT_COLUMNS]
+        df_result["target_observed"] = target_observed.astype(int)
+        df_result["evaluation_scored"] = scored_mask.astype(int)
+        df_result.to_csv(result_csv, index=False)
         version["models"] = [model_name]
         version["training_provenance"] = meta.get("provenance")
         _dump(out / "version.json", version)
@@ -1914,6 +1907,7 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             "deployment_state_path": deployment_path if state_thr is not None else "power",
             "state_quality": "low_confidence_training_time_prior" if bus_unavailable else "model_prediction",
             "power_quality": "unreliable_bus_cap" if bus_unavailable else "model_prediction",
+            "evaluation": evaluation,
             "time_filter_audit": pre.get("time_filter_audit"),
             "cap_diagnostics": pre.get("cap_diagnostics"),
             "fallback_prior_threshold_source": fallback_info["time_prior"].get("threshold_source") if bus_unavailable else None,
@@ -1924,7 +1918,7 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         (out / DONE_MARKER).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
         log.info("[%s] 通用推理完成：%d 点 -> %s", user_key, len(valid), result_csv)
         return PooledResult(Status.OK, f"model={model_name}, n={len(valid)}", str(out),
-                            metrics=offline and {m: v["macro"] for m, v in offline.items()})
+                            metrics=evaluation)
     except PooledTaskError as e:
         log.error("[%s] %s: %s", user_key, e.status, e)
         return PooledResult(e.status, str(e), str(out))

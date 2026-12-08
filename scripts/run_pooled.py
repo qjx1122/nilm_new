@@ -88,7 +88,8 @@ def main() -> int:
             return 1
         # 推理用户可能在 trains 或 infers 下，优先 infers
         infer_scans = {r.user_key: r for r in scan_root(data_root / "infers", "infer")}
-        train_scans = {r.user_key: r for r in scan_root(data_root / "trains", "train")}
+        # Inference fallback must not require branch labels in trains/ either.
+        train_scans = {r.user_key: r for r in scan_root(data_root / "trains", "infer")}
         scan = infer_scans.get(args.user_key) or train_scans.get(args.user_key)
         if scan is None or not scan.ok:
             log.error("找不到推理用户 %s 的可用数据", args.user_key)
