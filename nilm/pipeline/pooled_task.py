@@ -15,6 +15,7 @@ import hashlib
 import json
 import traceback
 from dataclasses import dataclass
+from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
 
@@ -33,6 +34,7 @@ from nilm.pooled_runtime.data_io.csv_source import CsvBranchLoader, CsvBusLoader
 from nilm.pooled_runtime.data_io.validator import (daily_quality_table, invalid_data_days,
                                     quality_report)
 from nilm.pooled_runtime.evaluation import evaluate_all, evaluate_daily
+from nilm.pooled_runtime.pipeline.group_oof import (group_folds, build_oof, apply_power_calibration, separate_acceptance)
 from nilm.pooled_runtime.pipeline.state_objective import state_policy_rank
 from nilm.pooled_runtime.pipeline.state_calibration import select_state_policy
 from nilm.pooled_runtime.pipeline.power_policy import power_diagnostics, fusion_is_safe, reweight_high_power
@@ -690,6 +692,23 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                     base_cfg: dict, out: Path, fold_tag: str, version: dict | None = None) -> dict:
     """单折训练：train_users 内切 train/val，test_users 整体 test。"""
     pooled_cfg = base_cfg.get("pooled") or {}
+    nested_cfg = pooled_cfg.get("group_oof") or {}
+    frozen = None
+    if nested_cfg.get("enabled", False):
+        if any(spec.get("params", {}).get("state_gate_enabled", False) for spec in base_cfg.get("models", [])):
+            raise ValueError("OOF raw-power cache requires state_gate_enabled=false")
+        site_map = pooled_cfg.get("site_groups") or {}
+        if pooled_cfg.get("site_groups_confirmed") is not True or not set(train_users+test_users) <= set(site_map):
+            raise ValueError("OOF requires a confirmed site mapping for every fold user")
+        if {site_map[u] for u in train_users} & {site_map[u] for u in test_users}:
+            raise ValueError("outer train/test physical groups overlap")
+        if set(train_users) & set(test_users):
+            raise ValueError("outer train/test overlap")
+        # Never expose outer held-out features or labels to inner model refits.
+        if any(pre[u].get("cap_diagnostics", {}).get("fallback_used") for u in train_users):
+            raise ValueError("group OOF requires healthy training buses; repair invalid input first")
+        frozen = build_oof({u: pre[u] for u in train_users}, train_users, base_cfg,
+                           Path(out)/fold_tag/"inner_oof", _train_one_fold, version)
     # A failed bus quantile must never silently become a label scale of 1.
     # The reference uses only this fold's training-user bus measurements.
     pre, reference_cap = resolve_fold_caps(pre, train_users)
@@ -816,6 +835,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     model_selection_validation: dict[str, dict] = {}
     state_power_fusion_by_model: dict[str, dict] = {}
     fusion_metric_rows: list[dict] = []
+    oof_prediction_rows = []
+    calibrated_power_rows = []
     fold_out = out / fold_tag if fold_tag else out
     fold_out.mkdir(parents=True, exist_ok=True)
     version = version or provenance("V1", pooled_package_version, "loo" if fold_tag else "train",
@@ -1145,6 +1166,24 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                 "deployment_state_path": "state_head" if legacy_head else "power",
                 "deployment_state_path_selection": {"reason": "no_policy_days_fallback"},
             })
+        if frozen is not None:
+            chosen = frozen["state_by_model"][mname]["policy"]
+            # OOF policies run on RAW signal power/probabilities; fusion is disabled to match cache.
+            state_power_fusion_by_model[mname] = {"alpha": 0.0, "source": "frozen_inner_group_oof"}
+            state_gate_calibration_by_model[mname].update({
+                "source": "frozen_inner_group_oof",
+                "deployment_state_path": chosen["path"],
+                "deployment_state_path_selection": {"source": "actual_inner_group_refits",
+                    "training_users": frozen["training_users"],
+                    "oof_rank": frozen["state_by_model"][mname]["rank"]}})
+            if chosen["path"] == "state_head":
+                state_gate_calibration_by_model[mname].update(threshold=chosen["threshold"],
+                    post_min_on=chosen["post_min_on"], post_fill_short_off=chosen["post_fill_short_off"])
+            else:
+                postprocess_calibration_by_model[mname].update(threshold_mode=chosen["threshold_mode"],
+                    decision_thr_ratio=chosen["threshold"], decision_thr_w=chosen["threshold"],
+                    post_min_on=chosen["post_min_on"],
+                    post_fill_short_off=chosen["post_fill_short_off"], source="frozen_inner_group_oof")
         model.save(fold_out / "models" / f"{mname}.pkl")
         results_by_split[mname] = {}
         postprocessed_results_by_split[mname] = {}
@@ -1183,6 +1222,24 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                                                  "state_probability_threshold": state_cal["threshold"],
                                                  "post_min_on": state_cal.get("post_min_on", 1),
                                                  "post_fill_short_off": state_cal.get("post_fill_short_off", 3)})
+            if split == "test" and pooled_cfg.get("export_oof_predictions", False):
+                for ix, user in enumerate(user_arr[m]):
+                    oof_prediction_rows.append(dict(model=mname, user_key=user,
+                        timestamp=idx_all[m][ix].isoformat(), truth=float(y_phys[m][ix, 0]),
+                        raw_power=float(y_hat_phys[ix, 0]), cap=float(pre[user]["cap"]),
+                        on_threshold=float(on_thr_map[user]),
+                        probability=float(state_probability[ix]) if state_probability is not None else np.nan))
+            if frozen is not None:
+                policy = frozen["power_by_model"][mname]
+                corrected = apply_power_calibration(y_hat_phys[:, 0], caps, policy)
+                ce = _eval_per_user(y_phys[m], corrected[:, None], user_arr[m], on_thr_map,
+                                    ["mae", "rmse", "r2", "sae"])
+                for user, vals in ce["per_user"].items():
+                    calibrated_power_rows.append(dict(fold=fold_tag, model=mname, split=split,
+                        user_key=user, variant="oof_calibrated_power",
+                        **{k: v["macro"] for k,v in vals.items()},
+                        relative_mae=vals["mae"]["macro"]/float(pre[user]["cap"]),
+                        gain=policy["gain"], offset_cap=policy["offset_cap"]))
             fusion_info = state_power_fusion_by_model.get(mname, {})
             fusion_alpha = float(fusion_info.get("alpha", 0.0))
             deployed_power = y_hat_phys.copy()
@@ -1285,6 +1342,10 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                      ev["pooled_macro"].get("f1", {}).get("macro", float("nan")),
                      ev["pooled_macro"].get("r2", {}).get("macro", float("nan")))
 
+    if oof_prediction_rows:
+        pd.DataFrame(oof_prediction_rows).to_csv(fold_out/"oof_predictions.csv", index=False)
+    if calibrated_power_rows:
+        pd.DataFrame(calibrated_power_rows).to_csv(fold_out/"metrics_calibrated_power_by_user.csv", index=False)
     # 落盘
     split_rows = []
     for mname, by in results_by_split.items():
@@ -1322,6 +1383,11 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
     model_selection_decision["selection_source"] = "training_validation_policy_days_only"
     if selected_model is None:
         selected_model = (base_cfg.get("models") or [{"name": "ridge"}])[0]["name"]
+    if frozen is not None:
+        selected_model = frozen["selected_state_model"]
+        model_selection_decision = {"selection_source": "actual_inner_group_refits",
+                                    "state_model": selected_model,
+                                    "power_model": frozen["selected_power_model"]}
     config_snapshot = {
         "seed": base_cfg.get("seed"),
         "models": base_cfg.get("models", []),
@@ -1343,8 +1409,11 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         "training_weight_summary_by_model": training_weight_summary_by_model,
         "state_gate_calibration_by_model": state_gate_calibration_by_model,
         "model_selection_validation": model_selection_validation,
+        "model_selection_validation_scope": "legacy_in_user_diagnostics_not_used_for_frozen_selection" if frozen else "training_validation_policy_days",
         "model_selection_decision": model_selection_decision,
         "selected_model_by_validation": selected_model,
+        "selected_power_model_by_validation": frozen["selected_power_model"] if frozen else selected_model,
+        "group_oof_policy": frozen,
         "state_power_fusion_by_model": state_power_fusion_by_model,
         "feature_names": names, "scale_cols": scale_cols, "scaler": scaler.state(),
         "pbus_mode_configured_by_user": {uk: pre[uk].get("pbus_mode_configured") for uk in pre},
@@ -1392,6 +1461,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             "deployed_state_rows": deployed_state_rows,
             "state_head_rows": state_head_rows, "state_head_post_rows": state_head_post_rows,
             "selected_model_by_validation": selected_model,
+            "calibrated_power_rows": calibrated_power_rows,
+            "selected_power_model_by_validation": frozen["selected_power_model"] if frozen else selected_model,
             "scaler": scaler, "feature_names": names}
 
 
@@ -1461,16 +1532,25 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
                      pre[uk]["on_thr_w"], len(pre[uk]["feat"]))
 
         if loo:
-            folds = louo_folds(keep)
+            site_map = pooled_cfg.get("site_groups")
+            if site_map:
+                folds = [(tr, held, "loo_site_"+group) for tr, held, group in group_folds(
+                    keep, site_map, pooled_cfg.get("site_groups_confirmed", False))]
+            else:
+                if (pooled_cfg.get("group_oof") or {}).get("enabled"):
+                    raise ValueError("group OOF requires explicit confirmed site mapping")
+                folds = [(tr, [held], "loo_hold_"+held) for tr, held in louo_folds(keep)]
             louo_rows: list[dict] = []
             louo_postprocessed_rows: list[dict] = []
             louo_deployed_rows: list[dict] = []
             selected_state_rows: list[dict] = []
+            selected_power_rows = []
             louo_state_rows: list[dict] = []
             louo_state_post_rows: list[dict] = []
-            for train_users, held in folds:
-                tag = f"loo_hold_{held}"
-                res = _train_one_fold(pre, train_users, [held], base_cfg, out, tag, version)
+            for train_users, held_users, tag in folds:
+                res = _train_one_fold(pre, train_users, held_users, base_cfg, out, tag, version)
+                selected_power_rows.extend(row for row in res.get("calibrated_power_rows", [])
+                    if row["split"] == "test" and row["model"] == res["selected_power_model_by_validation"])
                 selected_state_rows.extend(row for row in res["deployed_state_rows"]
                                            if row["split"] == "test" and
                                            row["model"] == res["selected_model_by_validation"])
@@ -1517,9 +1597,15 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
                         "n_users": int(g["user_key"].nunique()),
                     }
             _dump(out / "louo_summary.json", summary)
-            acceptance = evaluate_state_acceptance(pd.DataFrame(selected_state_rows), keep)
+            group_cfg = pooled_cfg.get("group_oof") or {}
+            acceptance = evaluate_state_acceptance(pd.DataFrame(selected_state_rows), keep,
+                threshold=float(group_cfg.get("state_f1_target", .8)))
+            if group_cfg.get("enabled"):
+                pd.DataFrame(selected_power_rows).to_csv(out/"louo_selected_calibrated_power.csv", index=False)
+                _dump(out/"separate_acceptance.json", separate_acceptance(
+                    selected_state_rows, selected_power_rows, keep, group_cfg))
             _dump(out / "loo_state_acceptance.json", acceptance)
-            log.info("LOUO 逐户 F1 > 0.8 验收: %s", acceptance["passed"])
+            log.info("LOUO 逐户 F1 > %s 验收: %s", acceptance["threshold_exclusive"], acceptance["passed"])
             log.info("LOUO 汇总: %s", summary)
             return PooledResult(Status.OK, f"loo folds={len(folds)}", str(out),
                                 metrics={"raw": summary, "postprocessed": post_summary,
@@ -1598,6 +1684,9 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         X = scaler.transform(valid.to_numpy(np.float64))
         model_name = (user_cfg.get("infer_model") or base_cfg.get("infer_model") or
                       meta.get("selected_model_by_validation") or meta["models"][0])
+        frozen = meta.get("group_oof_policy")
+        if frozen and model_name != meta["selected_model_by_validation"]:
+            raise PooledTaskError(Status.FAILED, "OOF bundle forbids infer_model override; remove config override")
         model_path = train_dir / "models" / f"{model_name}.pkl"
         if not model_path.exists():
             raise PooledTaskError(Status.MODEL_NOT_FOUND, f"模型文件缺失: {model_path}")
@@ -1664,6 +1753,17 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             pred_state = postprocess_contiguous(pred_prob, valid.index, state_thr, state_min_on, state_fill_off)
             deployment_path = "time_prior_bus_unavailable"
 
+        power_model_name = model_name
+        if frozen:
+            power_model_name = meta["selected_power_model_by_validation"]
+            if power_model_name == model_name:
+                raw_power = pred
+            else:
+                power_model = BaseModel.load(train_dir/"models"/f"{power_model_name}.pkl")
+                raw_power = denormalize_target(power_model.predict(X, index=valid.index).reshape(-1), pre["cap"])
+                raw_power = apply_constraints(raw_power[:, None], valid["pbus"].to_numpy()*pre["cap"],
+                    nonnegative=not allow_negative, sum_consistency=False)[:, 0]
+            pred = apply_power_calibration(raw_power, pre["cap"], frozen["power_by_model"][power_model_name])
         _, user_id = split_user_key(user_key) or ("", user_key)
         target_np = np.full(len(valid), np.nan)
         offline = None
@@ -1711,6 +1811,7 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         _dump(out / "meta.json", {
             "provenance": version,
             "user_key": user_key, "mode": "infer", "model": model_name,
+            "power_model": power_model_name, "power_output_variant": "oof_calibrated_power" if frozen else "legacy_fused_power",
             "universal_dir": str(train_dir), "cap": pre["cap"], "n_points": len(valid),
             "target_component_count": int(pre.get("target_component_count", 1)),
             "target_col_spec": infer_target_spec,
