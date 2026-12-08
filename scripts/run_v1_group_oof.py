@@ -24,7 +24,7 @@ def load(path):
 def package(run):
     allowed = {'meta.json','version.json','_DONE','frozen_policy.json','separate_acceptance.json',
                'loo_state_acceptance.json','baseline_separate_acceptance.json','run_summary.json','environment.json','site_map.json',
-               'runtime_base.yaml','time_filters.json','training.log'}
+               'runtime_base.yaml','time_filters.json','training.log','timing.jsonl'}
     files = sorted(p for p in run.rglob('*') if p.is_file() and
                    (p.name in allowed or p.name.startswith(('louo_','metrics_')) and p.suffix in {'.csv','.json'}))
     hashes = {p.relative_to(run).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
@@ -45,6 +45,8 @@ def main():
     parser.add_argument('--output-root',type=Path,default=ROOT/'outputs/v1_group_oof')
     parser.add_argument('--baseline',action='store_true',help='Same outer site groups, legacy in-user policy selection, no inner refits')
     parser.add_argument('--ridge-smoke',action='store_true',help='Infrastructure experiment ONLY, excludes Transformer')
+    parser.add_argument('--resume',type=Path,help='Resume an existing run; use the same stage/options/data root')
+    parser.add_argument('--full-inner',action='store_true',help='Retain legacy inner diagnostics for equivalence checks')
     parser.add_argument('--package',type=Path,help='Package an existing or interrupted run (no raw OOF cache/weights)')
     args=parser.parse_args()
     if args.package:
@@ -73,13 +75,25 @@ def main():
     print('Expected LOO fit sets:',len(folds) if args.baseline else sum(len(set(site['site_groups'][u] for u in tr))+1 for tr,te,g in folds))
     print('Each fit set trains all configured models; predictions/candidate thresholds are cached, not retrained.')
     if args.stage=='check':return 0
-    run=args.output_root.resolve()/(time.strftime('%Y%m%d_%H%M%S')+'_'+args.stage+('_ridge_smoke' if args.ridge_smoke else '')+('_baseline' if args.baseline else ''))
-    run.mkdir(parents=True,exist_ok=False)
+    run=args.resume.resolve() if args.resume else args.output_root.resolve()/(time.strftime('%Y%m%d_%H%M%S')+'_'+args.stage+('_ridge_smoke' if args.ridge_smoke else '')+('_baseline' if args.baseline else ''))
+    if args.resume and not (run/"runtime_base.yaml").is_file():
+        parser.error("resume directory has no runtime_base.yaml")
+    run.mkdir(parents=True,exist_ok=bool(args.resume))
     base=yaml.safe_load((ROOT/'configs/base_v1_group_oof.yaml').read_text(encoding='utf-8'))
     base['pooled'].update(site_groups=site['site_groups'],site_groups_confirmed=True)
+    base['pooled']['fold_cache_root']=str(run/'artifacts'/'folds')
+    base['pooled']['execution_stage']=args.stage
+    base['pooled']['execution_data_root']=str(args.data_root.resolve())
+    base['pooled']['group_oof']['inner_lightweight']=not args.full_inner
     if args.baseline:base['pooled']['group_oof']['enabled']=False
     if args.ridge_smoke:base['models']=[m for m in base['models'] if m['name']=='ridge']
+    if args.resume:
+        previous=yaml.safe_load((run/'runtime_base.yaml').read_text(encoding='utf-8'))
+        if previous != base:
+            parser.error('resume configuration differs; use a new run')
     (run/'runtime_base.yaml').write_text(yaml.safe_dump(base,sort_keys=False,allow_unicode=True),encoding='utf-8')
+    if args.resume and (run/'time_filters.json').read_bytes()!=tf_path.read_bytes():
+        parser.error('time filters changed; use a new run')
     (run/'time_filters.json').write_bytes(tf_path.read_bytes())
     site={**site,'confirmed':True,'confirmation_source':'operator_cli_attestation' if args.confirm_sites else 'site_map_file'}
     (run/'site_map.json').write_text(json.dumps(site,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -96,7 +110,7 @@ def main():
     if args.stage=='loo':command.append('--loo')
     started=time.monotonic()
     print('Training log:',run/'training.log',flush=True)
-    with (run/'training.log').open('w',encoding='utf-8') as log:
+    with (run/'training.log').open('a' if args.resume else 'w',encoding='utf-8') as log:
         result=subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
     summary={'command':command,'seconds':time.monotonic()-started,'process_exit_code':result.returncode,
              'stage':args.stage,'ridge_smoke':args.ridge_smoke,'baseline':args.baseline,'passed':False}

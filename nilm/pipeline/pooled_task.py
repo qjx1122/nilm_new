@@ -14,6 +14,8 @@ from __future__ import annotations
 import hashlib
 import json
 import traceback
+import time
+from nilm.pooled_runtime.pipeline.fold_cache import fingerprint, restore, save as save_checkpoint, timing
 from dataclasses import dataclass
 from copy import deepcopy
 from datetime import datetime
@@ -688,10 +690,36 @@ def _select_deployment_state_path(power_eval: dict, state_eval: dict | None,
                       "validation_users": users}
 
 
-def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: list[str],
+def _train_one_fold(pre, train_users, test_users, base_cfg, out, fold_tag, version=None):
+    folder = Path(out)/fold_tag if fold_tag else Path(out)
+    started = time.perf_counter()
+    cache = bool((base_cfg.get("pooled") or {}).get("fold_cache_root"))
+    key = fingerprint(pre, train_users, test_users, base_cfg) if cache else None
+    if cache:
+        hit = restore(folder, key)
+        if hit is not None:
+            log.info("[%s] checkpoint hit: skipping completed fold", fold_tag)
+            timing(folder, "cache_hit", time.perf_counter()-started)
+            return hit
+        # Invalidate the old success marker before any interrupted replacement.
+        (folder/"checkpoint.json").unlink(missing_ok=True)
+    try:
+        result = _train_one_fold_impl(pre, train_users, test_users, base_cfg, out, fold_tag, version)
+        if cache:
+            save_checkpoint(folder, key, result)
+        timing(folder, "fold_total", time.perf_counter()-started, complete=True)
+        return result
+    except Exception:
+        timing(folder, "fold_total", time.perf_counter()-started, complete=False)
+        raise
+
+
+def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_users: list[str],
                     base_cfg: dict, out: Path, fold_tag: str, version: dict | None = None) -> dict:
     """单折训练：train_users 内切 train/val，test_users 整体 test。"""
+    phase_started = time.perf_counter()
     pooled_cfg = base_cfg.get("pooled") or {}
+    light_inner = bool(pooled_cfg.get("inner_lightweight", False))
     nested_cfg = pooled_cfg.get("group_oof") or {}
     frozen = None
     if nested_cfg.get("enabled", False):
@@ -709,6 +737,8 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
             raise ValueError("group OOF requires healthy training buses; repair invalid input first")
         frozen = build_oof({u: pre[u] for u in train_users}, train_users, base_cfg,
                            Path(out)/fold_tag/"inner_oof", _train_one_fold, version)
+    timing(Path(out)/fold_tag, "inner_oof", time.perf_counter()-phase_started)
+    phase_started = time.perf_counter()
     # A failed bus quantile must never silently become a label scale of 1.
     # The reference uses only this fold's training-user bus measurements.
     pre, reference_cap = resolve_fold_caps(pre, train_users)
@@ -843,6 +873,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                                     [s["name"] for s in base_cfg.get("models", [])])
     _dump(fold_out / "version.json", version)
 
+    timing(fold_out, "fold_preparation", time.perf_counter()-phase_started)
     for spec in base_cfg.get("models", []):
         mname, params = spec["name"], dict(spec.get("params", {}))
         model = MODEL_REGISTRY.create(mname, **params)
@@ -915,11 +946,31 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                 item["final_regression_weight_total"] = float(
                     fit_kwargs["sample_weight"][user_arr[m_train] == uk].sum())
         training_weight_summary_by_model[mname] = training_weight_summary
+        fit_started = time.perf_counter()
         model.fit(Xs[m_train], y_norm[m_train], feature_names=names,
                   X_val=(Xs[m_val_model] if m_val_model.any() else None),
                   y_val=(y_norm[m_val_model] if m_val_model.any() else None),
                   index=idx_all[m_train],
                   val_index=(idx_all[m_val_model] if m_val_model.any() else None), **fit_kwargs)
+        timing(fold_out, "model_fit", time.perf_counter()-fit_started, model=mname)
+        prediction_started = time.perf_counter()
+        if light_inner:
+            caps = np.array([pre[u]["cap"] for u in user_arr[m_test]])
+            raw = model.predict(Xs[m_test], index=idx_all[m_test])
+            raw = denormalize_target(np.asarray(raw).reshape(-1), caps).reshape(-1, 1)
+            raw = apply_constraints(raw, data["pbus"][m_test], nonnegative=not allow_negative,
+                                    sum_consistency=False)
+            prob = (model.predict_state_probability(Xs[m_test], index=idx_all[m_test])
+                    if bool(params.get("state_head_enabled", False)) and hasattr(model, "predict_state_probability")
+                    else None)
+            for ix, user in enumerate(user_arr[m_test]):
+                oof_prediction_rows.append(dict(model=mname, user_key=user,
+                    timestamp=idx_all[m_test][ix].isoformat(), truth=float(y_phys[m_test][ix, 0]),
+                    raw_power=float(raw[ix, 0]), cap=float(pre[user]["cap"]),
+                    on_threshold=float(on_thr_map[user]),
+                    probability=float(np.asarray(prob).reshape(-1)[ix]) if prob is not None else np.nan))
+            timing(fold_out, "oof_prediction", time.perf_counter()-prediction_started, model=mname)
+            continue
         state_gate_calibration_by_model[mname] = {"enabled": False}
         if (mname == "transformer" and bool(params.get("state_head_enabled", False))
                 and hasattr(model, "predict_state_probability")):
@@ -1342,6 +1393,15 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
                      ev["pooled_macro"].get("f1", {}).get("macro", float("nan")),
                      ev["pooled_macro"].get("r2", {}).get("macro", float("nan")))
 
+        timing(fold_out, "diagnostics_and_predictions", time.perf_counter()-prediction_started, model=mname)
+    output_started = time.perf_counter()
+    if light_inner:
+        pd.DataFrame(oof_prediction_rows).to_csv(fold_out/"oof_predictions.csv", index=False)
+        _dump(fold_out/"meta.json", dict(train_users=train_users, test_users=test_users,
+                                        inner_lightweight=True))
+        (fold_out/DONE_MARKER).write_text("complete", encoding="utf-8")
+        timing(fold_out, "output_write", time.perf_counter()-output_started)
+        return {"inner_lightweight": True}
     if oof_prediction_rows:
         pd.DataFrame(oof_prediction_rows).to_csv(fold_out/"oof_predictions.csv", index=False)
     if calibrated_power_rows:
@@ -1456,6 +1516,7 @@ def _train_one_fold(pre: dict[str, dict], train_users: list[str], test_users: li
         "finished_at": datetime.now().isoformat(timespec="seconds"),
     })
     (fold_out / DONE_MARKER).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
+    timing(fold_out, "output_write", time.perf_counter()-output_started)
     return {"results_by_split": results_by_split, "per_user_rows": per_user_rows,
             "postprocessed_rows": postprocessed_rows,
             "deployed_state_rows": deployed_state_rows,
@@ -1512,7 +1573,9 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
         output_key = tc
     version = provenance("V1", pooled_package_version, "loo" if loo else "train",
                          [s["name"] for s in base_cfg.get("models", [])])
-    out = _new_outdir(out_root, output_key, "train")
+    cache_root = (base_cfg.get("pooled") or {}).get("fold_cache_root")
+    out = Path(cache_root) if cache_root else _new_outdir(out_root, output_key, "train")
+    out.mkdir(parents=True, exist_ok=True)
     try:
         _dump(out / "version.json", version)
         if skip:

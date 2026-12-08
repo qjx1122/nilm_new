@@ -208,3 +208,57 @@ python -X utf8 scripts/run_v1_group_oof.py --stage final --confirm-sites
 ### 本环境补充检查记录
 
 全仓pytest：338 passed、2 skipped、25 failed；失败项均因当前虚拟环境缺torch或xgboost（含off_day_weight端到端测试依赖torch）。没有把全仓测试记为通过，也未为此修改无关模型/测试。compileall与git diff --check通过。新baseline报告分支已核对caps元数据和功率融合CSV字段，但尚未执行完整数据端到端实验；训练机需同时验证该入口。
+
+## 8. 工程加速版：续跑、内层轻量导出与计时
+
+本轮不改变10个外层现场、每折9次内层现场重训的定义，不减少epoch、不改变网络和验收门槛。
+
+### 新任务（建议Windows短路径）
+
+```powershell
+python -X utf8 scripts/run_v1_group_oof.py --stage loo --confirm-sites --output-root D:/no
+```
+
+现在新入口默认启用折检查点，固定训练子目录为运行目录下artifacts/folds，以便续跑定位。内层默认只执行同样的数据准备、Scaler拟合、模型训练及原有早停，再导出留出现场raw_power/probability；不再执行模型训练后的旧阈值校准、融合策略搜索、三分区诊断、日报/功率分箱报告或保存内层模型权重。外层完整报告与最终部署模型保持不变。OOF仍由实际未见现场的模型生成。
+
+默认上传包因此不再包含内层全部旧metrics文件，这是有意精简，不是漏折。内层仍保存meta、version、_DONE、逐点OOF预测（本机）、checkpoint与timing；包中默认只带前述可上传摘要和timing，不带checkpoint或逐点标签。
+
+若要做轻量/完整等价对照，使用独立新任务：
+
+```powershell
+python -X utf8 scripts/run_v1_group_oof.py --stage loo --confirm-sites --output-root D:/no --full-inner
+```
+
+### 中断后续跑
+
+用实际新版本运行目录替换下方示例；保持原来的stage、baseline/ridge-smoke/full-inner选项、现场映射、数据根目录等参数：
+
+```powershell
+python -X utf8 scripts/run_v1_group_oof.py --stage loo --confirm-sites --resume D:/no/实际时间戳_loo
+```
+
+- 完整外层检查点有效：直接复用其汇总结果，不重训该外层及其内层。
+- 外层未完成：复用已完成且校验有效的内层折，重算不完整/损坏的折，再重训外层模型。
+- **不是epoch级恢复**：某次模型拟合中断后该折会重训，不恢复优化器和中途权重。
+- checkpoint最后以原子替换方式写入；校验配置、训练/测试名单、预处理输入内容（特征/标签/时间戳/元数据）、V1代码与主要依赖版本，以及已保存产物SHA256。代码/数据变化将使相应检查点失效并重算；入口配置变化则要求新建任务。
+- 不反序列化检查点中的模型PKL；复用汇总使用JSON。缓存会占额外磁盘，JSON包含本机指标与用户信息，不默认打包。
+- 旧版本已完成/中断任务没有检查点，不能凭_DONE/CSV存在就安全跳过，也不支持直接用--resume迁移旧目录。
+- 不要同时对同一个目录执行多个训练/续跑进程。中断后先确认旧训练进程已退出，防止并发写入。
+
+### 分阶段耗时
+
+每个折目录以及inner_oof目录新增timing.jsonl，续跑追加写入，默认纳入上传包：
+
+- inner_oof：本折内层重训/读取和策略选择总耗时（含子折，不可与子折时间简单相加）。
+- fold_preparation：分割、数据拼接、Scaler与训练前准备。
+- model_fit：每个模型训练及其内部验证/早停耗时。
+- oof_prediction：轻量内层留出预测。
+- diagnostics_and_predictions：完整路径模型后处理、校准、预测与诊断。
+- policy_search：OOF预测汇总后的状态/功率候选搜索。
+- output_write：主要报告落盘。
+- fold_total：本次完整折调用总耗时，complete标记成功/失败。
+- cache_hit：本次读取复用耗时，而不是原训练耗时。
+
+这些是嵌套、不同粒度事件，不是可直接全部相加的互斥计时；根training.log与run_summary.seconds仍用于本次进程墙钟耗时。缓存指纹计算与产物完整性校验也有开销。尚未独立计时CSV原始加载和GPU内核，不据此宣称获得精确GPU profiler数据。
+
+本环境新增测试后结果：74 passed、3 skipped（torch相关）。Ridge完整/轻量逐点输出一致；缓存命中、产物损坏后重算并复用内层、配置/数据/名单变更使缓存失效已验证。Transformer逐点等价测试已添加，但因缺torch未运行；真实11户GPU加速比例仍待训练机实验，不承诺具体倍率。

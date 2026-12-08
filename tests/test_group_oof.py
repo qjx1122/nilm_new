@@ -207,3 +207,64 @@ def test_transformer_inner_refit_smoke_when_torch_installed(tmp_path):
     assert set(cache.user_key)==set(users[:-1])
     meta=json.loads((tmp_path/'fold/meta.json').read_text(encoding='utf-8'))
     assert meta['group_oof_policy']['source']=='actual_inner_group_refits'
+
+
+def test_light_inner_matches_full_predictions(tmp_path):
+    pre,cfg=fixture();users=list(pre)
+    cfg['pooled']['group_oof']={'enabled':False}
+    cfg['pooled']['export_oof_predictions']=True
+    task._train_one_fold(pre,users[:-1],users[-1:],cfg,tmp_path,'full')
+    cfg['pooled']['inner_lightweight']=True
+    task._train_one_fold(pre,users[:-1],users[-1:],cfg,tmp_path,'light')
+    a=pd.read_csv(tmp_path/'full/oof_predictions.csv')
+    b=pd.read_csv(tmp_path/'light/oof_predictions.csv')
+    pd.testing.assert_frame_equal(a,b)
+    assert not (tmp_path/'light/metrics_daily.csv').exists()
+    assert not (tmp_path/'light/models').exists()
+    stages=[json.loads(x)['stage'] for x in (tmp_path/'light/timing.jsonl').read_text().splitlines()]
+    assert 'model_fit' in stages and 'oof_prediction' in stages
+
+
+def test_completed_outer_cache_and_corruption_recovery(tmp_path, monkeypatch):
+    pre,cfg=fixture();users=list(pre)
+    cfg['pooled']['fold_cache_root']=str(tmp_path)
+    first=task._train_one_fold(pre,users[:-1],users[-1:],cfg,tmp_path,'outer')
+    original=task._train_one_fold_impl
+    def fail(*a,**kw):raise AssertionError('completed checkpoint should avoid fitting')
+    monkeypatch.setattr(task,'_train_one_fold_impl',fail)
+    cached=task._train_one_fold(pre,users[:-1],users[-1:],cfg,tmp_path,'outer')
+    assert cached['selected_model_by_validation']==first['selected_model_by_validation']
+    (tmp_path/'outer/metrics_deployed_state_by_user.csv').write_text('corrupt')
+    with pytest.raises(AssertionError):task._train_one_fold(pre,users[:-1],users[-1:],cfg,tmp_path,'outer')
+    monkeypatch.setattr(task,'_train_one_fold_impl',original)
+    # Inner checkpoints are still available even when the outer fold is incomplete.
+    task._train_one_fold(pre,users[:-1],users[-1:],cfg,tmp_path,'outer')
+    assert any('cache_hit' in p.read_text() for p in (tmp_path/'outer/inner_oof').glob('*/timing.jsonl'))
+
+
+def test_cache_invalidation_data_and_config(tmp_path):
+    from nilm.pooled_runtime.pipeline.fold_cache import fingerprint
+    pre,cfg=fixture();users=list(pre)
+    key=fingerprint(pre,users[:-1],users[-1:],cfg)
+    other=deepcopy(cfg);other['seed']=123
+    assert fingerprint(pre,users[:-1],users[-1:],other)!=key
+    changed=deepcopy(pre);changed[users[0]]['y_phys'].iloc[0]+=1
+    assert fingerprint(changed,users[:-1],users[-1:],cfg)!=key
+    assert fingerprint(pre,users[1:],users[:1],cfg)!=key
+
+
+def test_transformer_lightweight_prediction_equivalence(tmp_path):
+    torch=pytest.importorskip('torch');torch.set_num_threads(1)
+    pre,cfg=fixture();users=list(pre)
+    for value in pre.values():
+        index=value['index'][:96*3];value['index']=index
+        for field in ['feat','y_phys','y_norm','bus_al']:value[field]=value[field].loc[index]
+    cfg['models']=[{'name':'transformer','params':dict(window=4,d_model=8,nhead=2,num_layers=1,
+        epochs=2,patience=2,batch_size=64,device='cpu',user_balanced=True,
+        state_head_enabled=True,state_loss_weight=.5,state_gate_enabled=False)}]
+    cfg['pooled'].update(group_oof={'enabled':False},export_oof_predictions=True)
+    task._train_one_fold(pre,users[:-1],users[-1:],cfg,tmp_path,'full')
+    cfg['pooled']['inner_lightweight']=True
+    task._train_one_fold(pre,users[:-1],users[-1:],cfg,tmp_path,'light')
+    pd.testing.assert_frame_equal(pd.read_csv(tmp_path/'full/oof_predictions.csv'),
+                                  pd.read_csv(tmp_path/'light/oof_predictions.csv'),atol=1e-6,rtol=1e-6)

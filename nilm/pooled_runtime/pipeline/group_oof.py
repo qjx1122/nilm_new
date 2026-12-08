@@ -4,6 +4,8 @@ Only the outer TRAIN pool may be passed to build_oof. No per-device exceptions.
 from copy import deepcopy
 import hashlib
 import json
+import time
+from .fold_cache import timing
 from pathlib import Path
 
 import numpy as np
@@ -200,6 +202,7 @@ def build_oof(pre, train_users, base_cfg, out, trainer, version):
     inner_cfg = deepcopy(base_cfg)
     inner_cfg['pooled']['group_oof'] = {'enabled': False}
     inner_cfg['pooled']['export_oof_predictions'] = True
+    inner_cfg['pooled']['inner_lightweight'] = cfg.get('inner_lightweight', True)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     cached, ledger = [], []
@@ -217,7 +220,9 @@ def build_oof(pre, train_users, base_cfg, out, trainer, version):
                            prediction_sha256=hashlib.sha256(file.read_bytes()).hexdigest()))
     frame = pd.concat(cached, ignore_index=True)
     frame.to_csv(out/'oof_predictions.csv', index=False)
+    started = time.perf_counter()
     frozen = fit_policies(frame, mapping, cfg)
+    timing(out, "policy_search", time.perf_counter()-started)
     frozen['refits'] = ledger
     (out/'frozen_policy.json').write_text(json.dumps(frozen, ensure_ascii=False, indent=2), encoding='utf-8')
     return frozen
