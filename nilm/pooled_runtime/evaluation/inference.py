@@ -69,3 +69,53 @@ def score(truth, observed, pred, pred_state, on_thr, cap, label_info, power_metr
         report['deployed_state'] = state
         report['power_threshold_diagnostics'] = _binary_state_metrics(y, p>=on_thr, on_thr)
     return report, mask
+
+
+DAILY_COLUMNS = [
+    'user_key', 'date', 'start', 'end', 'on_thr_w', 'cap', 'state_quality', 'power_quality',
+    'n_predictable', 'n_observed_labels', 'n_missing_original_labels',
+    'n_clean_labels', 'n_interpolated_labels', 'n_missing_labels',
+    'n_invalid_power_predictions', 'n_scored', 'scored_fraction', 'n_on', 'n_off',
+    'f1', 'precision', 'recall', 'accuracy', 'fpr', 'tp', 'fp', 'fn', 'tn',
+    'mae', 'rmse', 'r2', 'sae', 'relative_mae',
+]
+
+
+def score_daily(user_key, index, truth, observed, pred, pred_state, on_thr, cap,
+                label_info, power_metric_names=None, quality=None):
+    """Slice final predictions by calendar day; NEVER rerun temporal processing.
+
+    CSV contains scored days only. JSON audits all days, including unscored days.
+    Coverage denominator is bus-predictable points, not an assumed complete day.
+    """
+    index = pd.DatetimeIndex(index)
+    arrays = [np.asarray(v).reshape(-1) for v in [truth, observed, pred, pred_state]]
+    if any(len(v) != len(index) for v in arrays):
+        raise ValueError('daily evaluation index and arrays must be aligned')
+    if index.hasnans or index.has_duplicates:
+        raise ValueError('daily evaluation requires unique valid timestamps')
+    dates = index.normalize()
+    days, rows = [], []
+    for day in dates.unique().sort_values():
+        mask = dates == day
+        # Global label counters must not be misrepresented as daily counters.
+        daily_label_info = {k:v for k,v in label_info.items() if not k.startswith('n_')}
+        report, _ = score(*(v[mask] for v in arrays), on_thr, cap, daily_label_info,
+                          power_metric_names=power_metric_names)
+        report.update(user_key=user_key, date=day.strftime('%Y-%m-%d'),
+                      start=index[mask].min().isoformat(), end=index[mask].max().isoformat(),
+                      on_thr_w=float(on_thr), cap=float(cap), quality=quality)
+        days.append(report)
+        if report['status'] == 'scored':
+            rows.append({"user_key": user_key, "date": report['date'], "start": report['start'],
+                         "end": report['end'], "on_thr_w": float(on_thr), "cap": float(cap),
+                         "state_quality": (quality or {}).get('state'),
+                         "power_quality": (quality or {}).get('power'),
+                         **report['coverage'], **report['deployed_state'], **report['power']})
+    columns = DAILY_COLUMNS + (['mape'] if 'mape' in (power_metric_names or []) else [])
+    frame = pd.DataFrame(rows).reindex(columns=columns)
+    audit = dict(schema='v1_daily_inference_evaluation/1', user_key=user_key,
+                 n_days_predictable=len(days), n_days_scored=len(rows),
+                 note='Daily state uses final pred_state; power uses final pred. No-label days are not zero scores.',
+                 days=days)
+    return frame, audit

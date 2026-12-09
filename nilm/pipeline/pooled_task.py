@@ -1853,7 +1853,7 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                     nonnegative=not allow_negative, sum_consistency=False)[:, 0]
             pred = apply_power_calibration(raw_power, pre["cap"], frozen["power_by_model"][power_model_name])
         _, user_id = split_user_key(user_key) or ("", user_key)
-        from nilm.pooled_runtime.evaluation.inference import load_truth, score
+        from nilm.pooled_runtime.evaluation.inference import load_truth, score, score_daily
         truth, observed, label_info = load_truth(scan, user_cfg, base_cfg, infer_target_spec, valid.index)
         # Compatibility for injected preprocessed fixtures without a file scan.
         if scan is None and pre.get("y_phys") is not None:
@@ -1866,6 +1866,15 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         evaluation["coverage"]["bus_time_filter"] = pre.get("time_filter_audit")
         evaluation["quality"] = {"state": "low_confidence_training_time_prior" if bus_unavailable else "model_prediction",
                                  "power": "unreliable_bus_cap" if bus_unavailable else "model_prediction"}
+        daily_metrics, daily_audit = score_daily(
+            user_key, valid.index, target_np, observed, pred, pred_state, on_thr, pre["cap"],
+            label_info, power_metric_names=base_cfg.get("metrics"), quality=evaluation["quality"])
+        daily_metrics.to_csv(out/"offline_daily_metrics.csv", index=False, encoding="utf-8-sig")
+        _dump(out/"offline_daily_evaluation.json", daily_audit)
+        evaluation["daily"] = {"metrics_file": "offline_daily_metrics.csv",
+                               "audit_file": "offline_daily_evaluation.json",
+                               "n_days_predictable": daily_audit["n_days_predictable"],
+                               "n_days_scored": daily_audit["n_days_scored"]}
         _dump(out/"offline_evaluation.json", evaluation)
         if label_info["status"] in {"label_error", "no_labels"}:
             log.warning("[%s] offline evaluation: %s", user_key, label_info)
