@@ -41,7 +41,7 @@ def _read_ts(path: Path, ts_col: str, sentinels: list | None = None) -> pd.DataF
     if sentinels:  # 哨兵值（如 INT32_MIN/MAX）→ NaN，禁止静默当真实值（§4）
         df = df.replace({s: np.nan for s in sentinels})
     df[ts_col] = pd.to_datetime(df[ts_col], errors="coerce")
-    df = df.dropna(subset=[ts_col]).set_index(ts_col).sort_index()
+    df = df.dropna(subset=[ts_col]).set_index(ts_col).sort_index(kind="stable")
     return df[~df.index.duplicated(keep="first")]
 
 
@@ -70,7 +70,7 @@ class CsvBusLoader(BusLoader):
             df = _read_ts(f, BUS_TIMESTAMP_COL, sentinels)
             df.attrs["channel_id"] = meta.ch
             if meta.ch in ch_frames:
-                ch_frames[meta.ch] = pd.concat([ch_frames[meta.ch], df]).sort_index()
+                ch_frames[meta.ch] = pd.concat([ch_frames[meta.ch], df]).sort_index(kind="stable")
                 ch_frames[meta.ch] = ch_frames[meta.ch][~ch_frames[meta.ch].index.duplicated(keep="first")]
             else:
                 ch_frames[meta.ch] = df
@@ -153,7 +153,7 @@ class CsvBranchLoader(BranchLoader):
                      "csv_range": [str(df.index.min()), str(df.index.max())]})
         if not frames:
             return pd.DataFrame(), report
-        out = pd.concat(frames).sort_index()
+        out = pd.concat(frames).sort_index(kind="stable")
         out = out[~out.index.duplicated(keep="first")]
         out.index.name = "timestamp"
         return out, report

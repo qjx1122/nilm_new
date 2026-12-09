@@ -31,7 +31,7 @@ from nilm.pooled_runtime.common.contracts import (INFER_RESULT_COLUMNS, INFERENC
                                    Status, split_user_key)
 from nilm.pooled_runtime.common.logging import get_logger
 from nilm.pooled_runtime.common.schema import bus_total
-from nilm.pooled_runtime.common.timefilter import filter_dataframe
+from nilm.pooled_runtime.common.timefilter import filter_dataframe, apply_time_filter
 from nilm.pooled_runtime.data_io.csv_source import CsvBranchLoader, CsvBusLoader
 from nilm.pooled_runtime.data_io.validator import (daily_quality_table, invalid_data_days,
                                     quality_report)
@@ -226,7 +226,21 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                          "source_bus_files": [str(p) for p in scan.bus_files],
                          "source_branch_files": [str(p) for p in scan.branch_files]}
 
-    if tspec.get("include") or tspec.get("exclude"):
+    windows = user_cfg.get("_inference_time_windows") if stage == "infer" else None
+    time_filter_audit["selection"] = user_cfg.get("_inference_selection", {"mode": "infer_only" if stage == "infer" else "train_only"})
+    if windows is not None:
+        mask = pd.Series(False, index=bus_al.index)
+        for window in windows:
+            mask |= apply_time_filter(bus_al.index, window.get("include"), window.get("exclude"))
+        bus_al = bus_al.loc[mask]
+        if branch_al is not None:
+            branch_al = branch_al.loc[branch_al.index.intersection(bus_al.index)]
+        if target is not None:
+            target = target.loc[target.index.intersection(bus_al.index)]
+        # A union of independently excluded windows cannot be represented by one include/exclude pair.
+        time_filter_audit.update(include=None, exclude=None, windows=windows)
+        log.info("[%s] union inference windows=%s", user_key, windows)
+    elif tspec.get("include") or tspec.get("exclude"):
         bus_al = filter_dataframe(bus_al, tspec.get("include"), tspec.get("exclude"))
         if branch_al is not None:
             branch_al = filter_dataframe(branch_al, tspec.get("include"), tspec.get("exclude"))

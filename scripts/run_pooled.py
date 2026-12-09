@@ -61,7 +61,7 @@ def write_batch_summary(folder, model_dir, requested, rows, complete=False):
     tmp.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(folder/"summary.json")
     fields = ["user_key", "status", "message", "output_dir", "seconds", "evaluation_status",
-              "f1", "precision", "recall", "fpr", "tp", "fp", "fn", "tn",
+              "is_training_user", "time_window_mode", "f1", "precision", "recall", "fpr", "tp", "fp", "fn", "tn",
               "mae", "rmse", "r2", "sae", "relative_mae", "n_predictable", "n_scored", "scored_fraction"]
     with (folder/"summary.csv.tmp").open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
@@ -74,7 +74,16 @@ def write_batch_summary(folder, model_dir, requested, rows, complete=False):
     (folder/"summary.csv.tmp").replace(folder/"summary.csv")
 
 
-def run_batch_infer(users, scans, tcfg, base_cfg, output_root, model_dir, tc):
+def run_batch_infer(users, scans, tcfg, base_cfg, output_root, model_dir, tc,
+                    extend_nontraining=False, train_scans=None):
+    from nilm.pooled_runtime.pipeline.inference_windows import training_users, select_windows, merge_scans
+    trained = None
+    if extend_nontraining:
+        try:
+            trained = training_users(model_dir)
+        except (ValueError, OSError) as exc:
+            log.error("Cannot determine fixed-model training membership: %s", exc)
+            return 1
     folder = output_root/"batch_infer"/datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     folder.mkdir(parents=True, exist_ok=False)
     rows = []
@@ -88,6 +97,13 @@ def run_batch_infer(users, scans, tcfg, base_cfg, output_root, model_dir, tc):
             if scan is None or not scan.ok:
                 raise ValueError(f"No usable data for {user}: {getattr(scan, 'message', 'not found')}")
             cfg = resolve_user_config(user, tcfg)
+            row.update(is_training_user=None, time_window_mode="infer_only")
+            if extend_nontraining:
+                cfg = select_windows(user, cfg, trained)
+                selection = cfg['_inference_selection']
+                row.update(is_training_user=selection['is_training_user'], time_window_mode=selection['mode'])
+                if not selection['is_training_user']:
+                    scan = merge_scans(scan, (train_scans or {}).get(user))
             result = run_pooled_infer(user, scan, cfg, base_cfg, output_root,
                                       universal_dir=model_dir, target_col=tc)
             row.update(status=result.status, message=result.message, output_dir=result.output_dir,
@@ -117,9 +133,13 @@ def main() -> int:
     inference_users.add_argument("--user-key", default=None, help="单用户推理（兼容原命令）")
     inference_users.add_argument("--user-keys", nargs="+", help="批量推理用户列表；须显式指定 --universal-dir")
     parser.add_argument("--universal-dir", default=None, help="通用模型目录（默认最新 universal train）")
+    parser.add_argument("--nontraining-train-and-infer", action="store_true",
+                        help="批量推理时仅对固定模型的非训练用户合并 train/infer 时间窗及两个数据目录")
     parser.add_argument("--loo", action="store_true", help="留一用户（LOUO）泛化评估")
     args = parser.parse_args()
 
+    if args.nontraining_train_and_infer and not args.user_keys:
+        parser.error("--nontraining-train-and-infer requires --user-keys")
     if args.user_keys and args.stage == "train":
         parser.error("--user-keys is for infer/all; use --users for training")
     if args.user_keys and not args.universal_dir:
@@ -167,7 +187,8 @@ def main() -> int:
             # Preserve input order, process duplicates only once. infers takes priority.
             users = list(dict.fromkeys(args.user_keys))
             return run_batch_infer(users, {**train_scans, **infer_scans}, tcfg, base_cfg,
-                                   output_root, model_dir, tc)
+                                   output_root, model_dir, tc,
+                                   extend_nontraining=args.nontraining_train_and_infer, train_scans=train_scans)
         scan = infer_scans.get(args.user_key) or train_scans.get(args.user_key)
         if scan is None or not scan.ok:
             log.error("找不到推理用户 %s 的可用数据", args.user_key)
