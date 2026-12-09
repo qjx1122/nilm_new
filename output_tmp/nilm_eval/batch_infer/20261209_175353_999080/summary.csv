@@ -1,0 +1,2 @@
+﻿user_key,status,message,output_dir,seconds,evaluation_status,is_training_user,time_window_mode,f1,precision,recall,fpr,tp,fp,fn,tn,mae,rmse,r2,sae,relative_mae,n_predictable,n_scored,scored_fraction
+800080270715_4206701750448,OK,"model=transformer, n=8101",outputs\nilm_eval\universal\CAC_P\infer\20261209_175354,4.835537200327963,scored,False,train_infer_union,0.8036843055806394,0.9541166380789022,0.6942277691107644,0.02185457516339869,2225,107,980,4789,96.33707410823412,138.5075176456653,-0.9676670837950407,0.9728639666760468,0.09553491519281763,8101,8101,1.0

@@ -1,0 +1,164 @@
+{
+  "schema": "v1_batch_inference/1",
+  "universal_dir": "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs\\v1_group_oof\\20261208_144102_final\\artifacts\\folds",
+  "requested_users": [
+    "800080270715_4206701750448"
+  ],
+  "complete": true,
+  "n_requested": 1,
+  "n_completed": 1,
+  "n_succeeded": 1,
+  "n_failed": 0,
+  "execution_succeeded": true,
+  "note": "Execution success is NOT model acceptance; unscored users have null metrics.",
+  "users": [
+    {
+      "user_key": "800080270715_4206701750448",
+      "status": "OK",
+      "message": "model=transformer, n=8101",
+      "output_dir": "outputs\\nilm_eval\\universal\\CAC_P\\infer\\20261209_175354",
+      "metrics": {
+        "schema": "v1_inference_evaluation/2",
+        "status": "scored",
+        "label_info": {
+          "status": "labels_loaded",
+          "target_cols": [
+            "p1"
+          ],
+          "branch_scale": 1.0,
+          "n_negative_original_on_prediction_grid": 0,
+          "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+        },
+        "coverage": {
+          "n_predictable": 8101,
+          "n_observed_labels": 8101,
+          "n_missing_original_labels": 0,
+          "n_clean_labels": 8101,
+          "n_interpolated_labels": 0,
+          "n_missing_labels": 0,
+          "n_invalid_power_predictions": 0,
+          "n_scored": 8101,
+          "n_on": 3205,
+          "n_off": 4896,
+          "scored_fraction": 1.0,
+          "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained",
+          "bus_time_filter": {
+            "stage": "infer",
+            "include": null,
+            "exclude": null,
+            "source_bus": {
+              "n_points": 8544,
+              "start": "2026-05-21T00:00:00",
+              "end": "2026-08-17T23:45:00"
+            },
+            "source_bus_files": [
+              "data\\infers\\800080270715_4206701750448\\e241_800080270715_4206701750448-Ch1-260804-260817.csv",
+              "data\\trains\\800080270715_4206701750448\\e241_800080270715_4206701750448-Ch1-260521-260817.csv"
+            ],
+            "source_branch_files": [
+              "data\\infers\\800080270715_4206701750448\\4206701750448-260804-260817.csv",
+              "data\\trains\\800080270715_4206701750448\\4206701750448-260521-260817.csv"
+            ],
+            "selection": {
+              "is_training_user": false,
+              "mode": "train_infer_union",
+              "membership_source": "fixed_model_meta.train_users",
+              "windows": [
+                {
+                  "section": "train",
+                  "include": [
+                    [
+                      "2025-07-10",
+                      "2026-07-23"
+                    ]
+                  ]
+                },
+                {
+                  "section": "infer",
+                  "include": [
+                    [
+                      "2026-07-27",
+                      "2026-12-31"
+                    ]
+                  ]
+                }
+              ]
+            },
+            "windows": [
+              {
+                "section": "train",
+                "include": [
+                  [
+                    "2025-07-10",
+                    "2026-07-23"
+                  ]
+                ]
+              },
+              {
+                "section": "infer",
+                "include": [
+                  [
+                    "2026-07-27",
+                    "2026-12-31"
+                  ]
+                ]
+              }
+            ],
+            "filtered_bus": {
+              "n_points": 8256,
+              "start": "2026-05-21T00:00:00",
+              "end": "2026-08-17T23:45:00"
+            },
+            "output": {
+              "n_points": 8101,
+              "start": "2026-05-21T01:15:00",
+              "end": "2026-08-17T23:45:00"
+            }
+          }
+        },
+        "power": {
+          "mae": 96.33707410823412,
+          "rmse": 138.5075176456653,
+          "r2": -0.9676670837950407,
+          "sae": 0.9728639666760468,
+          "relative_mae": 0.09553491519281763
+        },
+        "deployed_state": {
+          "f1": 0.8036843055806394,
+          "precision": 0.9541166380789022,
+          "recall": 0.6942277691107644,
+          "accuracy": 0.8658190346870757,
+          "tp": 2225,
+          "fp": 107,
+          "fn": 980,
+          "tn": 4789,
+          "fpr": 0.02185457516339869,
+          "n_scored": 8101
+        },
+        "power_threshold_diagnostics": {
+          "f1": 0.6319945848375451,
+          "precision": 0.4949637745184662,
+          "recall": 0.8739469578783151,
+          "accuracy": 0.5973336625108011,
+          "tp": 2801,
+          "fp": 2858,
+          "fn": 404,
+          "tn": 2038
+        },
+        "quality": {
+          "state": "model_prediction",
+          "power": "model_prediction"
+        },
+        "daily": {
+          "metrics_file": "offline_daily_metrics.csv",
+          "audit_file": "offline_daily_evaluation.json",
+          "n_days_predictable": 85,
+          "n_days_scored": 85
+        }
+      },
+      "is_training_user": false,
+      "time_window_mode": "train_infer_union",
+      "seconds": 4.835537200327963
+    }
+  ]
+}

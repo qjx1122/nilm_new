@@ -1,0 +1,218 @@
+experiment_name: v1_group_oof_fp_and_power
+seed: 42
+output_dir: outputs
+data:
+  trains_root: data/trains
+  infers_root: data/infers
+  sentinel_values:
+  - -2147483648
+  - 2147483647
+  derive_phase_from_ptotal: true
+quality:
+  max_missing_rate: 0.9
+  min_coverage: 0.15
+  min_score: 70
+  gate_scope: full
+  day_gate: true
+  min_days: 3
+  max_daily_missing_rate: 0.9
+preprocess:
+  clip_negative: true
+  allow_negative_power: false
+  max_gap_interp: 2
+  save_cleaned_csv: false
+  min_overlap: 0.3
+  agg_strategy:
+    u: mean
+    i: mean
+    p: mean
+    pf: recompute
+features:
+  lags:
+  - 5
+  - 1
+  - 2
+  - 3
+  - 4
+  rolling_windows:
+  - 1h
+  - 6h
+  - 24h
+dataset:
+  window: 96
+  mode: seq2seq
+pooled:
+  cap_quantile: 0.95
+  relative_threshold_enabled: true
+  relative_threshold_ratios:
+  - 0.5
+  - 0.8
+  - 1.0
+  - 1.5
+  - 2.0
+  state_path_selection_enabled: true
+  ridge_user_balanced: false
+  transformer_regression_state_balance_power: 0.0
+  transformer_regression_on_weight: 1.0
+  transformer_regression_off_weight: 1.0
+  val_ratio: 0.2
+  split_strategy: stratified_by_state
+  pbus_mode: auto
+  pbus_mode_auto_fallback: raw
+  target_col: p1
+  group_oof:
+    enabled: true
+    state_f1_target: 0.9
+    max_fpr: 0.1
+    min_recall: 0.85
+    power_threshold_ratios:
+    - 0.5
+    - 1
+    - 1.5
+    - 2
+    - 3
+    - 5
+    probability_thresholds:
+    - 0.1
+    - 0.25
+    - 0.4
+    - 0.5
+    - 0.6
+    - 0.75
+    - 0.9
+    min_on_grid:
+    - 1
+    - 2
+    fill_off_grid:
+    - 0
+    - 1
+    power_gains:
+    - 0.25
+    - 0.5
+    - 0.75
+    - 1
+    - 1.25
+    - 1.5
+    - 2
+    - 3
+    power_offsets_cap:
+    - -0.02
+    - 0
+    - 0.02
+    power_guard_tolerance: 0.1
+    power_guard_slack: 0.001
+    accept_max_relative_mae: 0.1
+    accept_max_sae: 0.3
+    accept_min_r2: 0.0
+    inner_lightweight: true
+  target_semantic: CAC_P
+  site_groups:
+    '800080270709_4200904707304': '4200904707304'
+    '800080270712_4206880368269': '4206880368269'
+    '800080270717_4206605257290': '4206605257290'
+    '800080270721_4206626113953': '4206626113953'
+    '800080270734_4206814826241': '4206814826241'
+    '800080270753_4206666832809': '4206666832809'
+    '800080270778_4200903422131': '4200903422131'
+    '800080270815_4206668913762': '4206668913762'
+    '800080270818_4200008006073': '4200008006073'
+    '800080270828_4206880368269': '4206880368269'
+    '800080270870_4200008003791': '4200008003791'
+  site_groups_confirmed: true
+  fold_cache_root: D:\Work\testPython\NILM_Test2026\workspace-ai-nilm-win\nilm_new\outputs\v1_group_oof\20261208_144102_final\artifacts\folds
+  execution_stage: final
+  execution_data_root: D:\Work\testPython\NILM_Test2026\workspace-ai-nilm-win\nilm_new\data
+bus_field_map:
+  ua:
+    ch: 1
+    column: load_iden_data9
+    multiplier: 0.001
+    unit: V
+  ub:
+    ch: 1
+    column: load_iden_data45
+    multiplier: 0.001
+    unit: V
+  uc:
+    ch: 1
+    column: load_iden_data81
+    multiplier: 0.001
+    unit: V
+  ia:
+    ch: 1
+    column: load_iden_data1
+    multiplier: 0.001
+    unit: A
+  ib:
+    ch: 1
+    column: load_iden_data37
+    multiplier: 0.001
+    unit: A
+  ic:
+    ch: 1
+    column: load_iden_data73
+    multiplier: 0.001
+    unit: A
+  pa:
+    ch: 1
+    column: load_iden_data7
+    multiplier: 0.001
+    unit: W
+  pb:
+    ch: 1
+    column: load_iden_data43
+    multiplier: 0.001
+    unit: W
+  pc:
+    ch: 1
+    column: load_iden_data79
+    multiplier: 0.001
+    unit: W
+  pfa:
+    ch: 1
+    column: load_iden_data8
+    multiplier: 0.001
+    unit: ''
+  pfb:
+    ch: 1
+    column: load_iden_data44
+    multiplier: 0.001
+    unit: ''
+  pfc:
+    ch: 1
+    column: load_iden_data80
+    multiplier: 0.001
+    unit: ''
+models:
+- name: ridge
+  params:
+    alpha: 1.0
+    off_weight: 1.0
+    off_thr_w: 10.0
+- name: transformer
+  params:
+    window: 96
+    d_model: 64
+    nhead: 4
+    num_layers: 2
+    epochs: 150
+    patience: 20
+    user_balanced: true
+    state_balance_power: 0.5
+    state_head_enabled: true
+    state_loss_weight: 0.5
+    state_gate_enabled: false
+    state_gate_threshold: 0.5
+metrics:
+- mae
+- rmse
+- r2
+- sae
+- f1
+- accuracy
+- precision
+- recall
+- tp
+- fp
+- fn
+- tn

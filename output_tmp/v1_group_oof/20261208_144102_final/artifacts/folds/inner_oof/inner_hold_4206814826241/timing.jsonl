@@ -1,0 +1,8 @@
+{"stage": "inner_oof", "seconds": 1.930026337504387e-05}
+{"stage": "fold_preparation", "seconds": 0.7510437001474202}
+{"stage": "model_fit", "seconds": 0.02650590008124709, "model": "ridge"}
+{"stage": "oof_prediction", "seconds": 0.3074379996396601, "model": "ridge"}
+{"stage": "model_fit", "seconds": 78.52100080018863, "model": "transformer"}
+{"stage": "oof_prediction", "seconds": 0.4058592999354005, "model": "transformer"}
+{"stage": "output_write", "seconds": 0.030769600067287683}
+{"stage": "fold_total", "seconds": 80.27487249998376, "complete": true}

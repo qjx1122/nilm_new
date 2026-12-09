@@ -1,0 +1,5534 @@
+{
+  "schema": "v1_daily_inference_evaluation/1",
+  "user_key": "800080270715_4206701750448",
+  "n_days_predictable": 85,
+  "n_days_scored": 85,
+  "note": "Daily state uses final pred_state; power uses final pred. No-label days are not zero scores.",
+  "days": [
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 91,
+        "n_observed_labels": 91,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 91,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 91,
+        "n_on": 45,
+        "n_off": 46,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 54.62045926914306,
+        "rmse": 88.31862183630709,
+        "r2": -0.5244253921753372,
+        "sae": 0.7778191946750154,
+        "relative_mae": 0.054165657327393604
+      },
+      "deployed_state": {
+        "f1": 0.33333333333333337,
+        "precision": 1.0,
+        "recall": 0.2,
+        "accuracy": 0.6043956043956044,
+        "tp": 9,
+        "fp": 0,
+        "fn": 36,
+        "tn": 46,
+        "fpr": 0.0,
+        "n_scored": 91
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.5671641791044777,
+        "precision": 0.8636363636363636,
+        "recall": 0.4222222222222222,
+        "accuracy": 0.6813186813186813,
+        "tp": 19,
+        "fp": 3,
+        "fn": 26,
+        "tn": 43
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-05-21",
+      "start": "2026-05-21T01:15:00",
+      "end": "2026-05-21T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 63.67625812961495,
+        "rmse": 96.7236616809374,
+        "r2": -0.6261917298225599,
+        "sae": 0.7332869293285526,
+        "relative_mae": 0.0631460523014657
+      },
+      "deployed_state": {
+        "f1": 0.19999999999999998,
+        "precision": 1.0,
+        "recall": 0.1111111111111111,
+        "accuracy": 0.5833333333333334,
+        "tp": 5,
+        "fp": 0,
+        "fn": 40,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.4931506849315069,
+        "precision": 0.6428571428571429,
+        "recall": 0.4,
+        "accuracy": 0.6145833333333334,
+        "tp": 18,
+        "fp": 10,
+        "fn": 27,
+        "tn": 41
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-05-22",
+      "start": "2026-05-22T00:00:00",
+      "end": "2026-05-22T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 66.67766146532158,
+        "rmse": 102.90467837109632,
+        "r2": -0.586036782155472,
+        "sae": 0.8986998779389207,
+        "relative_mae": 0.0661224641947107
+      },
+      "deployed_state": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.53125,
+        "tp": 0,
+        "fp": 0,
+        "fn": 45,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.4923076923076923,
+        "precision": 0.8,
+        "recall": 0.35555555555555557,
+        "accuracy": 0.65625,
+        "tp": 16,
+        "fp": 4,
+        "fn": 29,
+        "tn": 47
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-05-23",
+      "start": "2026-05-23T00:00:00",
+      "end": "2026-05-23T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 4.661531094096387,
+        "rmse": 10.485736322657889,
+        "r2": -47.88818159695456,
+        "sae": 1.4193679099413505,
+        "relative_mae": 0.004622716455378799
+      },
+      "deployed_state": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 96,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.875,
+        "tp": 0,
+        "fp": 12,
+        "fn": 0,
+        "tn": 84
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-05-24",
+      "start": "2026-05-24T00:00:00",
+      "end": "2026-05-24T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 38.71861716176685,
+        "rmse": 59.597073271729315,
+        "r2": -0.23061426251961636,
+        "sae": 0.28551012340146814,
+        "relative_mae": 0.03839622327305465
+      },
+      "deployed_state": {
+        "f1": 0.888888888888889,
+        "precision": 1.0,
+        "recall": 0.8,
+        "accuracy": 0.90625,
+        "tp": 36,
+        "fp": 0,
+        "fn": 9,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.9024390243902439,
+        "precision": 1.0,
+        "recall": 0.8222222222222222,
+        "accuracy": 0.9166666666666666,
+        "tp": 37,
+        "fp": 0,
+        "fn": 8,
+        "tn": 51
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-05-25",
+      "start": "2026-05-25T00:00:00",
+      "end": "2026-05-25T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 44,
+        "n_off": 52,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 22.30110511030269,
+        "rmse": 42.68720415093245,
+        "r2": 0.39580749311572117,
+        "sae": 0.16442041732273982,
+        "relative_mae": 0.022115413044673092
+      },
+      "deployed_state": {
+        "f1": 0.8860759493670886,
+        "precision": 1.0,
+        "recall": 0.7954545454545454,
+        "accuracy": 0.90625,
+        "tp": 35,
+        "fp": 0,
+        "fn": 9,
+        "tn": 52,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.9,
+        "precision": 1.0,
+        "recall": 0.8181818181818182,
+        "accuracy": 0.9166666666666666,
+        "tp": 36,
+        "fp": 0,
+        "fn": 8,
+        "tn": 52
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-05-26",
+      "start": "2026-05-26T00:00:00",
+      "end": "2026-05-26T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 44,
+        "n_off": 52,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 57.66358038230897,
+        "rmse": 90.35099620687514,
+        "r2": -0.6680918158407965,
+        "sae": 0.8518785430271981,
+        "relative_mae": 0.05718343963144356
+      },
+      "deployed_state": {
+        "f1": 0.20408163265306123,
+        "precision": 1.0,
+        "recall": 0.11363636363636363,
+        "accuracy": 0.59375,
+        "tp": 5,
+        "fp": 0,
+        "fn": 39,
+        "tn": 52,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.31034482758620696,
+        "precision": 0.6428571428571429,
+        "recall": 0.20454545454545456,
+        "accuracy": 0.5833333333333334,
+        "tp": 9,
+        "fp": 5,
+        "fn": 35,
+        "tn": 47
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-05-27",
+      "start": "2026-05-27T00:00:00",
+      "end": "2026-05-27T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 44,
+        "n_off": 52,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 24.884971454843583,
+        "rmse": 42.252978692790606,
+        "r2": 0.31495347138897056,
+        "sae": 0.21265290055067218,
+        "relative_mae": 0.024677764604343216
+      },
+      "deployed_state": {
+        "f1": 0.7945205479452054,
+        "precision": 1.0,
+        "recall": 0.6590909090909091,
+        "accuracy": 0.84375,
+        "tp": 29,
+        "fp": 0,
+        "fn": 15,
+        "tn": 52,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.7727272727272727,
+        "precision": 0.7727272727272727,
+        "recall": 0.7727272727272727,
+        "accuracy": 0.7916666666666666,
+        "tp": 34,
+        "fp": 10,
+        "fn": 10,
+        "tn": 42
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-05-28",
+      "start": "2026-05-28T00:00:00",
+      "end": "2026-05-28T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 44,
+        "n_off": 52,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 64.09217639312709,
+        "rmse": 97.44585763266912,
+        "r2": -0.7293702675693561,
+        "sae": 0.80698848975064,
+        "relative_mae": 0.0635585073858617
+      },
+      "deployed_state": {
+        "f1": 0.20408163265306123,
+        "precision": 1.0,
+        "recall": 0.11363636363636363,
+        "accuracy": 0.59375,
+        "tp": 5,
+        "fp": 0,
+        "fn": 39,
+        "tn": 52,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.3125,
+        "precision": 0.5,
+        "recall": 0.22727272727272727,
+        "accuracy": 0.5416666666666666,
+        "tp": 10,
+        "fp": 10,
+        "fn": 34,
+        "tn": 42
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-05-29",
+      "start": "2026-05-29T00:00:00",
+      "end": "2026-05-29T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 44,
+        "n_off": 52,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 59.544180607589794,
+        "rmse": 90.27505956182183,
+        "r2": -0.5707801637499181,
+        "sae": 0.9036817279562507,
+        "relative_mae": 0.05904838087755144
+      },
+      "deployed_state": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.5416666666666666,
+        "tp": 0,
+        "fp": 0,
+        "fn": 44,
+        "tn": 52,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.537313432835821,
+        "precision": 0.782608695652174,
+        "recall": 0.4090909090909091,
+        "accuracy": 0.6770833333333334,
+        "tp": 18,
+        "fp": 5,
+        "fn": 26,
+        "tn": 47
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-05-30",
+      "start": "2026-05-30T00:00:00",
+      "end": "2026-05-30T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 12.273669378674983,
+        "rmse": 22.82664884048247,
+        "r2": -246.01909204702795,
+        "sae": 5.382145557074003,
+        "relative_mae": 0.01217147161724082
+      },
+      "deployed_state": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 96,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.7083333333333334,
+        "tp": 0,
+        "fp": 28,
+        "fn": 0,
+        "tn": 68
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-05-31",
+      "start": "2026-05-31T00:00:00",
+      "end": "2026-05-31T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 44,
+        "n_off": 52,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 31.918773634584937,
+        "rmse": 50.43163587363778,
+        "r2": 0.1694156373886252,
+        "sae": 0.18999154567687532,
+        "relative_mae": 0.03165299922657897
+      },
+      "deployed_state": {
+        "f1": 0.8860759493670886,
+        "precision": 1.0,
+        "recall": 0.7954545454545454,
+        "accuracy": 0.90625,
+        "tp": 35,
+        "fp": 0,
+        "fn": 9,
+        "tn": 52,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.8372093023255814,
+        "precision": 0.8571428571428571,
+        "recall": 0.8181818181818182,
+        "accuracy": 0.8541666666666666,
+        "tp": 36,
+        "fp": 6,
+        "fn": 8,
+        "tn": 46
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-01",
+      "start": "2026-06-01T00:00:00",
+      "end": "2026-06-01T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 47.16484578204818,
+        "rmse": 64.62078759866954,
+        "r2": -0.4634781290870651,
+        "sae": 0.6497547954727226,
+        "relative_mae": 0.04677212364585576
+      },
+      "deployed_state": {
+        "f1": 0.888888888888889,
+        "precision": 1.0,
+        "recall": 0.8,
+        "accuracy": 0.90625,
+        "tp": 36,
+        "fp": 0,
+        "fn": 9,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.8148148148148148,
+        "precision": 0.6984126984126984,
+        "recall": 0.9777777777777777,
+        "accuracy": 0.7916666666666666,
+        "tp": 44,
+        "fp": 19,
+        "fn": 1,
+        "tn": 32
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-02",
+      "start": "2026-06-02T00:00:00",
+      "end": "2026-06-02T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 46,
+        "n_off": 50,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 30.373393144116687,
+        "rmse": 48.24465604797008,
+        "r2": 0.22545406644049892,
+        "sae": 0.18727206072691432,
+        "relative_mae": 0.03012048647939247
+      },
+      "deployed_state": {
+        "f1": 0.8641975308641976,
+        "precision": 1.0,
+        "recall": 0.7608695652173914,
+        "accuracy": 0.8854166666666666,
+        "tp": 35,
+        "fp": 0,
+        "fn": 11,
+        "tn": 50,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.9333333333333332,
+        "precision": 0.9545454545454546,
+        "recall": 0.9130434782608695,
+        "accuracy": 0.9375,
+        "tp": 42,
+        "fp": 2,
+        "fn": 4,
+        "tn": 48
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-03",
+      "start": "2026-06-03T00:00:00",
+      "end": "2026-06-03T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 28.879753347282236,
+        "rmse": 43.22644086835117,
+        "r2": 0.34247014549167365,
+        "sae": 0.2310351962797674,
+        "relative_mae": 0.02863928360251373
+      },
+      "deployed_state": {
+        "f1": 0.9024390243902439,
+        "precision": 1.0,
+        "recall": 0.8222222222222222,
+        "accuracy": 0.9166666666666666,
+        "tp": 37,
+        "fp": 0,
+        "fn": 8,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.8484848484848485,
+        "precision": 0.7777777777777778,
+        "recall": 0.9333333333333333,
+        "accuracy": 0.84375,
+        "tp": 42,
+        "fp": 12,
+        "fn": 3,
+        "tn": 39
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-04",
+      "start": "2026-06-04T00:00:00",
+      "end": "2026-06-04T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 46,
+        "n_off": 50,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 37.08957399346118,
+        "rmse": 53.045737130839164,
+        "r2": 0.05848214761072568,
+        "sae": 0.3156812247331046,
+        "relative_mae": 0.03678074447249785
+      },
+      "deployed_state": {
+        "f1": 0.878048780487805,
+        "precision": 1.0,
+        "recall": 0.782608695652174,
+        "accuracy": 0.8958333333333334,
+        "tp": 36,
+        "fp": 0,
+        "fn": 10,
+        "tn": 50,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.8979591836734695,
+        "precision": 0.8461538461538461,
+        "recall": 0.9565217391304348,
+        "accuracy": 0.8958333333333334,
+        "tp": 44,
+        "fp": 8,
+        "fn": 2,
+        "tn": 42
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-05",
+      "start": "2026-06-05T00:00:00",
+      "end": "2026-06-05T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 57.20375662140588,
+        "rmse": 83.03513114323124,
+        "r2": -1.6490022951020653,
+        "sae": 0.6564016145263631,
+        "relative_mae": 0.05672744463254869
+      },
+      "deployed_state": {
+        "f1": 0.846153846153846,
+        "precision": 1.0,
+        "recall": 0.7333333333333333,
+        "accuracy": 0.875,
+        "tp": 33,
+        "fp": 0,
+        "fn": 12,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.7647058823529413,
+        "precision": 0.6842105263157895,
+        "recall": 0.8666666666666667,
+        "accuracy": 0.75,
+        "tp": 39,
+        "fp": 18,
+        "fn": 6,
+        "tn": 33
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-06",
+      "start": "2026-06-06T00:00:00",
+      "end": "2026-06-06T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 4.573475263619854,
+        "rmse": 8.78723262100208,
+        "r2": -33.862710805492746,
+        "sae": 0.9711191403893573,
+        "relative_mae": 0.004535393829331869
+      },
+      "deployed_state": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 96,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.8645833333333334,
+        "tp": 0,
+        "fp": 13,
+        "fn": 0,
+        "tn": 83
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-07",
+      "start": "2026-06-07T00:00:00",
+      "end": "2026-06-07T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 46,
+        "n_off": 50,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 50.54866128831907,
+        "rmse": 79.51019505821118,
+        "r2": -0.5497868431384412,
+        "sae": 0.6937289274085838,
+        "relative_mae": 0.05012776352190738
+      },
+      "deployed_state": {
+        "f1": 0.19607843137254902,
+        "precision": 1.0,
+        "recall": 0.10869565217391304,
+        "accuracy": 0.5729166666666666,
+        "tp": 5,
+        "fp": 0,
+        "fn": 41,
+        "tn": 50,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.5538461538461538,
+        "precision": 0.9473684210526315,
+        "recall": 0.391304347826087,
+        "accuracy": 0.6979166666666666,
+        "tp": 18,
+        "fp": 1,
+        "fn": 28,
+        "tn": 49
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-08",
+      "start": "2026-06-08T00:00:00",
+      "end": "2026-06-08T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 56.50467508189985,
+        "rmse": 85.88123068214543,
+        "r2": -0.6081747733964016,
+        "sae": 0.7622979153387637,
+        "relative_mae": 0.05603418405547803
+      },
+      "deployed_state": {
+        "f1": 0.125,
+        "precision": 1.0,
+        "recall": 0.06666666666666667,
+        "accuracy": 0.5625,
+        "tp": 3,
+        "fp": 0,
+        "fn": 42,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.5675675675675675,
+        "precision": 0.7241379310344828,
+        "recall": 0.4666666666666667,
+        "accuracy": 0.6666666666666666,
+        "tp": 21,
+        "fp": 8,
+        "fn": 24,
+        "tn": 43
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-09",
+      "start": "2026-06-09T00:00:00",
+      "end": "2026-06-09T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 46,
+        "n_off": 50,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 67.74496656641158,
+        "rmse": 101.69425103629145,
+        "r2": -0.5912338133942661,
+        "sae": 0.7145850397412739,
+        "relative_mae": 0.06718088228827805
+      },
+      "deployed_state": {
+        "f1": 0.12244897959183672,
+        "precision": 1.0,
+        "recall": 0.06521739130434782,
+        "accuracy": 0.5520833333333334,
+        "tp": 3,
+        "fp": 0,
+        "fn": 43,
+        "tn": 50,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6117647058823529,
+        "precision": 0.6666666666666666,
+        "recall": 0.5652173913043478,
+        "accuracy": 0.65625,
+        "tp": 26,
+        "fp": 13,
+        "fn": 20,
+        "tn": 37
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-10",
+      "start": "2026-06-10T00:00:00",
+      "end": "2026-06-10T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 28.5697710438929,
+        "rmse": 44.613690267975976,
+        "r2": 0.2978315995335509,
+        "sae": 0.03070324370422726,
+        "relative_mae": 0.02833188239337691
+      },
+      "deployed_state": {
+        "f1": 0.8750000000000001,
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "accuracy": 0.8958333333333334,
+        "tp": 35,
+        "fp": 0,
+        "fn": 10,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.7722772277227722,
+        "precision": 0.6964285714285714,
+        "recall": 0.8666666666666667,
+        "accuracy": 0.7604166666666666,
+        "tp": 39,
+        "fp": 17,
+        "fn": 6,
+        "tn": 34
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-11",
+      "start": "2026-06-11T00:00:00",
+      "end": "2026-06-11T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 46,
+        "n_off": 50,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 33.456336344242054,
+        "rmse": 59.05060456943185,
+        "r2": -0.012055479170759886,
+        "sae": 0.251707271438841,
+        "relative_mae": 0.0331777592883772
+      },
+      "deployed_state": {
+        "f1": 0.7733333333333333,
+        "precision": 1.0,
+        "recall": 0.6304347826086957,
+        "accuracy": 0.8229166666666666,
+        "tp": 29,
+        "fp": 0,
+        "fn": 17,
+        "tn": 50,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.7777777777777778,
+        "precision": 0.7954545454545454,
+        "recall": 0.7608695652173914,
+        "accuracy": 0.7916666666666666,
+        "tp": 35,
+        "fp": 9,
+        "fn": 11,
+        "tn": 41
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-12",
+      "start": "2026-06-12T00:00:00",
+      "end": "2026-06-12T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 47,
+        "n_off": 49,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 65.49022754375106,
+        "rmse": 95.59686907790389,
+        "r2": -0.6888752703577767,
+        "sae": 0.9095302783076832,
+        "relative_mae": 0.06494491754359626
+      },
+      "deployed_state": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.5104166666666666,
+        "tp": 0,
+        "fp": 0,
+        "fn": 47,
+        "tn": 49,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.2985074626865672,
+        "precision": 0.5,
+        "recall": 0.2127659574468085,
+        "accuracy": 0.5104166666666666,
+        "tp": 10,
+        "fp": 10,
+        "fn": 37,
+        "tn": 39
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-13",
+      "start": "2026-06-13T00:00:00",
+      "end": "2026-06-13T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 6.898956354282262,
+        "rmse": 14.650691543574196,
+        "r2": -116.97863070846772,
+        "sae": 1.5639399020179607,
+        "relative_mae": 0.006841511602115103
+      },
+      "deployed_state": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 96,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.8541666666666666,
+        "tp": 0,
+        "fp": 14,
+        "fn": 0,
+        "tn": 82
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-14",
+      "start": "2026-06-14T00:00:00",
+      "end": "2026-06-14T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 19.84411721728456,
+        "rmse": 35.58195426411097,
+        "r2": 0.581777509792033,
+        "sae": 0.1030650470820338,
+        "relative_mae": 0.019678883472210147
+      },
+      "deployed_state": {
+        "f1": 0.8750000000000001,
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "accuracy": 0.8958333333333334,
+        "tp": 35,
+        "fp": 0,
+        "fn": 10,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.851063829787234,
+        "precision": 0.8163265306122449,
+        "recall": 0.8888888888888888,
+        "accuracy": 0.8541666666666666,
+        "tp": 40,
+        "fp": 9,
+        "fn": 5,
+        "tn": 42
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-15",
+      "start": "2026-06-15T00:00:00",
+      "end": "2026-06-15T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 37.23067865429146,
+        "rmse": 55.59894460504453,
+        "r2": -0.08338734057163744,
+        "sae": 0.419722508253329,
+        "relative_mae": 0.03692067421325983
+      },
+      "deployed_state": {
+        "f1": 0.8750000000000001,
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "accuracy": 0.8958333333333334,
+        "tp": 35,
+        "fp": 0,
+        "fn": 10,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.9072164948453608,
+        "precision": 0.8461538461538461,
+        "recall": 0.9777777777777777,
+        "accuracy": 0.90625,
+        "tp": 44,
+        "fp": 8,
+        "fn": 1,
+        "tn": 43
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-16",
+      "start": "2026-06-16T00:00:00",
+      "end": "2026-06-16T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 21.41901702539737,
+        "rmse": 39.231512547985666,
+        "r2": 0.4929523085872278,
+        "sae": 0.05686987744916175,
+        "relative_mae": 0.02124066974190943
+      },
+      "deployed_state": {
+        "f1": 0.8750000000000001,
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "accuracy": 0.8958333333333334,
+        "tp": 35,
+        "fp": 0,
+        "fn": 10,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.8888888888888888,
+        "precision": 0.8888888888888888,
+        "recall": 0.8888888888888888,
+        "accuracy": 0.8958333333333334,
+        "tp": 40,
+        "fp": 5,
+        "fn": 5,
+        "tn": 46
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-17",
+      "start": "2026-06-17T00:00:00",
+      "end": "2026-06-17T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 50,
+        "n_off": 46,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 43.00058573458235,
+        "rmse": 60.65973605980272,
+        "r2": -0.30924223957011154,
+        "sae": 0.31278680432481787,
+        "relative_mae": 0.04264253766706088
+      },
+      "deployed_state": {
+        "f1": 0.8372093023255813,
+        "precision": 1.0,
+        "recall": 0.72,
+        "accuracy": 0.8541666666666666,
+        "tp": 36,
+        "fp": 0,
+        "fn": 14,
+        "tn": 46,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.9056603773584904,
+        "precision": 0.8571428571428571,
+        "recall": 0.96,
+        "accuracy": 0.8958333333333334,
+        "tp": 48,
+        "fp": 8,
+        "fn": 2,
+        "tn": 38
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-18",
+      "start": "2026-06-18T00:00:00",
+      "end": "2026-06-18T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 14.939543965113032,
+        "rmse": 26.318708493786716,
+        "r2": -425.2611795574899,
+        "sae": 4.474785521866175,
+        "relative_mae": 0.01481514857014382
+      },
+      "deployed_state": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 96,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.5729166666666666,
+        "tp": 0,
+        "fp": 41,
+        "fn": 0,
+        "tn": 55
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-19",
+      "start": "2026-06-19T00:00:00",
+      "end": "2026-06-19T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 26.160601831975423,
+        "rmse": 46.14974259144333,
+        "r2": 0.0,
+        "sae": 2511417775869.64,
+        "relative_mae": 0.025942773335662535
+      },
+      "deployed_state": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 96,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.6041666666666666,
+        "tp": 0,
+        "fp": 38,
+        "fn": 0,
+        "tn": 58
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-20",
+      "start": "2026-06-20T00:00:00",
+      "end": "2026-06-20T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 31.571147560403798,
+        "rmse": 48.50950290822282,
+        "r2": -1102.8240940634666,
+        "sae": 26.259234130152095,
+        "relative_mae": 0.031308267690738516
+      },
+      "deployed_state": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 96,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.4791666666666667,
+        "tp": 0,
+        "fp": 50,
+        "fn": 0,
+        "tn": 46
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-21",
+      "start": "2026-06-21T00:00:00",
+      "end": "2026-06-21T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 26.2040038041805,
+        "rmse": 46.539031568485534,
+        "r2": 0.22941408760121595,
+        "sae": 0.07912087277200495,
+        "relative_mae": 0.025985813917621194
+      },
+      "deployed_state": {
+        "f1": 0.676470588235294,
+        "precision": 1.0,
+        "recall": 0.5111111111111111,
+        "accuracy": 0.7708333333333334,
+        "tp": 23,
+        "fp": 0,
+        "fn": 22,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.9111111111111111,
+        "precision": 0.9111111111111111,
+        "recall": 0.9111111111111111,
+        "accuracy": 0.9166666666666666,
+        "tp": 41,
+        "fp": 4,
+        "fn": 4,
+        "tn": 47
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-22",
+      "start": "2026-06-22T00:00:00",
+      "end": "2026-06-22T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 44,
+        "n_off": 52,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 63.1957600335964,
+        "rmse": 99.31783441580531,
+        "r2": -0.573744248735867,
+        "sae": 0.699016958872636,
+        "relative_mae": 0.06266955511408102
+      },
+      "deployed_state": {
+        "f1": 0.3076923076923077,
+        "precision": 1.0,
+        "recall": 0.18181818181818182,
+        "accuracy": 0.625,
+        "tp": 8,
+        "fp": 0,
+        "fn": 36,
+        "tn": 52,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6301369863013699,
+        "precision": 0.7931034482758621,
+        "recall": 0.5227272727272727,
+        "accuracy": 0.71875,
+        "tp": 23,
+        "fp": 6,
+        "fn": 21,
+        "tn": 46
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-23",
+      "start": "2026-06-23T00:00:00",
+      "end": "2026-06-23T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 7,
+        "n_off": 89,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 14.182785515800783,
+        "rmse": 27.537161260168613,
+        "r2": 0.8321847679118995,
+        "sae": 0.15063398561117602,
+        "relative_mae": 0.014064691335006402
+      },
+      "deployed_state": {
+        "f1": 0.923076923076923,
+        "precision": 1.0,
+        "recall": 0.8571428571428571,
+        "accuracy": 0.9895833333333334,
+        "tp": 6,
+        "fp": 0,
+        "fn": 1,
+        "tn": 89,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.3181818181818182,
+        "precision": 0.1891891891891892,
+        "recall": 1.0,
+        "accuracy": 0.6875,
+        "tp": 7,
+        "fp": 30,
+        "fn": 0,
+        "tn": 59
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-24",
+      "start": "2026-06-24T00:00:00",
+      "end": "2026-06-24T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 36,
+        "n_off": 60,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 23.182711657764475,
+        "rmse": 38.50400175744059,
+        "r2": 0.8459030528012589,
+        "sae": 0.1589843690661363,
+        "relative_mae": 0.022989678819556075
+      },
+      "deployed_state": {
+        "f1": 0.9859154929577464,
+        "precision": 1.0,
+        "recall": 0.9722222222222222,
+        "accuracy": 0.9895833333333334,
+        "tp": 35,
+        "fp": 0,
+        "fn": 1,
+        "tn": 60,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.8089887640449438,
+        "precision": 0.6792452830188679,
+        "recall": 1.0,
+        "accuracy": 0.8229166666666666,
+        "tp": 36,
+        "fp": 17,
+        "fn": 0,
+        "tn": 43
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-25",
+      "start": "2026-06-25T00:00:00",
+      "end": "2026-06-25T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 29.769633901874062,
+        "rmse": 47.34498638859865,
+        "r2": 0.18022899360322187,
+        "sae": 0.3511723478912179,
+        "relative_mae": 0.02952175449029629
+      },
+      "deployed_state": {
+        "f1": 0.8750000000000001,
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "accuracy": 0.8958333333333334,
+        "tp": 35,
+        "fp": 0,
+        "fn": 10,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.854368932038835,
+        "precision": 0.7586206896551724,
+        "recall": 0.9777777777777777,
+        "accuracy": 0.84375,
+        "tp": 44,
+        "fp": 14,
+        "fn": 1,
+        "tn": 37
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-26",
+      "start": "2026-06-26T00:00:00",
+      "end": "2026-06-26T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 49.40750470616032,
+        "rmse": 73.61587549822356,
+        "r2": 0.12338308620225502,
+        "sae": 0.3238850301838165,
+        "relative_mae": 0.048996108877966474
+      },
+      "deployed_state": {
+        "f1": 0.19999999999999998,
+        "precision": 1.0,
+        "recall": 0.1111111111111111,
+        "accuracy": 0.5833333333333334,
+        "tp": 5,
+        "fp": 0,
+        "fn": 40,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.7766990291262136,
+        "precision": 0.6896551724137931,
+        "recall": 0.8888888888888888,
+        "accuracy": 0.7604166666666666,
+        "tp": 40,
+        "fp": 18,
+        "fn": 5,
+        "tn": 33
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-27",
+      "start": "2026-06-27T00:00:00",
+      "end": "2026-06-27T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 35.46912395478755,
+        "rmse": 50.89220089431385,
+        "r2": -1338.4830800767743,
+        "sae": 16.74260555375183,
+        "relative_mae": 0.03517378725014173
+      },
+      "deployed_state": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.9583333333333334,
+        "tp": 0,
+        "fp": 4,
+        "fn": 0,
+        "tn": 92,
+        "fpr": 0.041666666666666664,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.40625,
+        "tp": 0,
+        "fp": 57,
+        "fn": 0,
+        "tn": 39
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-28",
+      "start": "2026-06-28T00:00:00",
+      "end": "2026-06-28T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 46,
+        "n_off": 50,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 53.93701500807652,
+        "rmse": 74.51246463754748,
+        "r2": -0.8263470070946608,
+        "sae": 0.6704175417030186,
+        "relative_mae": 0.05348790382362149
+      },
+      "deployed_state": {
+        "f1": 0.8641975308641976,
+        "precision": 1.0,
+        "recall": 0.7608695652173914,
+        "accuracy": 0.8854166666666666,
+        "tp": 35,
+        "fp": 0,
+        "fn": 11,
+        "tn": 50,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.8301886792452831,
+        "precision": 0.7333333333333333,
+        "recall": 0.9565217391304348,
+        "accuracy": 0.8125,
+        "tp": 44,
+        "fp": 16,
+        "fn": 2,
+        "tn": 34
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-06-29",
+      "start": "2026-06-29T00:00:00",
+      "end": "2026-06-29T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 51.3322680532394,
+        "rmse": 71.09651615549448,
+        "r2": -0.6605693130218129,
+        "sae": 0.7545521590079276,
+        "relative_mae": 0.05090484551784879
+      },
+      "deployed_state": {
+        "f1": 0.888888888888889,
+        "precision": 1.0,
+        "recall": 0.8,
+        "accuracy": 0.90625,
+        "tp": 36,
+        "fp": 0,
+        "fn": 9,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.8148148148148148,
+        "precision": 0.6984126984126984,
+        "recall": 0.9777777777777777,
+        "accuracy": 0.7916666666666666,
+        "tp": 44,
+        "fp": 19,
+        "fn": 1,
+        "tn": 32
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-01",
+      "start": "2026-07-01T00:00:00",
+      "end": "2026-07-01T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 81.70992227719205,
+        "rmse": 105.86262923086599,
+        "r2": -2.894500319035202,
+        "sae": 1.3021302572232665,
+        "relative_mae": 0.08102955759683027
+      },
+      "deployed_state": {
+        "f1": 0.8750000000000001,
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "accuracy": 0.8958333333333334,
+        "tp": 35,
+        "fp": 0,
+        "fn": 10,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6518518518518519,
+        "precision": 0.4888888888888889,
+        "recall": 0.9777777777777777,
+        "accuracy": 0.5104166666666666,
+        "tp": 44,
+        "fp": 46,
+        "fn": 1,
+        "tn": 5
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-02",
+      "start": "2026-07-02T00:00:00",
+      "end": "2026-07-02T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 56.97953748017013,
+        "rmse": 73.75311135012892,
+        "r2": -0.7892156775200254,
+        "sae": 0.9096232585881432,
+        "relative_mae": 0.056505092471235405
+      },
+      "deployed_state": {
+        "f1": 0.8750000000000001,
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "accuracy": 0.8958333333333334,
+        "tp": 35,
+        "fp": 0,
+        "fn": 10,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.7086614173228347,
+        "precision": 0.5487804878048781,
+        "recall": 1.0,
+        "accuracy": 0.6145833333333334,
+        "tp": 45,
+        "fp": 37,
+        "fn": 0,
+        "tn": 14
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-03",
+      "start": "2026-07-03T00:00:00",
+      "end": "2026-07-03T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 50.904603254967775,
+        "rmse": 63.231696178636625,
+        "r2": -1.9359770664408744,
+        "sae": 1.3016629093324577,
+        "relative_mae": 0.05048074170722308
+      },
+      "deployed_state": {
+        "f1": 0.888888888888889,
+        "precision": 1.0,
+        "recall": 0.8,
+        "accuracy": 0.90625,
+        "tp": 36,
+        "fp": 0,
+        "fn": 9,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6521739130434783,
+        "precision": 0.4838709677419355,
+        "recall": 1.0,
+        "accuracy": 0.5,
+        "tp": 45,
+        "fp": 48,
+        "fn": 0,
+        "tn": 3
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-04",
+      "start": "2026-07-04T00:00:00",
+      "end": "2026-07-04T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 38.871454045821224,
+        "rmse": 57.93769331174662,
+        "r2": -3995.905741438225,
+        "sae": 13.825309252580452,
+        "relative_mae": 0.038547787547677154
+      },
+      "deployed_state": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.9583333333333334,
+        "tp": 0,
+        "fp": 4,
+        "fn": 0,
+        "tn": 92,
+        "fpr": 0.041666666666666664,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.3958333333333333,
+        "tp": 0,
+        "fp": 58,
+        "fn": 0,
+        "tn": 38
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-05",
+      "start": "2026-07-05T00:00:00",
+      "end": "2026-07-05T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 44,
+        "n_off": 52,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 81.26749443021838,
+        "rmse": 111.95206439820969,
+        "r2": -3.0951807599478958,
+        "sae": 1.3890100522711353,
+        "relative_mae": 0.08059081366329453
+      },
+      "deployed_state": {
+        "f1": 0.8860759493670886,
+        "precision": 1.0,
+        "recall": 0.7954545454545454,
+        "accuracy": 0.90625,
+        "tp": 35,
+        "fp": 0,
+        "fn": 9,
+        "tn": 52,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.7333333333333334,
+        "precision": 0.5789473684210527,
+        "recall": 1.0,
+        "accuracy": 0.6666666666666666,
+        "tp": 44,
+        "fp": 32,
+        "fn": 0,
+        "tn": 20
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-06",
+      "start": "2026-07-06T00:00:00",
+      "end": "2026-07-06T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 72.05476873975033,
+        "rmse": 95.23089798299847,
+        "r2": -2.188556419955365,
+        "sae": 1.3005980964649038,
+        "relative_mae": 0.07145479852394404
+      },
+      "deployed_state": {
+        "f1": 0.888888888888889,
+        "precision": 1.0,
+        "recall": 0.8,
+        "accuracy": 0.90625,
+        "tp": 36,
+        "fp": 0,
+        "fn": 9,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.743801652892562,
+        "precision": 0.5921052631578947,
+        "recall": 1.0,
+        "accuracy": 0.6770833333333334,
+        "tp": 45,
+        "fp": 31,
+        "fn": 0,
+        "tn": 20
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-07",
+      "start": "2026-07-07T00:00:00",
+      "end": "2026-07-07T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 46,
+        "n_off": 50,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 109.61498362019965,
+        "rmse": 129.71351656286438,
+        "r2": -4.532524745393365,
+        "sae": 1.832396730593397,
+        "relative_mae": 0.10870226505169311
+      },
+      "deployed_state": {
+        "f1": 0.9047619047619047,
+        "precision": 1.0,
+        "recall": 0.8260869565217391,
+        "accuracy": 0.9166666666666666,
+        "tp": 38,
+        "fp": 0,
+        "fn": 8,
+        "tn": 50,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.647887323943662,
+        "precision": 0.4791666666666667,
+        "recall": 1.0,
+        "accuracy": 0.4791666666666667,
+        "tp": 46,
+        "fp": 50,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-08",
+      "start": "2026-07-08T00:00:00",
+      "end": "2026-07-08T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 46,
+        "n_off": 50,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 107.63791816087098,
+        "rmse": 127.86188487969365,
+        "r2": -4.670097016881809,
+        "sae": 1.8877088609187447,
+        "relative_mae": 0.10674166179758754
+      },
+      "deployed_state": {
+        "f1": 0.9302325581395349,
+        "precision": 1.0,
+        "recall": 0.8695652173913043,
+        "accuracy": 0.9375,
+        "tp": 40,
+        "fp": 0,
+        "fn": 6,
+        "tn": 50,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.647887323943662,
+        "precision": 0.4791666666666667,
+        "recall": 1.0,
+        "accuracy": 0.4791666666666667,
+        "tp": 46,
+        "fp": 50,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-09",
+      "start": "2026-07-09T00:00:00",
+      "end": "2026-07-09T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 47,
+        "n_off": 49,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 113.72192319445374,
+        "rmse": 143.14576180823036,
+        "r2": -5.750087870270328,
+        "sae": 1.8210378133636227,
+        "relative_mae": 0.11277500784111581
+      },
+      "deployed_state": {
+        "f1": 0.9069767441860465,
+        "precision": 1.0,
+        "recall": 0.8297872340425532,
+        "accuracy": 0.9166666666666666,
+        "tp": 39,
+        "fp": 0,
+        "fn": 8,
+        "tn": 49,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6923076923076923,
+        "precision": 0.5421686746987951,
+        "recall": 0.9574468085106383,
+        "accuracy": 0.5833333333333334,
+        "tp": 45,
+        "fp": 38,
+        "fn": 2,
+        "tn": 11
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-10",
+      "start": "2026-07-10T00:00:00",
+      "end": "2026-07-10T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 121.72094141999473,
+        "rmse": 148.32469014821334,
+        "r2": -16.06746601695443,
+        "sae": 3.251925031532342,
+        "relative_mae": 0.12070742155490895
+      },
+      "deployed_state": {
+        "f1": 0.9411764705882353,
+        "precision": 1.0,
+        "recall": 0.8888888888888888,
+        "accuracy": 0.9479166666666666,
+        "tp": 40,
+        "fp": 0,
+        "fn": 5,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6382978723404256,
+        "precision": 0.46875,
+        "recall": 1.0,
+        "accuracy": 0.46875,
+        "tp": 45,
+        "fp": 51,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-11",
+      "start": "2026-07-11T00:00:00",
+      "end": "2026-07-11T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 93.32582279892715,
+        "rmse": 107.68262742139567,
+        "r2": -11515.819986746961,
+        "sae": 32.81787175334867,
+        "relative_mae": 0.09254873732596965
+      },
+      "deployed_state": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.6875,
+        "tp": 0,
+        "fp": 30,
+        "fn": 0,
+        "tn": 66,
+        "fpr": 0.3125,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.0,
+        "tp": 0,
+        "fp": 96,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-12",
+      "start": "2026-07-12T00:00:00",
+      "end": "2026-07-12T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 48,
+        "n_off": 48,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 116.7032187431995,
+        "rmse": 152.21358877414542,
+        "r2": -4.907445100321794,
+        "sae": 1.6113455423450094,
+        "relative_mae": 0.11573147937661377
+      },
+      "deployed_state": {
+        "f1": 0.896551724137931,
+        "precision": 1.0,
+        "recall": 0.8125,
+        "accuracy": 0.90625,
+        "tp": 39,
+        "fp": 0,
+        "fn": 9,
+        "tn": 48,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.7460317460317459,
+        "precision": 0.6025641025641025,
+        "recall": 0.9791666666666666,
+        "accuracy": 0.6666666666666666,
+        "tp": 47,
+        "fp": 31,
+        "fn": 1,
+        "tn": 17
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-13",
+      "start": "2026-07-13T00:00:00",
+      "end": "2026-07-13T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 47,
+        "n_off": 49,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 106.71972744347204,
+        "rmse": 131.71602734044515,
+        "r2": 0.5121959709639472,
+        "sae": 0.1745208898786068,
+        "relative_mae": 0.10583111647399812
+      },
+      "deployed_state": {
+        "f1": 0.7792207792207793,
+        "precision": 1.0,
+        "recall": 0.6382978723404256,
+        "accuracy": 0.8229166666666666,
+        "tp": 30,
+        "fp": 0,
+        "fn": 17,
+        "tn": 49,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6573426573426574,
+        "precision": 0.4895833333333333,
+        "recall": 1.0,
+        "accuracy": 0.4895833333333333,
+        "tp": 47,
+        "fp": 49,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-14",
+      "start": "2026-07-14T00:00:00",
+      "end": "2026-07-14T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 47,
+        "n_off": 49,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 91.57370738492541,
+        "rmse": 102.81578935771184,
+        "r2": 0.6377639983643233,
+        "sae": 0.12854101850182945,
+        "relative_mae": 0.0908112110513329
+      },
+      "deployed_state": {
+        "f1": 0.9318181818181819,
+        "precision": 1.0,
+        "recall": 0.8723404255319149,
+        "accuracy": 0.9375,
+        "tp": 41,
+        "fp": 0,
+        "fn": 6,
+        "tn": 49,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6573426573426574,
+        "precision": 0.4895833333333333,
+        "recall": 1.0,
+        "accuracy": 0.4895833333333333,
+        "tp": 47,
+        "fp": 49,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-15",
+      "start": "2026-07-15T00:00:00",
+      "end": "2026-07-15T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 46,
+        "n_off": 50,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 112.14593236104372,
+        "rmse": 126.05169447183249,
+        "r2": 0.42036284000559576,
+        "sae": 0.009318527898079142,
+        "relative_mae": 0.1112121396306351
+      },
+      "deployed_state": {
+        "f1": 0.9425287356321839,
+        "precision": 1.0,
+        "recall": 0.8913043478260869,
+        "accuracy": 0.9479166666666666,
+        "tp": 41,
+        "fp": 0,
+        "fn": 5,
+        "tn": 50,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.647887323943662,
+        "precision": 0.4791666666666667,
+        "recall": 1.0,
+        "accuracy": 0.4791666666666667,
+        "tp": 46,
+        "fp": 50,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-16",
+      "start": "2026-07-16T00:00:00",
+      "end": "2026-07-16T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 47,
+        "n_off": 49,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 115.24342006732458,
+        "rmse": 126.11196168376989,
+        "r2": 0.4338690225628091,
+        "sae": 0.13893371628310483,
+        "relative_mae": 0.11428383583969658
+      },
+      "deployed_state": {
+        "f1": 0.9438202247191011,
+        "precision": 1.0,
+        "recall": 0.8936170212765957,
+        "accuracy": 0.9479166666666666,
+        "tp": 42,
+        "fp": 0,
+        "fn": 5,
+        "tn": 49,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6573426573426574,
+        "precision": 0.4895833333333333,
+        "recall": 1.0,
+        "accuracy": 0.4895833333333333,
+        "tp": 47,
+        "fp": 49,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-17",
+      "start": "2026-07-17T00:00:00",
+      "end": "2026-07-17T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 121.16072251951486,
+        "rmse": 135.80786846163804,
+        "r2": -5.217289370427237,
+        "sae": 2.1410704603881454,
+        "relative_mae": 0.12015186736518312
+      },
+      "deployed_state": {
+        "f1": 0.9285714285714286,
+        "precision": 1.0,
+        "recall": 0.8666666666666667,
+        "accuracy": 0.9375,
+        "tp": 39,
+        "fp": 0,
+        "fn": 6,
+        "tn": 51,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6382978723404256,
+        "precision": 0.46875,
+        "recall": 1.0,
+        "accuracy": 0.46875,
+        "tp": 45,
+        "fp": 51,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-18",
+      "start": "2026-07-18T00:00:00",
+      "end": "2026-07-18T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 112.64560624398975,
+        "rmse": 126.05752074662254,
+        "r2": -12801.415815631799,
+        "sae": 43.429631322809584,
+        "relative_mae": 0.11170765293611169
+      },
+      "deployed_state": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.71875,
+        "tp": 0,
+        "fp": 27,
+        "fn": 0,
+        "tn": 69,
+        "fpr": 0.28125,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.0,
+        "tp": 0,
+        "fp": 96,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-19",
+      "start": "2026-07-19T00:00:00",
+      "end": "2026-07-19T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 48,
+        "n_off": 48,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 112.57768671450515,
+        "rmse": 130.8155349692028,
+        "r2": 0.23414244269154738,
+        "sae": 0.4043076724255764,
+        "relative_mae": 0.11164029894441835
+      },
+      "deployed_state": {
+        "f1": 0.945054945054945,
+        "precision": 1.0,
+        "recall": 0.8958333333333334,
+        "accuracy": 0.9479166666666666,
+        "tp": 43,
+        "fp": 0,
+        "fn": 5,
+        "tn": 48,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6666666666666666,
+        "precision": 0.5,
+        "recall": 1.0,
+        "accuracy": 0.5,
+        "tp": 48,
+        "fp": 48,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-20",
+      "start": "2026-07-20T00:00:00",
+      "end": "2026-07-20T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 48,
+        "n_off": 48,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 123.42520653087429,
+        "rmse": 139.21303215407156,
+        "r2": 0.10431194647411057,
+        "sae": 0.49456335637466364,
+        "relative_mae": 0.12239749595607909
+      },
+      "deployed_state": {
+        "f1": 0.9333333333333333,
+        "precision": 1.0,
+        "recall": 0.875,
+        "accuracy": 0.9375,
+        "tp": 42,
+        "fp": 0,
+        "fn": 6,
+        "tn": 48,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6666666666666666,
+        "precision": 0.5,
+        "recall": 1.0,
+        "accuracy": 0.5,
+        "tp": 48,
+        "fp": 48,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-21",
+      "start": "2026-07-21T00:00:00",
+      "end": "2026-07-21T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 47,
+        "n_off": 49,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 141.6941160653827,
+        "rmse": 161.715423932653,
+        "r2": -1.3666188931505499,
+        "sae": 1.5131335733691929,
+        "relative_mae": 0.14051428784747141
+      },
+      "deployed_state": {
+        "f1": 0.9438202247191011,
+        "precision": 1.0,
+        "recall": 0.8936170212765957,
+        "accuracy": 0.9479166666666666,
+        "tp": 42,
+        "fp": 0,
+        "fn": 5,
+        "tn": 49,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6573426573426574,
+        "precision": 0.4895833333333333,
+        "recall": 1.0,
+        "accuracy": 0.4895833333333333,
+        "tp": 47,
+        "fp": 49,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-22",
+      "start": "2026-07-22T00:00:00",
+      "end": "2026-07-22T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 43,
+        "n_observed_labels": 43,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 43,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 43,
+        "n_on": 12,
+        "n_off": 31,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 88.37941156750817,
+        "rmse": 93.03568079043698,
+        "r2": 0.6069730662957332,
+        "sae": 0.5515620541574799,
+        "relative_mae": 0.0876435128121807
+      },
+      "deployed_state": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0,
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "tn": 31,
+        "fpr": 0.0,
+        "n_scored": 43
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.43636363636363634,
+        "precision": 0.27906976744186046,
+        "recall": 1.0,
+        "accuracy": 0.27906976744186046,
+        "tp": 12,
+        "fp": 31,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-23",
+      "start": "2026-07-23T00:00:00",
+      "end": "2026-07-23T10:30:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 95,
+        "n_observed_labels": 95,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 95,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 95,
+        "n_on": 50,
+        "n_off": 45,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 107.6353319331182,
+        "rmse": 119.7379331575637,
+        "r2": 0.43838249620430636,
+        "sae": 0.20736837929637408,
+        "relative_mae": 0.1067390971042821
+      },
+      "deployed_state": {
+        "f1": 0.9473684210526316,
+        "precision": 1.0,
+        "recall": 0.9,
+        "accuracy": 0.9473684210526315,
+        "tp": 45,
+        "fp": 0,
+        "fn": 5,
+        "tn": 45,
+        "fpr": 0.0,
+        "n_scored": 95
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6896551724137931,
+        "precision": 0.5263157894736842,
+        "recall": 1.0,
+        "accuracy": 0.5263157894736842,
+        "tp": 50,
+        "fp": 45,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-27",
+      "start": "2026-07-27T00:15:00",
+      "end": "2026-07-27T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 47,
+        "n_off": 49,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 175.31722189895422,
+        "rmse": 198.46773392890512,
+        "r2": -2.242634073372401,
+        "sae": 1.8406719120110717,
+        "relative_mae": 0.17385742800471266
+      },
+      "deployed_state": {
+        "f1": 0.9555555555555556,
+        "precision": 1.0,
+        "recall": 0.9148936170212766,
+        "accuracy": 0.9583333333333334,
+        "tp": 43,
+        "fp": 0,
+        "fn": 4,
+        "tn": 49,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6573426573426574,
+        "precision": 0.4895833333333333,
+        "recall": 1.0,
+        "accuracy": 0.4895833333333333,
+        "tp": 47,
+        "fp": 49,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-28",
+      "start": "2026-07-28T00:00:00",
+      "end": "2026-07-28T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 47,
+        "n_off": 49,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 136.77164480671982,
+        "rmse": 160.60238491759205,
+        "r2": -0.23925266492395525,
+        "sae": 0.8675826875100027,
+        "relative_mae": 0.13563280396820082
+      },
+      "deployed_state": {
+        "f1": 0.9555555555555556,
+        "precision": 1.0,
+        "recall": 0.9148936170212766,
+        "accuracy": 0.9583333333333334,
+        "tp": 43,
+        "fp": 0,
+        "fn": 4,
+        "tn": 49,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6573426573426574,
+        "precision": 0.4895833333333333,
+        "recall": 1.0,
+        "accuracy": 0.4895833333333333,
+        "tp": 47,
+        "fp": 49,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-29",
+      "start": "2026-07-29T00:00:00",
+      "end": "2026-07-29T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 48,
+        "n_off": 48,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 137.73103087474794,
+        "rmse": 160.28968876409922,
+        "r2": -0.22447863189817308,
+        "sae": 0.8719296522377388,
+        "relative_mae": 0.13658420162579696
+      },
+      "deployed_state": {
+        "f1": 0.945054945054945,
+        "precision": 1.0,
+        "recall": 0.8958333333333334,
+        "accuracy": 0.9479166666666666,
+        "tp": 43,
+        "fp": 0,
+        "fn": 5,
+        "tn": 48,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6666666666666666,
+        "precision": 0.5,
+        "recall": 1.0,
+        "accuracy": 0.5,
+        "tp": 48,
+        "fp": 48,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-30",
+      "start": "2026-07-30T00:00:00",
+      "end": "2026-07-30T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 47,
+        "n_off": 49,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 160.95371097068605,
+        "rmse": 190.5245022778718,
+        "r2": -0.6697633698431267,
+        "sae": 1.0948240527651674,
+        "relative_mae": 0.159613516082896
+      },
+      "deployed_state": {
+        "f1": 0.9195402298850576,
+        "precision": 1.0,
+        "recall": 0.851063829787234,
+        "accuracy": 0.9270833333333334,
+        "tp": 40,
+        "fp": 0,
+        "fn": 7,
+        "tn": 49,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6573426573426574,
+        "precision": 0.4895833333333333,
+        "recall": 1.0,
+        "accuracy": 0.4895833333333333,
+        "tp": 47,
+        "fp": 49,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-07-31",
+      "start": "2026-07-31T00:00:00",
+      "end": "2026-07-31T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 47,
+        "n_off": 49,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 168.0578354616082,
+        "rmse": 180.42655098869204,
+        "r2": -2.4423828216335415,
+        "sae": 1.9760817764558485,
+        "relative_mae": 0.1666584874715533
+      },
+      "deployed_state": {
+        "f1": 0.9318181818181819,
+        "precision": 1.0,
+        "recall": 0.8723404255319149,
+        "accuracy": 0.9375,
+        "tp": 41,
+        "fp": 0,
+        "fn": 6,
+        "tn": 49,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6573426573426574,
+        "precision": 0.4895833333333333,
+        "recall": 1.0,
+        "accuracy": 0.4895833333333333,
+        "tp": 47,
+        "fp": 49,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-01",
+      "start": "2026-08-01T00:00:00",
+      "end": "2026-08-01T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 217.8629071332849,
+        "rmse": 225.29453933878887,
+        "r2": -276466.0881000965,
+        "sae": 74.16609604511058,
+        "relative_mae": 0.21604885293957773
+      },
+      "deployed_state": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.7604166666666666,
+        "tp": 0,
+        "fp": 23,
+        "fn": 0,
+        "tn": 73,
+        "fpr": 0.23958333333333334,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.0,
+        "tp": 0,
+        "fp": 96,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-02",
+      "start": "2026-08-02T00:00:00",
+      "end": "2026-08-02T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 49,
+        "n_off": 47,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 160.00883956464247,
+        "rmse": 188.72385661465017,
+        "r2": -0.49345789114121774,
+        "sae": 0.9212898368350992,
+        "relative_mae": 0.15867651222970575
+      },
+      "deployed_state": {
+        "f1": 0.8863636363636364,
+        "precision": 1.0,
+        "recall": 0.7959183673469388,
+        "accuracy": 0.8958333333333334,
+        "tp": 39,
+        "fp": 0,
+        "fn": 10,
+        "tn": 47,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6758620689655173,
+        "precision": 0.5104166666666666,
+        "recall": 1.0,
+        "accuracy": 0.5104166666666666,
+        "tp": 49,
+        "fp": 47,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-03",
+      "start": "2026-08-03T00:00:00",
+      "end": "2026-08-03T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 49,
+        "n_off": 47,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 171.31763222049452,
+        "rmse": 210.94927685891804,
+        "r2": -0.807659444839296,
+        "sae": 1.1332876787823802,
+        "relative_mae": 0.169891141252964
+      },
+      "deployed_state": {
+        "f1": 0.9462365591397849,
+        "precision": 1.0,
+        "recall": 0.8979591836734694,
+        "accuracy": 0.9479166666666666,
+        "tp": 44,
+        "fp": 0,
+        "fn": 5,
+        "tn": 47,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6758620689655173,
+        "precision": 0.5104166666666666,
+        "recall": 1.0,
+        "accuracy": 0.5104166666666666,
+        "tp": 49,
+        "fp": 47,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-04",
+      "start": "2026-08-04T00:00:00",
+      "end": "2026-08-04T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 49,
+        "n_off": 47,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 175.0798140138577,
+        "rmse": 213.30446446119456,
+        "r2": -0.9398438302944274,
+        "sae": 1.2018351068963626,
+        "relative_mae": 0.17362199691674626
+      },
+      "deployed_state": {
+        "f1": 0.923076923076923,
+        "precision": 1.0,
+        "recall": 0.8571428571428571,
+        "accuracy": 0.9270833333333334,
+        "tp": 42,
+        "fp": 0,
+        "fn": 7,
+        "tn": 47,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6758620689655173,
+        "precision": 0.5104166666666666,
+        "recall": 1.0,
+        "accuracy": 0.5104166666666666,
+        "tp": 49,
+        "fp": 47,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-05",
+      "start": "2026-08-05T00:00:00",
+      "end": "2026-08-05T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 49,
+        "n_off": 47,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 151.84686331841195,
+        "rmse": 185.34532823171307,
+        "r2": -0.37474161863693833,
+        "sae": 0.9768102338441254,
+        "relative_mae": 0.15058249737916776
+      },
+      "deployed_state": {
+        "f1": 0.9462365591397849,
+        "precision": 1.0,
+        "recall": 0.8979591836734694,
+        "accuracy": 0.9479166666666666,
+        "tp": 44,
+        "fp": 0,
+        "fn": 5,
+        "tn": 47,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6758620689655173,
+        "precision": 0.5104166666666666,
+        "recall": 1.0,
+        "accuracy": 0.5104166666666666,
+        "tp": 49,
+        "fp": 47,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-06",
+      "start": "2026-08-06T00:00:00",
+      "end": "2026-08-06T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 49,
+        "n_off": 47,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 181.1781814019677,
+        "rmse": 222.0409469215497,
+        "r2": -1.0254165008603922,
+        "sae": 1.2576608550458566,
+        "relative_mae": 0.17966958572542419
+      },
+      "deployed_state": {
+        "f1": 0.9347826086956522,
+        "precision": 1.0,
+        "recall": 0.8775510204081632,
+        "accuracy": 0.9375,
+        "tp": 43,
+        "fp": 0,
+        "fn": 6,
+        "tn": 47,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6758620689655173,
+        "precision": 0.5104166666666666,
+        "recall": 1.0,
+        "accuracy": 0.5104166666666666,
+        "tp": 49,
+        "fp": 47,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-07",
+      "start": "2026-08-07T00:00:00",
+      "end": "2026-08-07T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 45,
+        "n_off": 51,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 230.20390986807698,
+        "rmse": 245.08181101527921,
+        "r2": -4.542122814991139,
+        "sae": 2.7380135463914494,
+        "relative_mae": 0.22828709725596727
+      },
+      "deployed_state": {
+        "f1": 0.9333333333333333,
+        "precision": 0.9333333333333333,
+        "recall": 0.9333333333333333,
+        "accuracy": 0.9375,
+        "tp": 42,
+        "fp": 3,
+        "fn": 3,
+        "tn": 48,
+        "fpr": 0.058823529411764705,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6382978723404256,
+        "precision": 0.46875,
+        "recall": 1.0,
+        "accuracy": 0.46875,
+        "tp": 45,
+        "fp": 51,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-08",
+      "start": "2026-08-08T00:00:00",
+      "end": "2026-08-08T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 251.87528008581282,
+        "rmse": 257.01397383963894,
+        "r2": -125261.09469410156,
+        "sae": 89.55565514129064,
+        "relative_mae": 0.24977801894970167
+      },
+      "deployed_state": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.8333333333333334,
+        "tp": 0,
+        "fp": 16,
+        "fn": 0,
+        "tn": 80,
+        "fpr": 0.16666666666666666,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.0,
+        "tp": 0,
+        "fp": 96,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-09",
+      "start": "2026-08-09T00:00:00",
+      "end": "2026-08-09T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 49,
+        "n_off": 47,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 179.68597562182026,
+        "rmse": 212.49870854882985,
+        "r2": -1.1129529640698412,
+        "sae": 1.3524380398883984,
+        "relative_mae": 0.17818980492476943
+      },
+      "deployed_state": {
+        "f1": 0.8735632183908045,
+        "precision": 1.0,
+        "recall": 0.7755102040816326,
+        "accuracy": 0.8854166666666666,
+        "tp": 38,
+        "fp": 0,
+        "fn": 11,
+        "tn": 47,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6758620689655173,
+        "precision": 0.5104166666666666,
+        "recall": 1.0,
+        "accuracy": 0.5104166666666666,
+        "tp": 49,
+        "fp": 47,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-10",
+      "start": "2026-08-10T00:00:00",
+      "end": "2026-08-10T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 48,
+        "n_off": 48,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 249.72902701221201,
+        "rmse": 262.36234591401154,
+        "r2": -6.524384275634074,
+        "sae": 3.0126310072959632,
+        "relative_mae": 0.24764963683651423
+      },
+      "deployed_state": {
+        "f1": 0.896551724137931,
+        "precision": 1.0,
+        "recall": 0.8125,
+        "accuracy": 0.90625,
+        "tp": 39,
+        "fp": 0,
+        "fn": 9,
+        "tn": 48,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6666666666666666,
+        "precision": 0.5,
+        "recall": 1.0,
+        "accuracy": 0.5,
+        "tp": 48,
+        "fp": 48,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-11",
+      "start": "2026-08-11T00:00:00",
+      "end": "2026-08-11T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 49,
+        "n_off": 47,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 250.64334965847365,
+        "rmse": 262.966802840639,
+        "r2": -6.830742040525982,
+        "sae": 3.0182746196399637,
+        "relative_mae": 0.24855634629679266
+      },
+      "deployed_state": {
+        "f1": 0.9111111111111111,
+        "precision": 1.0,
+        "recall": 0.8367346938775511,
+        "accuracy": 0.9166666666666666,
+        "tp": 41,
+        "fp": 0,
+        "fn": 8,
+        "tn": 47,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6758620689655173,
+        "precision": 0.5104166666666666,
+        "recall": 1.0,
+        "accuracy": 0.5104166666666666,
+        "tp": 49,
+        "fp": 47,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-12",
+      "start": "2026-08-12T00:00:00",
+      "end": "2026-08-12T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 49,
+        "n_off": 47,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 245.42807089668727,
+        "rmse": 257.75190468185383,
+        "r2": -6.484329224841893,
+        "sae": 2.937346849331039,
+        "relative_mae": 0.24338449300120268
+      },
+      "deployed_state": {
+        "f1": 0.898876404494382,
+        "precision": 1.0,
+        "recall": 0.8163265306122449,
+        "accuracy": 0.90625,
+        "tp": 40,
+        "fp": 0,
+        "fn": 9,
+        "tn": 47,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6758620689655173,
+        "precision": 0.5104166666666666,
+        "recall": 1.0,
+        "accuracy": 0.5104166666666666,
+        "tp": 49,
+        "fp": 47,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-13",
+      "start": "2026-08-13T00:00:00",
+      "end": "2026-08-13T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 49,
+        "n_off": 47,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 261.65577448688936,
+        "rmse": 273.7493283490585,
+        "r2": -8.805886945568854,
+        "sae": 3.321005105961539,
+        "relative_mae": 0.25947707522476465
+      },
+      "deployed_state": {
+        "f1": 0.8735632183908045,
+        "precision": 1.0,
+        "recall": 0.7755102040816326,
+        "accuracy": 0.8854166666666666,
+        "tp": 38,
+        "fp": 0,
+        "fn": 11,
+        "tn": 47,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6758620689655173,
+        "precision": 0.5104166666666666,
+        "recall": 1.0,
+        "accuracy": 0.5104166666666666,
+        "tp": 49,
+        "fp": 47,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-14",
+      "start": "2026-08-14T00:00:00",
+      "end": "2026-08-14T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 47,
+        "n_off": 49,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 276.43418381232664,
+        "rmse": 279.48542702326137,
+        "r2": -18.188350942931077,
+        "sae": 4.281652411419664,
+        "relative_mae": 0.2741324308566389
+      },
+      "deployed_state": {
+        "f1": 0.9318181818181819,
+        "precision": 1.0,
+        "recall": 0.8723404255319149,
+        "accuracy": 0.9375,
+        "tp": 41,
+        "fp": 0,
+        "fn": 6,
+        "tn": 49,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6573426573426574,
+        "precision": 0.4895833333333333,
+        "recall": 1.0,
+        "accuracy": 0.4895833333333333,
+        "tp": 47,
+        "fp": 49,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-15",
+      "start": "2026-08-15T00:00:00",
+      "end": "2026-08-15T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 0,
+        "n_off": 96,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 277.5151196920964,
+        "rmse": 279.68538638433563,
+        "r2": -44010.69743160553,
+        "sae": 126.86405471578281,
+        "relative_mae": 0.2752043662310375
+      },
+      "deployed_state": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 96,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 1.0,
+        "accuracy": 0.0,
+        "tp": 0,
+        "fp": 96,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-16",
+      "start": "2026-08-16T00:00:00",
+      "end": "2026-08-16T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    },
+    {
+      "schema": "v1_inference_evaluation/2",
+      "status": "scored",
+      "label_info": {
+        "status": "labels_loaded",
+        "target_cols": [
+          "p1"
+        ],
+        "branch_scale": 1.0,
+        "label_preprocess": "short-gap interpolation; configured negative clipping; branch_scale"
+      },
+      "coverage": {
+        "n_predictable": 96,
+        "n_observed_labels": 96,
+        "n_missing_original_labels": 0,
+        "n_clean_labels": 96,
+        "n_interpolated_labels": 0,
+        "n_missing_labels": 0,
+        "n_invalid_power_predictions": 0,
+        "n_scored": 96,
+        "n_on": 51,
+        "n_off": 45,
+        "scored_fraction": 1.0,
+        "scoring_policy": "finite_original_labels_only; negative clipping and branch_scale retained"
+      },
+      "power": {
+        "mae": 288.8152512905172,
+        "rmse": 301.60983174504554,
+        "r2": -8.629839020807948,
+        "sae": 3.316142103084121,
+        "relative_mae": 0.2864104063139025
+      },
+      "deployed_state": {
+        "f1": 0.8666666666666666,
+        "precision": 1.0,
+        "recall": 0.7647058823529411,
+        "accuracy": 0.875,
+        "tp": 39,
+        "fp": 0,
+        "fn": 12,
+        "tn": 45,
+        "fpr": 0.0,
+        "n_scored": 96
+      },
+      "power_threshold_diagnostics": {
+        "f1": 0.6938775510204082,
+        "precision": 0.53125,
+        "recall": 1.0,
+        "accuracy": 0.53125,
+        "tp": 51,
+        "fp": 45,
+        "fn": 0,
+        "tn": 0
+      },
+      "user_key": "800080270715_4206701750448",
+      "date": "2026-08-17",
+      "start": "2026-08-17T00:00:00",
+      "end": "2026-08-17T23:45:00",
+      "on_thr_w": 10.0,
+      "cap": 1008.3965,
+      "quality": {
+        "state": "model_prediction",
+        "power": "model_prediction"
+      }
+    }
+  ]
+}
