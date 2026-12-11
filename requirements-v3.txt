@@ -1,0 +1,8 @@
+# Independent V3 core environment; pin installed versions against the V1 baseline.
+numpy>=1.24
+pandas>=2.0
+pyyaml>=6.0
+tabulate>=0.9
+scikit-learn
+pytest
+# Install a matching torch/CUDA build explicitly; do not mutate the V1 environment.

@@ -11,3 +11,8 @@ outputs/
 # 杂项
 .DS_Store
 *.log
+
+# V3 private data, environments and experiment artifacts
+data_v3/
+outputs_v3/
+.venv-v3/

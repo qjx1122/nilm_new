@@ -1,0 +1,102 @@
+# V3对比版本：冻结共享底座＋双任务独立适配器（模式B）
+
+## 1. 基准与实现
+
+基准V1为cf793104e63f68eaec47ba70e778043def6eed46。V1运行代码/配置不修改；configs/v3_v1_baseline_manifest.json保存基准文件hash供本地检测。V3从该版本私有复制，后续不随V1动态导入。
+
+V3 Transformer分三阶段，每个真实内层/外层训练折都独立执行：
+
+1. 沿用基准联合MSE+BCE预训练；适配器关闭且初始化不消耗预训练随机数序列。
+2. 恢复预训练最佳checkpoint，冻结proj/pos/Encoder与另一个任务分支，训练state_adapter+state_head，按单独BCE验证早停。
+3. 保持底座与状态任务固定，训练power_adapter+power head，按单独MSE验证早停。没有验证标签时固定轮数，不读取外层目标。
+
+两个适配器均为残差bottleneck MLP、末层零初始化。冻结底座始终eval（关闭dropout），两个任务使用不同优化器，各自保存最佳任务权重。训练账本记录底座hash及另一任务参数不变断言，保存于每折transformer_adapter_training.json（含轻量内层），完整模型另存models/transformer_adapter_training.json及模型pickle中。推理分别读取两个适配后的头。
+
+这属于共享冻结底座＋独立Adapter，不是两套Encoder全量微调；也不是仅改损失权重。Ridge仍为独立对照候选。OOF可分别选择状态/功率模型，故若最后功率仍选择Ridge，不能说最终功率已受Adapter改善，须同时查看各模型和selected两组指标。
+
+V3会重新微调状态分支，因此不承诺状态逐点等于V1；状态不退化是验收要求，不是结构保证。所有损失/阈值/模型选择仍只在训练池内部；V3状态可选择state_head或power路径，需看实际bundle meta。
+
+## 2. 隔离边界
+
+- V3仅导入nilm.v3_runtime，含独立IO、特征、Scaler、模型、注册表、OOF、评分、缓存及日志；不导入V1或V2实现。numpy/pandas/torch等第三方依赖不属于业务链路共享。
+- 独立CLI：scripts/run_v3_group_oof.py与scripts/run_v3_pooled.py。独立配置base_v3_group_oof/time_filters_v3_group11/v3_11_site_groups。
+- 独立物理数据副本data_v3，manifest检查每文件覆盖和hash；禁止软链接式共享。输入保持相同字节是为了公平比较，不代表复用数据处理对象。
+- 独立outputs_v3或用户指定的空根，ownership marker拒绝不明非空目录；禁止写V1默认outputs/data。不要指定自定义V1目录作为V3输出。
+- 缓存fingerprint只读取V3源码；没有V1缓存命中路径。
+- 模型类命名空间独立；V3推理拒绝非V3 meta，V3 unpickler拒绝V1/V2模型类。V1包不因该改造而新增保护，故不得主动用V1脚本加载V3产物。pickle只允许加载可信本地产物，不是安全沙箱。
+- 环境必须本地创建独立conda/venv；本次不在沙盒安装依赖，不运行模型或pytest。共享GPU硬件不等于进程隔离，两个版本应顺序运行，记录驱动/torch/依赖版本。
+
+## 3. 本地环境和原始数据准备
+
+仓库根目录PowerShell执行，先保存本地配置再拉取：
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+# test_gpu是V1已有环境。克隆得到独立安装目录，不修改原环境。
+conda create -n nilm_v3 --clone test_gpu
+# 仅首次创建；环境已存在时跳过上行，不覆盖。
+conda activate nilm_v3
+$env:PYTHONUTF8='1'
+$env:PYTHONIOENCODING='utf-8'
+python -c "import numpy,pandas,sklearn,torch,yaml,pytest; print(torch.__version__)"
+# 缺依赖时按requirements-v3.txt补齐；torch/CUDA使用与V1匹配的版本，不盲目升级。
+python scripts/prepare_v3_data.py --source data --out data_v3
+if ($LASTEXITCODE -ne 0) { throw 'Snapshot failed' }
+```
+
+snapshot目标必须不存在，脚本真实复制trains/infers文件并校验hash，不训练或读标签选参。复制需要额外磁盘。若中断，保留/人工确认失败副本后改新目录重做，不能伪造manifest。不要将原始数据/产物加入Git。
+
+## 4. 先测试，再做check/LOO
+
+```powershell
+python -m pytest -q tests/test_v3_adapters_isolation.py tests/test_v3_group_oof.py
+if ($LASTEXITCODE -ne 0) { throw 'V3 tests failed; stop' }
+# V1回归应切回test_gpu单独执行，不能用V3测试替代V1回归。
+python scripts/run_v3_group_oof.py --stage check --data-root data_v3 --confirm-sites
+if ($LASTEXITCODE -ne 0) { throw 'V3 source/site checks failed' }
+# 模式B：以下用户本地训练，可能耗时较长。物理分组必须先核实。
+python scripts/run_v3_group_oof.py --stage loo --data-root data_v3 --output-root D:/v3b --confirm-sites
+$ExitCode=$LASTEXITCODE
+if ($ExitCode -ne 0) { Write-Host 'Retain full log/results; inspect completion and acceptance separately' }
+```
+
+D:/v3b必须为新的空/未创建输出根或已有V3 ownership根，不是V1运行路径。Windows采用短输出根避免深目录长文件名故障。可先--ridge-smoke检查基础设施，但它不执行Adapter，不能当方案B通过。
+
+## 5. 必须做无Adapter消融，避免把复制链路差异当收益
+
+```powershell
+python scripts/run_v3_group_oof.py --stage loo --no-adapters --data-root data_v3 --output-root D:/v3a --confirm-sites
+```
+
+--no-adapters只关闭任务适配，不改变内层OOF协议；--baseline是旧的无inner-refit策略，不等于本次消融，不可替代。B3/适配版与B0/无适配版使用不同输出根及缓存。V1仍用原scripts/run_v1_group_oof.py、原data和单独输出，不能从V3加载其模型。
+
+三组比较：V1基准、V3无Adapter、V3双Adapter。先检查两版本原始文件hash、用户集合、窗口、倍率/质量/特征/模型/seed一致；数据字段含义、物理范围仍需现场确认。V3无Adapter对V1用于验证独立复制的数值等价性，不预先承诺GPU重训逐位一致。若基础对照差异显著，先排查协议而非宣称Adapter收益。
+
+输出模型meta的provenance.model_version应为V3，environment.json源码仅V3实现；每个实际Transformer训练包应含adapter训练账本（启用时）。内层轻量结果缓存可能不保留全部临时模型；必要时--full-inner另跑独立实验保留诊断，不混用两次配置恢复。
+
+## 6. final和单户推理
+
+只有流程确定后再训练final，不把全池拟合当外层泛化成绩：
+
+```powershell
+python scripts/run_v3_group_oof.py --stage final --data-root data_v3 --output-root D:/v3f --confirm-sites
+# 用日志中实际V3 bundle目录替换，不猜artifacts/folds层级：
+$Bundle='D:/v3f/实际运行/artifacts/universal/CAC_P/train/实际时间戳'
+$RuntimeBase='D:/v3f/实际运行/runtime_base.yaml'
+python scripts/run_v3_pooled.py --stage infer --base-config $RuntimeBase `
+  --time-filter-config configs/time_filters_v3_group11.json --data-root data_v3 `
+  --output-root D:/v3i --user-key '替换为真实用户' --universal-dir $Bundle
+```
+
+新用户必须先在V3独立配置声明正确语义/倍率/窗口并重做数据snapshot；配置不能直接指向V1运行内的可变文件。模型包固定，标签只用于评分，不用于推理选择。
+
+## 7. 验收与回收
+
+- 测试：AST/import隔离、V1源hash、数据hash/输出ownership、Adapter初始化等价、底座/另一任务不变、模型保存/加载、外版本模型拒绝。
+- 结果：每户状态F1/Recall/FPR及混淆矩阵，功率MAE/RMSE/relative_MAE/SAE/R²、总量偏差、每日覆盖；不得只看宏均值。
+- 既定正式状态门槛逐户F1>.90、Recall>=.85、FPR<=.10；功率逐户relative_MAE<=.10、SAE<=.30、R²>=0。与V1逐户对照不退化，不允许删除困难户、改窗口或换口径。
+- 新版本OOF有独立训练账本，不将全池预训练底座放进它见过用户的留出折。现有已分析现场只能作开发回归；最终收益仍需独立新现场/冻结协议验收。
+- 回传pytest全文、两环境pip freeze、数据manifest、两版runtime配置/site/time快照、environment.json、run_summary/acceptance/每户指标及adapter训练账本。日志用Tee-Object捕获原生程序输出，Transcript可能只有命令。
+
+本交付仅代码与静态检查，不表示pytest通过、训练完成或功率收益成立。任务微调分别使用BCE/MSE，尚未加入多尺度幅值旁通、DRO或专用能量偏差损失；这些应在本架构对照证明必要后另做受控实验。

@@ -201,3 +201,9 @@
 - 未决问题：无（协议恢复）；后续即按此执行
 - 相关文件/分支：`REPORT_TEST.md`/`BOOTSTRAP.md`/`session/NILM_AC_session_complete.md`/`STATUS.md`｜分支 `arena/01a0896c-nilm-new`
 
+
+## [2026-09-10] V3 方案B实现交付（当前任务）
+- 基准：远程最新 cf793104e63f68eaec47ba70e778043def6eed46；V1源码/配置64项SHA256保持不变。
+- V3私有运行链路：联合预训练后冻结共享Encoder，状态/功率独立Adapter与任务头分别微调；独立数据快照、输出owner、缓存、模型命名空间及环境规程；未修改V2。
+- 模式B：未执行训练、推理、pytest。静态AST解析66个Python文件、运行命名空间隔离及V1基准hash检查通过；不据此宣称精度或隔离运行验收通过。
+- 用户执行命令、预期与回收：docs/V3_DUAL_ADAPTER_GUIDE.md。下一步本地跑V3测试与check，先比较V1/无Adapter复制等价，再对照启用Adapter；逐户状态不退化和功率收益均待实录。
