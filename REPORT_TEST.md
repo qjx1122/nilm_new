@@ -1282,3 +1282,9 @@ python scripts/run_batch_users.py --time-filter-config configs/time_filters.json
 - V3私有运行链路：联合预训练后冻结共享Encoder，状态/功率独立Adapter与任务头分别微调；独立数据快照、输出owner、缓存、模型命名空间及环境规程；未修改V2。
 - 模式B：未执行训练、推理、pytest。静态AST解析66个Python文件、运行命名空间隔离及V1基准hash检查通过；不据此宣称精度或隔离运行验收通过。
 - 用户执行命令、预期与回收：docs/V3_DUAL_ADAPTER_GUIDE.md。下一步本地跑V3测试与check，先比较V1/无Adapter复制等价，再对照启用Adapter；逐户状态不退化和功率收益均待实录。
+
+## [2026-09-10] V3 Windows 基准哈希兼容修复
+- 用户实录：21 passed / 1 failed；失败在V1基准哈希检查，尚无本轮训练结果。
+- 静态复核：基准__init__.py的LF SHA256为7336c106…，仅替换为CRLF得到9f446bf5…，与实录完全一致。
+- 修复：基准检查仅归一CRLF为LF；原64项基准hash不变，新增换行等价/内容修改仍拒绝的测试；不修改V1文件。不影响原始数据快照的逐字节校验。
+- 模式B：未运行pytest/训练/推理；仅AST、差异检查与64项LF/模拟CRLF哈希静态验证。用户需切换独立nilm_v3环境重跑指南第4节，输出用D:/v3b，不用outputs/v3b。

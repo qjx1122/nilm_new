@@ -100,3 +100,9 @@ python scripts/run_v3_pooled.py --stage infer --base-config $RuntimeBase `
 - 回传pytest全文、两环境pip freeze、数据manifest、两版runtime配置/site/time快照、environment.json、run_summary/acceptance/每户指标及adapter训练账本。日志用Tee-Object捕获原生程序输出，Transcript可能只有命令。
 
 本交付仅代码与静态检查，不表示pytest通过、训练完成或功率收益成立。任务微调分别使用BCE/MSE，尚未加入多尺度幅值旁通、DRO或专用能量偏差损失；这些应在本架构对照证明必要后另做受控实验。
+
+## Windows 基准哈希误报排查
+
+V1基准清单取自LF文本；Windows Git可能检出为CRLF。测试仅将CRLF归一为LF后校验，不忽略空格、编码/BOM、代码或配置变更，不重新生成清单掩盖差异。
+若旧版在 `nilm/pooled_runtime/__init__.py` 报期望 `7336c106…`、实际 `9f446bf5…`，这是已确认的CRLF差异。拉取修复后在独立 `nilm_v3` 环境重新执行本指南第4节。仍有不匹配则停止并检查本地真实差异。
+输出不能用 `outputs/v3b`（属于V1受保护根）；使用 `D:/v3b` 等新的短路径。不要修改或删除数据manifest来绕过检查。

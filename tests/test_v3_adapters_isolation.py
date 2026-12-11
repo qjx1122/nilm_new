@@ -56,10 +56,24 @@ def test_v3_rejects_v1_pickle(tmp_path):
     with pytest.raises(ValueError,match='V1|foreign'):BaseModel.load(p)
 
 
+def _baseline_text_digest(content):
+    # Manifest is generated from LF Git blobs. Git for Windows may check out
+    # CRLF; normalize only that pair, not whitespace, encoding or bare CR.
+    return hashlib.sha256(content.replace(b'\r\n', b'\n')).hexdigest()
+
+
+def test_baseline_digest_only_ignores_crlf():
+    original=b'first\nsecond\n'
+    assert _baseline_text_digest(original)==_baseline_text_digest(b'first\r\nsecond\r\n')
+    for changed in [b'First\nsecond\n', b'first \nsecond\n', b'first\nsecond',
+                    b'first\rsecond\r', b'\xef\xbb\xbffirst\nsecond\n']:
+        assert _baseline_text_digest(original)!=_baseline_text_digest(changed)
+
+
 def test_v1_baseline_files_unchanged():
     manifest=json.loads(Path('configs/v3_v1_baseline_manifest.json').read_text())
     for name,digest in manifest['files'].items():
-        assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==digest,name
+        assert _baseline_text_digest(Path(name).read_bytes())==digest,name
 
 
 def test_no_adapter_ablation_matches_pretraining_initialization():

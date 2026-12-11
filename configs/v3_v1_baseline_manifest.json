@@ -65,5 +65,6 @@
     "configs/base_v1_group_oof.yaml": "7dcde95f0d8d4d302db2bd446ced50c5e60b5eb96f501fb222240080ed495380",
     "configs/time_filters_v1_group11.json": "93cc2af50c6b6c442b99b329f4cdd53278c0774dd7ae7e21e10f64e9b6fa9ded",
     "configs/v1_11_site_groups.json": "4c411b54daf92f06d58f113f9e6653665cc275496918c66ef00ef936415aa70f"
-  }
+  },
+  "hash_policy": "SHA256 of text bytes after CRLF-to-LF normalization only; generated from LF baseline Git blobs"
 }
