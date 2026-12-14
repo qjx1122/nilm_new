@@ -196,8 +196,12 @@ def test_nested_power_update_preserves_state_and_bundle_inference(tmp_path, monk
     a = json.loads((tmp_path/'off/meta.json').read_text(encoding='utf-8'))
     b = json.loads((tmp_path/'on/meta.json').read_text(encoding='utf-8'))
     assert a['group_oof_policy']['state_by_model'] == b['group_oof_policy']['state_by_model']
-    pd.testing.assert_frame_equal(pd.read_csv(tmp_path/'off/metrics_deployed_state_by_user.csv'),
-                                  pd.read_csv(tmp_path/'on/metrics_deployed_state_by_user.csv'))
+    # Fold is a run label, not a state metric: only that column may differ.
+    state_off = pd.read_csv(tmp_path/'off/metrics_deployed_state_by_user.csv')
+    state_on = pd.read_csv(tmp_path/'on/metrics_deployed_state_by_user.csv')
+    assert state_off['fold'].eq('off').all()
+    assert state_on['fold'].eq('on').all()
+    pd.testing.assert_frame_equal(state_off.drop(columns='fold'), state_on.drop(columns='fold'))
     monkeypatch.setattr(task, '_load_user_preprocessed', lambda *a, **k: deepcopy(pre[held]))
     cfg['pooled']['allow_unqualified_power_infer'] = True  # explicit research replay
     result = task.run_pooled_infer(held, None, {'target_col': 'p1', 'on_thr_w': 10.}, cfg,

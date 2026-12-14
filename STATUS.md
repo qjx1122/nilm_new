@@ -174,3 +174,7 @@
 - 已静态检查AST/命名空间/V1 64项hash/diff。训练、推理、pytest均未执行，模式B等待用户本地结果；不能声称通过测试或优化收益。
 - 指南docs/V3_DUAL_ADAPTER_GUIDE.md第10节给环境、测试、safe无Adapter/启用对照、比较工具、robust/energy、final和回收。先新测试与check，不重复制已有data_v3、不覆盖旧输出、不旧目录resume。
 - 待回收：pytest完整汇总、safe两组ZIP及--include-oof缓存、compare_v3_power_runs输出、逐户功率/状态验收、epoch0回退与fit身份记录。复杂条件幅值/专家/解冻阶段暂未实施。
+
+## [2026-09-10] V3本地测试报错续接
+- 用户实测35 passed/2 failed；已修复测试参数漏传与off/on fold标识误比较，未改模型/验收阈值。仅AST和diff静态检查，未代跑测试。
+- 待用户pull后重跑三份V3测试（torch可用无skip预计38项）及safe stage check；所有测试通过前不启动正式训练。bundle推理后续断言尚待本地确认。

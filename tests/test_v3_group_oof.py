@@ -203,7 +203,8 @@ def test_state_and_power_model_choices_are_independent():
     assert policy['state_by_model']['z_state']['policy']['path']=='state_head'
 
 
-def test_transformer_inner_refit_smoke_when_torch_installed(tmp_path):
+@pytest.mark.parametrize("reference", [False, True])
+def test_transformer_inner_refit_smoke_when_torch_installed(tmp_path, reference):
     torch=pytest.importorskip('torch')
     torch.set_num_threads(1)
     pre,cfg=fixture();users=list(pre);held=users[-1]

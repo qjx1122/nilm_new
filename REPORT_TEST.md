@@ -1540,3 +1540,9 @@ L = mean_user[Huber(uhat-u) + λ_on*L_on + λ_off*L_off + λ_E*L_energy] + λ_an
 - 已执行检查：68个相关Python文件AST解析、V3业务命名空间隔离、64项V1基准文本hash、git diff --check；未修改V1/V2源码、原分组/时间/数据/倍率/load_iden_data87语义，未碰无关reports文件。
 - 用户执行/预期/回收：docs/V3_DUAL_ADAPTER_GUIDE.md第10节。先pytest/check，再safe无Adapter与safe启用对照，逐点状态保持核验后再robust/energy；仅真实外层结果及新独立数据能证明收益。
 - 重要边界：参考状态是同折预训练快照，不是旧V3B或V1已部署包；不承诺旧线上F1自动保持，不宣称功率误差已实测下降。
+
+## [2026-09-10] 用户本地V3测试失败修复（模式B）
+- 用户实录：f5bc3d3下35 passed、2 failed；一项reference未定义，一项状态指标CSV仅fold标签off/on不同。测试失败后应停止，不视为check或训练通过。
+- 修复：inner-refit smoke显式参数化reference=False/True，覆盖原路径与冻结参考路径；状态一致性测试先断言各自fold标签，再仅移除fold列比较其余完整表（保留用户、split和全部状态指标断言），不放宽数值容差，不修改runtime。
+- 已执行：相关测试文件AST解析、reference参数/参数化静态配对检查、git diff --check。未执行pytest/训练/推理；原失败处之后的bundle推理断言仍需用户实际运行验证。
+- 用户复验：在nilm_v3环境git pull后重跑原三份测试；安装torch且无skip时预计38项（原37项加一项参数化），必须零失败，随后运行--stage check --power-profile safe。UNDER_TRAINED是极小合成smoke的预期风险提示，不应据此调整正式训练配置。
