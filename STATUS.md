@@ -150,3 +150,12 @@
 - 静态复核：基准__init__.py的LF SHA256为7336c106…，仅替换为CRLF得到9f446bf5…，与实录完全一致。
 - 修复：基准检查仅归一CRLF为LF；原64项基准hash不变，新增换行等价/内容修改仍拒绝的测试；不修改V1文件。不影响原始数据快照的逐字节校验。
 - 模式B：未运行pytest/训练/推理；仅AST、差异检查与64项LF/模拟CRLF哈希静态验证。用户需切换独立nilm_v3环境重跑指南第4节，输出用D:/v3b，不用outputs/v3b。
+
+## [2026-09-10] 当前续接：PC-Home V1/V3实录审计完成
+- 远端最新已拉取到3357b63；首次pull阻挡的原工作区保存在命名stash（preserve workspace before PC-Home remote analysis），非冲突缺失文件已恢复，未强制覆盖旧tracked改动。
+- 7个ZIP共4162项上传清单hash全部匹配；正式LOO均10外层/90内层、11户/10组。只分析现有CSV/JSON/日志，未跑训练、推理或pytest。
+- V1/A/B状态通过9/8/6户，功率通过4/4/4户；宏F1 .943358/.939981/.929824，宏rMAE .077907/.077907/.084809。V3B不建议晋级。
+- A的外层原始指标10折与V1逐字节等价，但内层4/90预测hash不同，778/870部署状态策略不同；复制选策等价性待修复，不能把全部B-V1差异归因Adapter。
+- 最终V1选Transformer状态/Transformer功率，V3选Transformer状态/Ridge功率；两者状态实际均走Transformer功率150W阈值，非state_head；均无独立test_users。归档无pkl/逐点OOF CSV。
+- 详细报告追加REPORT_TEST.md“PC-Home”专题；复核脚本scripts/analyze_pc_home_comparison.py，产物reports/PC_Home_V1_V3/{audit.json,per_user_comparison.csv}。
+- 下一步：先取4个内层逐点缓存及dirty源码差异，定位light/full内层语义差异，再谈重新盲测；不按外层标签调参、不剔除困难户。
