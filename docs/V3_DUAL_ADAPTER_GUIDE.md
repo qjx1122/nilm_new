@@ -106,3 +106,106 @@ python scripts/run_v3_pooled.py --stage infer --base-config $RuntimeBase `
 V1基准清单取自LF文本；Windows Git可能检出为CRLF。测试仅将CRLF归一为LF后校验，不忽略空格、编码/BOM、代码或配置变更，不重新生成清单掩盖差异。
 若旧版在 `nilm/pooled_runtime/__init__.py` 报期望 `7336c106…`、实际 `9f446bf5…`，这是已确认的CRLF差异。拉取修复后在独立 `nilm_v3` 环境重新执行本指南第4节。仍有不匹配则停止并检查本地真实差异。
 输出不能用 `outputs/v3b`（属于V1受保护根）；使用 `D:/v3b` 等新的短路径。不要修改或删除数据manifest来绕过检查。
+
+## 10. 功率优先优化（模式B，本轮新增）
+
+### 10.1 版本与边界
+
+本轮是V3私有功率优化，不修改V1/V2、输入数据、时间过滤、现场分组、目标定义或load_iden_data87的单开关/带符号语义。
+默认CLI仍为`--power-profile legacy`，便于明确区分新实验；但所有启用Adapter的fit现在均有epoch0安全回退，**legacy不表示历史权重逐位重现**。历史包不覆盖，不用历史输出缓存冒充新实验。
+
+新profile冻结的是**同折预训练完成时**的参考状态函数，不是已发布的旧V3B/V1固定模型。因此只对“同折同配置、关闭Adapter对照”检验状态不变；不能据代码断言历史线上F1不下降。状态冻结profile不再微调状态Adapter；功率Adapter/功率头仍可训练。
+参考头只复制两个小线性头，Encoder仍共享并冻结，没有复制第二套Encoder。reference头随模型state_dict保存/加载。
+
+|profile|状态参考|功率早停|功率选模|功率训练损失|
+|---|---|---|---|---|
+|epoch0|冻结预训练参考|原点级MSE，含epoch0|原宏rMAE|原加权MSE|
+|safe|冻结预训练参考|逐户约束→最差风险→宏误差|同类约束优先|原加权MSE|
+|robust|同上|同safe|同safe|cap域Huber + .01参考锚定|
+|energy|同上|同safe|同safe|robust + .02连续窗口能量损失|
+
+约束为原rMAE<=.10、SAE<=.30、R²>=0，不放宽；用户等权，不静默改为现场等权。SAE使用验证真实标签仅用于选策，推理不读取目标标签校准。
+所有fit先评估epoch0。无验证时跳过Adapter训练；全部后续轮次不改善则恢复epoch0。账本记录epoch0_rank/best_rank/best_epoch/fallback_to_epoch0/reason；state_decision_frozen表示主动不微调状态，不是训练失败。
+
+energy窗口为同用户、同日、无15分钟缺口的完整16点窗口（4小时），尾部不足窗口不补齐，不跨天/跨户/跨缺口；**不是完整自然日电量约束**。分母下限为每点0.01 cap，对近零能量窗防爆；窗口按用户等权。没有完整窗口则明确报错，改用robust，不静默关闭能量项。该权重是待验证初始值，不是由外层测试标签调得的最优值。
+条件幅值网络、专家路由、Encoder解冻暂不加入；先做可归因的安全/损失实验。
+
+### 10.2 本地测试与预检
+
+已有data_v3快照不要重新复制。使用独立nilm_v3环境，保留原test_gpu不动：
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+conda activate nilm_v3
+if ($env:CONDA_DEFAULT_ENV -ne 'nilm_v3') { throw 'Wrong conda environment' }
+$env:PYTHONUTF8='1'
+$env:PYTHONIOENCODING='utf-8'
+$env:PYTHONNOUSERSITE='1'
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
+python -m pytest -q tests/test_v3_adapters_isolation.py tests/test_v3_group_oof.py tests/test_v3_power_optimization.py
+if ($LASTEXITCODE -ne 0) { throw 'V3 tests failed; stop' }
+python scripts/run_v3_group_oof.py --stage check --power-profile safe --data-root data_v3 --confirm-sites
+if ($LASTEXITCODE -ne 0) { throw 'V3 checks failed; stop' }
+```
+
+测试仅是功能/隔离验收，不证明真实泛化收益；新增嵌套Transformer小CPU测试可能比旧测试耗时。V1回归另切test_gpu运行，不能由V3测试替代。
+
+### 10.3 分步实验，不建议直接跑全矩阵
+
+先跑新safe关闭Adapter锚点，再跑safe启用；短输出根必须是新空目录/已有V3归属目录，不用V1 outputs根。
+LOO返回码0表示全部验收通过，2可能表示计算完成但KPI未过；需要检查run_summary.json的process_exit_code和acceptance，不能将2一律当进程崩溃，也不能忽略真实非零process_exit_code。
+
+```powershell
+# 1. 同协议参考锚点，物理分组经确认后才加confirm-sites
+python scripts/run_v3_group_oof.py --stage loo --power-profile safe --no-adapters --data-root data_v3 --output-root D:/v3p0 --confirm-sites --include-oof
+$Code=$LASTEXITCODE
+Write-Host "Reference exit code: $Code; inspect run_summary.json"
+# 确认过程完成和数据完整后，分别执行下一条，不盲目串联所有训练。
+
+# 2. 安全功率微调
+python scripts/run_v3_group_oof.py --stage loo --power-profile safe --data-root data_v3 --output-root D:/v3p1 --confirm-sites --include-oof
+$Code=$LASTEXITCODE
+Write-Host "Safe exit code: $Code; inspect run_summary.json"
+
+# 3. 粘贴各自实际生成的带时间戳运行目录，不是上一级输出根
+$ReferenceRun = Read-Host 'Full reference run directory'
+$SafeRun = Read-Host 'Full safe run directory'
+python scripts/compare_v3_power_runs.py --reference "$ReferenceRun" --candidate "$SafeRun"
+if ($LASTEXITCODE -ne 0) { throw 'State/reference equivalence failed; stop and retain both runs' }
+```
+
+请粘贴包含runtime_base.yaml/run_summary.json的实际运行目录。比较工具检查同折划分/cap/特征、内层逐点state_raw_power/probability、状态策略、外层逐点参考功率和pred_state，并检查混淆矩阵。任何不同先定位，不通过放宽tolerance或删除困难户绕过。
+对“旧A/V1四个内层差异”不能宣称已定位根因；新测试/缓存用于复查，历史结果仍保留。
+
+需要分解回退与选模收益时，另做epoch0消融；safe流程正确后再做robust，最后energy：
+
+```powershell
+python scripts/run_v3_group_oof.py --stage loo --power-profile epoch0 --data-root data_v3 --output-root D:/v3pe0 --confirm-sites --include-oof
+python scripts/run_v3_group_oof.py --stage loo --power-profile robust --data-root data_v3 --output-root D:/v3pr --confirm-sites --include-oof
+python scripts/run_v3_group_oof.py --stage loo --power-profile energy --data-root data_v3 --output-root D:/v3pn --confirm-sites --include-oof
+```
+
+以上每条是**分别执行的实验**，每条都需单独检查进程状态/验收与状态保持，不能无检查连续晋级。不同profile/代码版本不用旧resume目录；resume现在会拒绝运行源码hash变化。旧run保持原样。
+
+### 10.4 final及未达标拦截
+
+只有本地测试和OOF结果审查后才选定profile做final；不能由外层测试逐户选择profile/阈值后仍称盲测。例如候选safe：
+
+```powershell
+python scripts/run_v3_group_oof.py --stage final --power-profile safe --data-root data_v3 --output-root D:/v3pf --confirm-sites --include-oof
+```
+
+检查final meta.json里group_oof_policy.power_release_status：
+- eligible_inner_only：仅内层功率约束合格，不代表外层/独立盲测已通过；
+- not_qualified：全部候选中选出的相对最好者仍未满足全部内层功率门槛。
+
+新约束选模包为not_qualified时，普通推理默认拒绝。确需研究回放可在原固定包推理命令中显式增加`--allow-unqualified-power`，只用于回放，不是生产放行，不改变任何阈值。旧legacy包仍沿原路径；不能以研究开关绕过正式验收。
+
+### 10.5 产物回收与预期
+
+- 回收每个run的ZIP、run_summary.json、environment.json、runtime_base.yaml、time_filters/site_map、完整training.log。
+- 新OOF字段：raw_power为优化功率，state_raw_power为只读参考功率；内层状态选策只读后者，功率选策只读前者。
+- 新state_reference_predictions.csv保留外层逐点参考/优化功率和状态。--include-oof将原本默认不打包的逐点内层缓存加入ZIP，可能很大并包含标签，请按数据权限保存传递。模型权重仍不打进ZIP；完整固定模型另外保存models目录及meta。
+- 对照固定Transformer、固定Ridge和实际选模的rMAE/SAE/R²；报告每户、最差户、on/off/功率段偏差、epoch0回退比例。不能只汇报宏均值。
+- 预期是“可能回退、不强制声称收益”。状态一致、loss下降、进程完成都不代表功率达标。既有PC-Home外层已用于诊断，最终改善结论仍需新独立数据。

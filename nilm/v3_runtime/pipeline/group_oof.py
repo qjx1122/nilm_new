@@ -137,6 +137,17 @@ def power_diagnostics(frame, policy):
     return result
 
 
+def power_selection_metrics(frame, policy):
+    result = power_diagnostics(frame, policy)
+    pred = apply_power_calibration(frame['raw_power'], frame['cap'], policy)
+    for user, values in result.items():
+        ix = (frame.user_key == user).to_numpy()
+        y, p = frame.loc[ix, 'truth'].to_numpy(float), pred[ix]
+        sse, sst = float(np.sum((p-y)**2)), float(np.sum((y-y.mean())**2))
+        values['r2'] = (1-sse/sst if sst > 0 else (1. if sse == 0 else 0.)) if len(y) >= 2 else -1.
+    return result
+
+
 def select_power(frame, cfg):
     """Global bounded affine calibration, guarded on EVERY inner unknown user."""
     identity = dict(gain=1., offset_cap=0.)
@@ -145,6 +156,9 @@ def select_power(frame, cfg):
     slack = float(cfg.get('power_guard_slack', .001))
     if not np.isfinite([tolerance, slack]).all() or tolerance < 0 or slack < 0:
         raise ValueError('invalid power safety guards')
+    constrained = cfg.get('power_selection', 'legacy') == 'constraints'
+    from nilm.v3_runtime.models.power_objective import constraint_rank
+    best_rank = constraint_rank(power_selection_metrics(frame, identity), cfg)[0] if constrained else None
     best, best_error = identity, float(np.mean([v['relative_mae'] for v in baseline.values()]))
     diagnostics = baseline
     for gain in cfg.get('power_gains', [.25, .5, .75, 1., 1.25, 1.5, 2., 3.]):
@@ -154,9 +168,20 @@ def select_power(frame, cfg):
             safe = all(trial[u][key] <= value*(1+tolerance)+slack
                        for u, values in baseline.items() for key, value in values.items())
             error = float(np.mean([v['relative_mae'] for v in trial.values()]))
-            if safe and error < best_error - 1e-12:
+            rank = constraint_rank(power_selection_metrics(frame, policy), cfg)[0] if constrained and safe else None
+            improves = rank < best_rank if constrained and safe else error < best_error - 1e-12
+            if safe and improves:
                 best, best_error, diagnostics = policy, error, trial
-    return {**best, 'source': 'inner_unknown_group_refits_only', 'per_user': diagnostics,
+                if constrained:
+                    best_rank = rank
+    extra = {}
+    if constrained:
+        diagnostics = power_selection_metrics(frame, best)
+        rank, passed = constraint_rank(diagnostics, cfg)
+        extra = dict(rank=list(rank), constraints_satisfied=passed,
+                     release_status='eligible_inner_only' if passed else 'not_qualified',
+                     selection_objective='user_constraints_then_worst_then_macro')
+    return {**extra, **best, 'source': 'inner_unknown_group_refits_only', 'per_user': diagnostics,
             'identity_per_user': baseline, 'guard_tolerance': tolerance, 'guard_slack': slack}
 
 
@@ -173,6 +198,8 @@ def fit_policies(frame, mapping, cfg):
         finite = np.isfinite(block['probability'].to_numpy(float))
         if finite.any() and not finite.all():
             raise ValueError('partially missing OOF probabilities')
+    if 'state_raw_power' in frame and not np.isfinite(frame['state_raw_power'].to_numpy(float)).all():
+        raise ValueError('invalid reference-state power cache')
     values = frame[['truth','raw_power','cap','on_threshold']].to_numpy(float)
     if not np.isfinite(values).all() or (frame.cap <= 0).any() or (frame.on_threshold <= 0).any():
         raise ValueError('invalid OOF physical values')
@@ -182,13 +209,18 @@ def fit_policies(frame, mapping, cfg):
     for model, block in frame.groupby('model', sort=True):
         if set(block.user_key) != set(mapping):
             raise ValueError('each model must cover every OOF user')
-        states[model] = select_state(block, mapping, cfg)
+        states[model] = select_state(
+            block.assign(raw_power=block['state_raw_power']) if 'state_raw_power' in block else block, mapping, cfg)
         powers[model] = select_power(block, cfg)
     # State and power have INDEPENDENT model choices. State ranking explicitly guards FP/FN.
     state_model = max(states, key=lambda name: (states[name]['rank'], name))
-    power_model = min(powers, key=lambda name: (np.mean([v['relative_mae'] for v in powers[name]['per_user'].values()]), name))
+    if cfg.get('power_selection', 'legacy') == 'constraints':
+        power_model = min(powers, key=lambda name: (tuple(powers[name]['rank']), name))
+    else:
+        power_model = min(powers, key=lambda name: (np.mean([v['relative_mae'] for v in powers[name]['per_user'].values()]), name))
     return dict(state_by_model=states, power_by_model=powers, selected_state_model=state_model,
                 selected_power_model=power_model, training_users=sorted(mapping),
+                power_release_status=powers[power_model].get('release_status', 'legacy_unqualified'),
                 source='actual_inner_group_refits',
                 caution='OOF used for internal policy tuning; only untouched outer group is an evaluation')
 
@@ -200,6 +232,7 @@ def build_oof(pre, train_users, base_cfg, out, trainer, version):
     if len(folds) < 2:
         raise ValueError('need at least two outer-training groups')
     inner_cfg = deepcopy(base_cfg)
+    inner_cfg['pooled']['power_constraints'] = {k: v for k, v in cfg.items() if k.startswith('accept_')}
     inner_cfg['pooled']['group_oof'] = {'enabled': False}
     inner_cfg['pooled']['export_oof_predictions'] = True
     inner_cfg['pooled']['inner_lightweight'] = cfg.get('inner_lightweight', True)

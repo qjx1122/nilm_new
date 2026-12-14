@@ -126,6 +126,8 @@ def main() -> int:
     parser.add_argument("--base-config", default="configs/base_v3_group_oof.yaml")
     parser.add_argument("--data-root", default="data_v3")
     parser.add_argument("--output-root", default="outputs_v3")
+    parser.add_argument('--allow-unqualified-power', action='store_true',
+                        help='Research only: allow inference of new bundles failing inner power constraints')
     parser.add_argument("--target-col", default=None, help="目标通道（默认取 base pooled.target_col）")
     parser.add_argument("--stage", choices=["train", "infer", "all"], default="train")
     parser.add_argument("--users", nargs="*", default=None, help="训练用户子集（默认全部 trains 用户）；批量推理使用 --user-keys")
@@ -153,6 +155,8 @@ def main() -> int:
     tcfg = load_time_filter_config(args.time_filter_config)
     with open(args.base_config, "r", encoding="utf-8") as f:
         base_cfg = yaml.safe_load(f)
+    if args.allow_unqualified_power:
+        base_cfg.setdefault('pooled', {})['allow_unqualified_power_infer'] = True
     tc = args.target_col or (base_cfg.get("pooled") or {}).get("target_col") or "p1"
 
     data_root, output_root = Path(args.data_root), Path(args.output_root)

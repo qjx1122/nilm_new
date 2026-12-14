@@ -21,12 +21,13 @@ def load(path):
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-def package(run):
+def package(run, include_oof=False):
     allowed = {'meta.json','version.json','_DONE','frozen_policy.json','separate_acceptance.json',
                'loo_state_acceptance.json','baseline_separate_acceptance.json','run_summary.json','environment.json','site_map.json',
-               'runtime_base.yaml','time_filters.json','training.log','timing.jsonl','transformer_adapter_training.json'}
+               'runtime_base.yaml','time_filters.json','training.log','timing.jsonl','transformer_adapter_training.json',
+               'state_reference_predictions.csv','transformer_fit_identity.json'}
     files = sorted(p for p in run.rglob('*') if p.is_file() and
-                   (p.name in allowed or p.name.startswith(('louo_','metrics_')) and p.suffix in {'.csv','.json'}))
+                   (p.name in allowed or (include_oof and p.name == 'oof_predictions.csv') or p.name.startswith(('louo_','metrics_')) and p.suffix in {'.csv','.json'}))
     hashes = {p.relative_to(run).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     manifest = run/'upload_manifest.json'
     manifest.write_text(json.dumps(hashes,indent=2),encoding='utf-8')
@@ -43,6 +44,9 @@ def main():
     parser.add_argument('--confirm-sites',action='store_true',help='Explicit operator attestation AFTER physical-site/bus verification')
     parser.add_argument('--data-root',type=Path,default=ROOT/'data_v3')
     parser.add_argument('--output-root',type=Path,default=ROOT/'outputs_v3/group_oof')
+    parser.add_argument('--power-profile', choices=['legacy','epoch0','safe','robust','energy'], default='legacy',
+                        help='Explicit V3-only power ablation; see V3_DUAL_ADAPTER_GUIDE')
+    parser.add_argument('--include-oof', action='store_true', help='Include potentially large pointwise OOF caches in ZIP')
     parser.add_argument('--no-adapters',action='store_true',help='V3-private architecture ablation, same OOF protocol')
     parser.add_argument('--baseline',action='store_true',help='Same outer site groups, legacy in-user policy selection, no inner refits')
     parser.add_argument('--ridge-smoke',action='store_true',help='Infrastructure experiment ONLY, excludes Transformer')
@@ -51,7 +55,11 @@ def main():
     parser.add_argument('--package',type=Path,help='Package an existing or interrupted run (no raw OOF cache/weights)')
     args=parser.parse_args()
     if args.package:
-        print(package(args.package.resolve()));return 0
+        print(package(args.package.resolve(), args.include_oof));return 0
+    if args.power_profile != 'legacy' and args.baseline:
+        parser.error('power profiles require nested group OOF, not --baseline')
+    profile_file = 'base_v3_group_oof.yaml' if args.power_profile == 'legacy' else f'base_v3_power_{args.power_profile}.yaml'
+    base=yaml.safe_load((ROOT/'configs'/profile_file).read_text(encoding='utf-8'))
     from nilm.v3_runtime.common.isolation import verify_data, claim_output
     verify_data(args.data_root)
     if args.stage != "check":claim_output(args.output_root)
@@ -79,11 +87,10 @@ def main():
     print('Expected LOO fit sets:',len(folds) if args.baseline else sum(len(set(site['site_groups'][u] for u in tr))+1 for tr,te,g in folds))
     print('Each fit set trains all configured models; predictions/candidate thresholds are cached, not retrained.')
     if args.stage=='check':return 0
-    run=args.resume.resolve() if args.resume else args.output_root.resolve()/(time.strftime('%Y%m%d_%H%M%S')+'_'+args.stage+('_ridge_smoke' if args.ridge_smoke else '')+('_baseline' if args.baseline else ''))
+    run=args.resume.resolve() if args.resume else args.output_root.resolve()/(time.strftime('%Y%m%d_%H%M%S')+'_'+args.stage+('_ridge_smoke' if args.ridge_smoke else '')+('_baseline' if args.baseline else '')+'_'+args.power_profile+('_no_adapters' if args.no_adapters else ''))
     if args.resume and not (run/"runtime_base.yaml").is_file():
         parser.error("resume directory has no runtime_base.yaml")
     run.mkdir(parents=True,exist_ok=bool(args.resume))
-    base=yaml.safe_load((ROOT/'configs/base_v3_group_oof.yaml').read_text(encoding='utf-8'))
     if args.no_adapters:
         for spec in base['models']:
             if spec['name']=='transformer':spec['params']['adapters_enabled']=False
@@ -110,6 +117,8 @@ def main():
     for name in ['numpy','pandas','scikit-learn','torch','pyyaml']:
         try:env['dependencies'][name]=importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:env['dependencies'][name]=None
+    if args.resume and load(run/'environment.json').get('source_sha256') != env['source_sha256']:
+        parser.error('source changed; use a fresh run instead of resuming')
     (run/'environment.json').write_text(json.dumps(env,indent=2),encoding='utf-8')
     command=[sys.executable,'-X','utf8',str(ROOT/'scripts/run_v3_pooled.py'),'--stage','train',
              '--base-config',str(run/'runtime_base.yaml'),'--time-filter-config',str(run/'time_filters.json'),
@@ -120,7 +129,7 @@ def main():
     with (run/'training.log').open('a' if args.resume else 'w',encoding='utf-8') as log:
         result=subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
     summary={'command':command,'seconds':time.monotonic()-started,'process_exit_code':result.returncode,
-             'stage':args.stage,'ridge_smoke':args.ridge_smoke,'baseline':args.baseline,'passed':False}
+             'stage':args.stage,'ridge_smoke':args.ridge_smoke,'baseline':args.baseline,'power_profile':args.power_profile,'passed':False}
     if result.returncode==0 and args.stage=='loo':
         files=list((run/'artifacts').rglob('separate_acceptance.json'))
         if len(files)==1:
@@ -151,7 +160,7 @@ def main():
             except Exception as exc:summary['error']=str(exc)
         else:summary['error']='missing or ambiguous separate acceptance report'
     (run/'run_summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
-    print('Upload report archive:',package(run))
+    print('Upload report archive:',package(run, args.include_oof))
     if args.stage=='final':
         print('Final candidate trained; NOT independent generalization acceptance.')
         return result.returncode

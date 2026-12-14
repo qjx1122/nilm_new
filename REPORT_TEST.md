@@ -1526,3 +1526,17 @@ L = mean_user[Huber(uhat-u) + λ_on*L_on + λ_off*L_off + λ_E*L_energy] + λ_an
 
 ### 6. 当前结论
 首选不是扩大Adapter，而是“epoch0安全回退 + 状态决策隔离 + 早停/选模/验收目标对齐”，随后引入受约束的功率稳健/能量损失和条件幅值建模。该路线针对已观察的高低估并存和开机幅值误差；只是待验证工程方案，不承诺仅靠已有母线信号就能识别所有目标负荷。若相似可见输入对应不同目标容量/组合，需合法设备语义或更有辨识力的输入；这属于可辨识性假设，当前无逐点原始数据不能宣判信息论不可解。
+
+## [2026-09-10] V3功率优先实现交付（模式B）
+- 用户指令：先拉取远程最新，切模式B，按功率专项建议修改。pull确认基准695cb01最新；未执行训练、推理或pytest。
+- 范围：落实D0诊断与D1/D2安全机制，提供D3损失消融；条件幅值/专家/解冻Encoder不混入本轮，避免无法归因。
+- 功能：所有Adapter保留epoch0候选、无验证跳过、未改善回退；账本记录初始/最佳rank及原因。新power profile冻结同折预训练参考状态头/参考功率头，仍共享冻结Encoder，状态决策不再读取优化功率。
+- 新配置：base_v3_power_{epoch0,safe,robust,energy}.yaml；CLI --power-profile显式选择，默认legacy保留历史架构/损失/选模入口但启用epoch0安全修复，不保证历史训练权重逐位复现。
+- safe：逐户约束优先的功率早停与内层校准/模型选择，原用户等权与外层分组不变。未合格候选写not_qualified，新包默认拒绝普通推理；研究回放需显式--allow-unqualified-power，并记录override。
+- robust：cap域Huber和参考锚定；energy：另加同用户同日无缺口完整16点窗口损失，非完整自然日电量。零/低能量安全分母，无完整窗口时报错。未用外层标签设权重或用户特例。
+- D0：内层缓存分开raw_power/state_raw_power，full/light一致性测试；轻量meta补日期划分、caps、特征与配置；transformer_fit_identity.json记录预训练头/底座及训练输入/权重hash。新外层state_reference_predictions.csv记录逐点参考功率/状态。--include-oof可选打包内层逐点缓存，不含模型权重。
+- 比较工具scripts/compare_v3_power_runs.py核对参考/候选同折上下文、内层逐点参考及概率、冻结状态策略、外层逐点状态与混淆矩阵。对既有4个A/V1差异不宣称已确定根因。
+- 新测试tests/test_v3_power_optimization.py包含13个测试函数（epoch0、无验证、参考头保存加载/不变、窗口边界、宏加权、约束排序、状态缓存隔离、稳健/能量梯度、配置、打包、嵌套训练推理、未放行拦截）；旧full/light测试新增reference参数化。均待用户本地运行。
+- 已执行检查：68个相关Python文件AST解析、V3业务命名空间隔离、64项V1基准文本hash、git diff --check；未修改V1/V2源码、原分组/时间/数据/倍率/load_iden_data87语义，未碰无关reports文件。
+- 用户执行/预期/回收：docs/V3_DUAL_ADAPTER_GUIDE.md第10节。先pytest/check，再safe无Adapter与safe启用对照，逐点状态保持核验后再robust/energy；仅真实外层结果及新独立数据能证明收益。
+- 重要边界：参考状态是同折预训练快照，不是旧V3B或V1已部署包；不承诺旧线上F1自动保持，不宣称功率误差已实测下降。

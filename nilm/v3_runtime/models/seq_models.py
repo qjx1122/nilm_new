@@ -131,12 +131,16 @@ class _SeqTorchModel(BaseModel):
 
     def fit(self, X, y, feature_names=None, X_val=None, y_val=None,
             index=None, val_index=None, sample_weight=None,
-            state_target=None, state_target_val=None, state_sample_weight=None) -> None:
+            state_target=None, state_target_val=None, state_sample_weight=None,
+            power_context=None, power_val_context=None) -> None:
         import torch
 
         if bool(self.params.get('adapters_enabled',False)) and (self.name != 'transformer' or
                 not self.params.get('state_head_enabled',False) or state_target is None):
             raise ValueError('V3 dual adapters require Transformer and real state targets')
+        if self.params.get('freeze_state_decision', False) and (
+                self.name != 'transformer' or self.params.get('state_gate_enabled', False)):
+            raise ValueError('reference state requires Transformer with raw (ungated) power')
         seed = int(self.params["random_state"])
         torch.manual_seed(seed)
         rng = np.random.default_rng(seed)   # 打乱用独立 RNG（同种子可复现）
@@ -275,11 +279,34 @@ class _SeqTorchModel(BaseModel):
         if best_state is not None:
             self._net.load_state_dict(best_state)
         self._net.eval()
+        if self.name == 'transformer':
+            import hashlib
+            from nilm.v3_runtime.models.task_adapters import parameter_hash
+            def array_digest(value):
+                if value is None:
+                    return None
+                value = np.ascontiguousarray(value)
+                return hashlib.sha256((str(value.shape)+str(value.dtype)).encode()+value.tobytes()).hexdigest()
+            self.training_identity_ = dict(
+                backbone_hash=parameter_hash(self._net, ('proj.', 'pos', 'enc.')),
+                power_head_hash=parameter_hash(self._net, ('head.',)),
+                state_head_hash=parameter_hash(self._net, ('state_head.',)),
+                train_x=array_digest(np.asarray(X, np.float32)), train_y=array_digest(np.asarray(y, np.float32)),
+                val_x=array_digest(np.asarray(X_val, np.float32)) if has_val else None,
+                val_y=array_digest(np.asarray(y_val, np.float32)) if has_val else None,
+                sample_weights=array_digest(w_train),
+                y_mean=self._y_mean.tolist(), y_std=self._y_std.tolist())
+        if bool(self.params.get('freeze_state_decision', False)):
+            self._net.capture_state_reference()
+            for parameter in self._net.parameters():
+                parameter.requires_grad_(False)
         if self.name == 'transformer' and bool(self.params.get('adapters_enabled',False)):
             from nilm.v3_runtime.models.task_adapters import finetune_tasks
             self.adapter_training_ = finetune_tasks(self._net,self.params,Xw,yt,w_train,state_y,state_w,
                 Xw_val=Xw_val if has_val else None,power_val=yv if has_val else None,
-                state_val=state_y_val if has_state_val else None)
+                state_val=state_y_val if has_state_val else None,
+                power_context=power_context, power_val_context=power_val_context,
+                y_mean=self._y_mean, y_std=self._y_std)
 
     def _predict_windows(self, Xw: np.ndarray, device):
         """批量前向（返回 torch.Tensor，调用方决定 detach/numpy）。"""
@@ -294,6 +321,14 @@ class _SeqTorchModel(BaseModel):
         return torch.cat(outs, dim=0)
 
     def predict(self, X, index=None) -> np.ndarray:
+        return self._predict_power(X, index=index, reference=False)
+
+    def predict_state_power(self, X, index=None) -> np.ndarray:
+        """Immutable pre-adapter power used ONLY for state policy decisions."""
+        return self._predict_power(X, index=index,
+            reference=bool(self.params.get('freeze_state_decision', False)))
+
+    def _predict_power(self, X, index=None, reference=False) -> np.ndarray:
         import torch
 
         # 每次推理独立解析设备：GPU 机器训练的模型可在 CPU 机器加载推理（反之亦然）
@@ -308,7 +343,7 @@ class _SeqTorchModel(BaseModel):
             bs = int(self.params["batch_size"])
             for start in range(0, len(Xw), bs):
                 xb = torch.from_numpy(np.ascontiguousarray(Xw[start:start + bs])).to(device)
-                out = self._net(xb)
+                out = self._net.forward_reference(xb) if reference else self._net(xb)
                 if isinstance(out, tuple):
                     power_out, logits = out
                     probs.append(torch.sigmoid(logits).cpu().numpy())
@@ -341,7 +376,8 @@ class _SeqTorchModel(BaseModel):
             bs = int(self.params["batch_size"])
             for start in range(0, len(Xw), bs):
                 xb = torch.from_numpy(np.ascontiguousarray(Xw[start:start + bs])).to(device)
-                out = self._net(xb)
+                out = (self._net.forward_reference(xb) if self.params.get('freeze_state_decision', False)
+                       else self._net(xb))
                 if not isinstance(out, tuple):
                     raise RuntimeError("state head is not present in the fitted network")
                 probabilities.append(torch.sigmoid(out[1]).cpu().numpy())
@@ -369,6 +405,9 @@ class _SeqTorchModel(BaseModel):
             self._net = self._build_net(self._n_feat, self._n_out)
             self._net.load_state_dict(net_state)
             self._net.eval()
+            if self.params.get('freeze_state_decision', False):
+                for parameter in self._net.parameters():
+                    parameter.requires_grad_(False)
 
 
 @MODEL_REGISTRY.register("lstm")
@@ -480,6 +519,28 @@ class TransformerDisaggregator(_SeqTorchModel):
                         self.power_adapter=adapter();self.state_adapter=adapter()
                 self.state_head_enabled = bool(p.get("state_head_enabled", False))
                 self.state_head = nn.Linear(d, 1) if self.state_head_enabled else None
+                self.reference_enabled = bool(p.get('freeze_state_decision', False))
+                if self.reference_enabled:
+                    import copy
+                    self.reference_head = copy.deepcopy(self.head)
+                    self.reference_state_head = copy.deepcopy(self.state_head)
+                    for module in (self.reference_head, self.reference_state_head):
+                        if module is not None:
+                            for value in module.parameters():
+                                value.requires_grad_(False)
+
+            def capture_state_reference(self):
+                self.reference_head.load_state_dict(self.head.state_dict())
+                if self.reference_state_head is not None:
+                    self.reference_state_head.load_state_dict(self.state_head.state_dict())
+
+            def forward_reference(self, x):
+                # Share the immutable Encoder; retain only separate reference heads.
+                h = self.enc(self.proj(x) + self.pos[:, :x.shape[1]])[:, -1]
+                power = self.reference_head(h)
+                if self.reference_state_head is not None:
+                    return power, self.reference_state_head(h).squeeze(-1)
+                return power
 
             def forward(self, x):  # x: (B, L, F)
                 h = self.proj(x) + self.pos[:, :x.shape[1]]

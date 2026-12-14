@@ -215,7 +215,8 @@ def test_transformer_inner_refit_smoke_when_torch_installed(tmp_path):
     cfg['models']=[{'name':'transformer','params':dict(window=4,d_model=8,nhead=2,num_layers=1,
         epochs=2,patience=2,batch_size=64,device='cpu',user_balanced=True,
         state_head_enabled=True,state_loss_weight=.5,state_gate_enabled=False,
-        adapters_enabled=True,adapter_hidden=4,adapter_epochs=1,adapter_patience=1)}]
+        adapters_enabled=True,adapter_hidden=4,adapter_epochs=1,adapter_patience=1,
+        freeze_state_decision=reference,power_validation='user_constraints' if reference else 'mse')}]
     task._train_one_fold(pre,users[:-1],[held],cfg,tmp_path,'fold')
     cache=pd.read_csv(tmp_path/'fold/inner_oof/oof_predictions.csv')
     assert np.isfinite(cache.probability).all()
@@ -268,7 +269,8 @@ def test_cache_invalidation_data_and_config(tmp_path):
     assert fingerprint(pre,users[1:],users[:1],cfg)!=key
 
 
-def test_transformer_lightweight_prediction_equivalence(tmp_path):
+@pytest.mark.parametrize('reference', [False, True])
+def test_transformer_lightweight_prediction_equivalence(tmp_path, reference):
     torch=pytest.importorskip('torch');torch.set_num_threads(1)
     pre,cfg=fixture();users=list(pre)
     for value in pre.values():
@@ -277,7 +279,8 @@ def test_transformer_lightweight_prediction_equivalence(tmp_path):
     cfg['models']=[{'name':'transformer','params':dict(window=4,d_model=8,nhead=2,num_layers=1,
         epochs=2,patience=2,batch_size=64,device='cpu',user_balanced=True,
         state_head_enabled=True,state_loss_weight=.5,state_gate_enabled=False,
-        adapters_enabled=True,adapter_hidden=4,adapter_epochs=1,adapter_patience=1)}]
+        adapters_enabled=True,adapter_hidden=4,adapter_epochs=1,adapter_patience=1,
+        freeze_state_decision=reference,power_validation='user_constraints' if reference else 'mse')}]
     cfg['pooled'].update(group_oof={'enabled':False},export_oof_predictions=True)
     task._train_one_fold(pre,users[:-1],users[-1:],cfg,tmp_path,'full')
     cfg['pooled']['inner_lightweight']=True

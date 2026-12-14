@@ -886,6 +886,9 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
     state_head_rows: list[dict] = []
     state_head_post_rows: list[dict] = []
     deployed_state_rows: list[dict] = []
+    state_reference_rows = []
+    record_state_reference = any(spec.get('params', {}).get('freeze_state_decision', False)
+                                 for spec in base_cfg.get('models', []))
     model_selection_validation: dict[str, dict] = {}
     state_power_fusion_by_model: dict[str, dict] = {}
     fusion_metric_rows: list[dict] = []
@@ -970,6 +973,10 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
                 item["final_regression_weight_total"] = float(
                     fit_kwargs["sample_weight"][user_arr[m_train] == uk].sum())
         training_weight_summary_by_model[mname] = training_weight_summary
+        if mname == 'transformer' and params.get('power_validation') == 'user_constraints':
+            fit_kwargs['power_context'] = dict(users=user_arr[m_train], index=idx_all[m_train])
+            fit_kwargs['power_val_context'] = dict(users=user_arr[m_val_model], index=idx_all[m_val_model],
+                constraints=pooled_cfg.get('power_constraints', pooled_cfg.get('group_oof', {})))
         fit_started = time.perf_counter()
         model.fit(Xs[m_train], y_norm[m_train], feature_names=names,
                   X_val=(Xs[m_val_model] if m_val_model.any() else None),
@@ -977,6 +984,8 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
                   index=idx_all[m_train],
                   val_index=(idx_all[m_val_model] if m_val_model.any() else None), **fit_kwargs)
         timing(fold_out, "model_fit", time.perf_counter()-fit_started, model=mname)
+        if hasattr(model, 'training_identity_'):
+            _dump(fold_out / f'{mname}_fit_identity.json', model.training_identity_)
         if hasattr(model, 'adapter_training_'):
             _dump(fold_out / f'{mname}_adapter_training.json', model.adapter_training_)
         prediction_started = time.perf_counter()
@@ -986,17 +995,25 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
             raw = denormalize_target(np.asarray(raw).reshape(-1), caps).reshape(-1, 1)
             raw = apply_constraints(raw, data["pbus"][m_test], nonnegative=not allow_negative,
                                     sum_consistency=False)
+            reference_raw = raw
+            if params.get('freeze_state_decision', False):
+                reference_raw = model.predict_state_power(Xs[m_test], index=idx_all[m_test])
+                reference_raw = denormalize_target(reference_raw.reshape(-1), caps).reshape(-1, 1)
+                reference_raw = apply_constraints(reference_raw, data['pbus'][m_test],
+                    nonnegative=not allow_negative, sum_consistency=False)
             prob = (model.predict_state_probability(Xs[m_test], index=idx_all[m_test])
                     if bool(params.get("state_head_enabled", False)) and hasattr(model, "predict_state_probability")
                     else None)
             for ix, user in enumerate(user_arr[m_test]):
                 oof_prediction_rows.append(dict(model=mname, user_key=user,
                     timestamp=idx_all[m_test][ix].isoformat(), truth=float(y_phys[m_test][ix, 0]),
-                    raw_power=float(raw[ix, 0]), cap=float(pre[user]["cap"]),
+                    raw_power=float(raw[ix, 0]), state_raw_power=float(reference_raw[ix, 0]),
+                    cap=float(pre[user]["cap"]),
                     on_threshold=float(on_thr_map[user]),
                     probability=float(np.asarray(prob).reshape(-1)[ix]) if prob is not None else np.nan))
             timing(fold_out, "oof_prediction", time.perf_counter()-prediction_started, model=mname)
             continue
+        state_predict = model.predict_state_power if params.get('freeze_state_decision', False) else model.predict
         state_gate_calibration_by_model[mname] = {"enabled": False}
         if (mname == "transformer" and bool(params.get("state_head_enabled", False))
                 and hasattr(model, "predict_state_probability")):
@@ -1032,8 +1049,8 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
                 va_u = m_val_calibration & (user_arr == uk)
                 if not tr_u.any() or not va_u.any():
                     continue
-                p_tr_n = model.predict(Xs[tr_u], index=idx_all[tr_u]).reshape(-1)
-                p_va_n = model.predict(Xs[va_u], index=idx_all[va_u]).reshape(-1)
+                p_tr_n = state_predict(Xs[tr_u], index=idx_all[tr_u]).reshape(-1)
+                p_va_n = state_predict(Xs[va_u], index=idx_all[va_u]).reshape(-1)
                 cap_tr = np.array([pre[u]["cap"] for u in user_arr[tr_u]])
                 cap_va = np.array([pre[u]["cap"] for u in user_arr[va_u]])
                 p_tr = denormalize_target(p_tr_n, cap_tr)
@@ -1072,7 +1089,7 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
             # used to fit model weights or generate per-user calibration choices.
             if m_val_policy.any():
                 va_caps = np.asarray([pre[u]["cap"] for u in user_arr[m_val_policy]])
-                va_pred_n = model.predict(Xs[m_val_policy], index=idx_all[m_val_policy]).reshape(-1)
+                va_pred_n = state_predict(Xs[m_val_policy], index=idx_all[m_val_policy]).reshape(-1)
                 va_pred = denormalize_target(va_pred_n, va_caps)
                 va_pred = apply_constraints(va_pred[:, None], data["pbus"][m_val_policy],
                                             nonnegative=not bool(base_cfg.get("preprocess", {}).get("allow_negative_power", False)),
@@ -1145,7 +1162,7 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
         state_power_fusion_by_model[mname] = {"alpha": 0.0, "source": "disabled_no_state_head"}
         if m_val_policy.any():
             policy_mask = m_val_policy
-            sel_norm = model.predict(Xs[policy_mask], index=idx_all[policy_mask]).reshape(-1)
+            sel_norm = state_predict(Xs[policy_mask], index=idx_all[policy_mask]).reshape(-1)
             sel_caps = np.asarray([pre[u]["cap"] for u in user_arr[policy_mask]])
             sel_power = denormalize_target(sel_norm, sel_caps)
             sel_power = apply_constraints(
@@ -1277,6 +1294,12 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
             y_hat_phys = apply_constraints(y_hat_phys, data["pbus"][m],
                                            nonnegative=not allow_negative,
                                            sum_consistency=False)
+            reference_phys = y_hat_phys
+            if params.get('freeze_state_decision', False):
+                reference_norm = model.predict_state_power(Xs[m], index=idx_all[m]).reshape(-1)
+                reference_phys = denormalize_target(reference_norm, caps).reshape(-1, 1)
+                reference_phys = apply_constraints(reference_phys, data['pbus'][m],
+                    nonnegative=not allow_negative, sum_consistency=False)
             state_probability = None
             state_cal = state_gate_calibration_by_model.get(mname, {})
             if state_cal.get("enabled") and hasattr(model, "predict_state_probability"):
@@ -1305,7 +1328,8 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
                 for ix, user in enumerate(user_arr[m]):
                     oof_prediction_rows.append(dict(model=mname, user_key=user,
                         timestamp=idx_all[m][ix].isoformat(), truth=float(y_phys[m][ix, 0]),
-                        raw_power=float(y_hat_phys[ix, 0]), cap=float(pre[user]["cap"]),
+                        raw_power=float(y_hat_phys[ix, 0]), state_raw_power=float(reference_phys[ix, 0]),
+                        cap=float(pre[user]["cap"]),
                         on_threshold=float(on_thr_map[user]),
                         probability=float(state_probability[ix]) if state_probability is not None else np.nan))
             if frozen is not None:
@@ -1336,7 +1360,8 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
             ev = _eval_per_user(y_phys[m], y_hat_phys, user_arr[m], on_thr_map, metric_names)
             results_by_split[mname][split] = ev["pooled_macro"]
             pp = postprocess_calibration_by_model[mname]
-            pp_ev = _postprocessed_eval(y_phys[m], deployed_power[:, 0], user_arr[m], idx_all[m],
+            state_power = reference_phys if params.get('freeze_state_decision', False) else deployed_power
+            pp_ev = _postprocessed_eval(y_phys[m], state_power[:, 0], user_arr[m], idx_all[m],
                                         on_thr_map, pp,
                                         pp["post_min_on"], pp["post_fill_short_off"])
             postprocessed_results_by_split[mname][split] = pp_ev["macro"]
@@ -1368,6 +1393,21 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
                                             "state_probability_threshold": (time_prior["threshold"] if use_prior else state_cal.get("threshold") if path == "state_head" else None),
                                             "post_min_on": (1 if use_prior else state_cal.get("post_min_on") if path == "state_head" else pp["post_min_on"]),
                                             "post_fill_short_off": (0 if use_prior else state_cal.get("post_fill_short_off") if path == "state_head" else pp["post_fill_short_off"])})
+                if split == 'test' and record_state_reference:
+                    ux = np.flatnonzero(user_arr[m] == uk)
+                    if use_prior:
+                        point_state = prior_state
+                    elif path == 'state_head' and state_probability is not None:
+                        point_state = postprocess_contiguous(state_probability[ux], idx_all[m][ux],
+                            state_cal['threshold'], state_cal['post_min_on'], state_cal['post_fill_short_off'])
+                    else:
+                        point_state = postprocess_contiguous(state_power[ux, 0], idx_all[m][ux],
+                            policy_threshold(pp, on_thr_map[uk]), pp['post_min_on'], pp['post_fill_short_off'])
+                    for j, ix in enumerate(ux):
+                        state_reference_rows.append(dict(model=mname, user_key=uk,
+                            timestamp=idx_all[m][ix].isoformat(),
+                            reference_power=float(state_power[ix, 0]),
+                            optimized_power=float(y_hat_phys[ix, 0]), pred_state=int(point_state[j])))
             for uk in sorted(set(user_arr[m].tolist())):
                 row = {"fold": fold_tag, "model": mname, "split": split, "user_key": uk}
                 for mn in metric_names:
@@ -1426,7 +1466,10 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
     if light_inner:
         pd.DataFrame(oof_prediction_rows).to_csv(fold_out/"oof_predictions.csv", index=False)
         _dump(fold_out/"meta.json", dict(train_users=train_users, test_users=test_users,
-                                        inner_lightweight=True))
+            inner_lightweight=True, feature_names=names,
+            caps={u: float(pre[u]['cap']) for u in train_users+test_users},
+            split_days_by_user=day_assign, validation_day_partitions=validation_day_partitions,
+            training_models=base_cfg.get('models', []), provenance=version))
         (fold_out/DONE_MARKER).write_text("complete", encoding="utf-8")
         timing(fold_out, "output_write", time.perf_counter()-output_started)
         return {"inner_lightweight": True}
@@ -1464,6 +1507,8 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
     if daily_rows:
         pd.concat(daily_rows, ignore_index=True).to_csv(
             fold_out / "metrics_daily.csv", index=False, encoding="utf-8")
+    if state_reference_rows:
+        pd.DataFrame(state_reference_rows).to_csv(fold_out/'state_reference_predictions.csv', index=False)
     selection_cfg = pooled_cfg.get("model_selection") or {}
     selected_model, model_selection_decision = _select_model_by_validation(
         model_selection_validation,
@@ -1493,11 +1538,15 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
         "fold": fold_tag, "train_users": train_users, "test_users": test_users,
         "config_sha256": hashlib.sha256(config_json.encode("utf-8")).hexdigest(),
         "training_config_snapshot": config_snapshot,
+        "state_reference_by_model": {spec['name']: ('pre_adapter_shared_encoder_reference_heads'
+            if spec.get('params', {}).get('freeze_state_decision', False) else 'legacy')
+            for spec in base_cfg.get('models', [])},
         "train_sample_count_by_user": train_sample_count_by_user,
         "training_weight_summary_by_model": training_weight_summary_by_model,
         "state_gate_calibration_by_model": state_gate_calibration_by_model,
         "model_selection_validation": model_selection_validation,
-        "model_selection_validation_scope": "legacy_in_user_diagnostics_not_used_for_frozen_selection" if frozen else "training_validation_policy_days",
+        "model_selection_validation_scope": ("reference_state_diagnostics_not_power_selection" if record_state_reference
+            else "legacy_in_user_diagnostics_not_used_for_frozen_selection" if frozen else "training_validation_policy_days"),
         "model_selection_decision": model_selection_decision,
         "selected_model_by_validation": selected_model,
         "selected_power_model_by_validation": frozen["selected_power_model"] if frozen else selected_model,
@@ -1779,13 +1828,19 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         model_name = (user_cfg.get("infer_model") or base_cfg.get("infer_model") or
                       meta.get("selected_model_by_validation") or meta["models"][0])
         frozen = meta.get("group_oof_policy")
+        if (frozen and frozen.get('power_release_status') == 'not_qualified'
+                and not (base_cfg.get('pooled') or {}).get('allow_unqualified_power_infer', False)):
+            raise PooledTaskError(Status.FAILED,
+                'Power bundle is not qualified; research inference requires explicit --allow-unqualified-power')
         if frozen and model_name != meta["selected_model_by_validation"]:
             raise PooledTaskError(Status.FAILED, "OOF bundle forbids infer_model override; remove config override")
         model_path = train_dir / "models" / f"{model_name}.pkl"
         if not model_path.exists():
             raise PooledTaskError(Status.MODEL_NOT_FOUND, f"模型文件缺失: {model_path}")
         model = BaseModel.load(model_path)
-        pred_norm = model.predict(X, index=valid.index).reshape(-1)
+        state_predict = (model.predict_state_power if getattr(model, 'params', {}).get('freeze_state_decision', False)
+                         else model.predict)
+        pred_norm = state_predict(X, index=valid.index).reshape(-1)
         pred = denormalize_target(pred_norm, pre["cap"])
         allow_negative = bool(base_cfg.get("preprocess", {}).get("allow_negative_power", False))
         pred = apply_constraints(pred[:, None], valid["pbus"].to_numpy() * pre["cap"],
@@ -1850,10 +1905,10 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         power_model_name = model_name
         if frozen:
             power_model_name = meta["selected_power_model_by_validation"]
-            if power_model_name == model_name:
+            if power_model_name == model_name and not getattr(model, 'params', {}).get('freeze_state_decision', False):
                 raw_power = pred
             else:
-                power_model = BaseModel.load(train_dir/"models"/f"{power_model_name}.pkl")
+                power_model = model if power_model_name == model_name else BaseModel.load(train_dir/"models"/f"{power_model_name}.pkl")
                 raw_power = denormalize_target(power_model.predict(X, index=valid.index).reshape(-1), pre["cap"])
                 raw_power = apply_constraints(raw_power[:, None], valid["pbus"].to_numpy()*pre["cap"],
                     nonnegative=not allow_negative, sum_consistency=False)[:, 0]
@@ -1921,6 +1976,9 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             "provenance": version,
             "user_key": user_key, "mode": "infer", "model": model_name,
             "power_model": power_model_name, "power_output_variant": "oof_calibrated_power" if frozen else "legacy_fused_power",
+            "power_release_status": frozen.get('power_release_status', 'legacy_unqualified') if frozen else 'legacy_unqualified',
+            "research_unqualified_power_override": bool((base_cfg.get('pooled') or {}).get('allow_unqualified_power_infer', False)),
+            "state_reference_mode": (meta.get('state_reference_by_model') or {}).get(model_name, 'legacy'),
             "universal_dir": str(train_dir), "cap": pre["cap"], "n_points": len(valid),
             "target_component_count": int(pre.get("target_component_count", 1)),
             "target_col_spec": infer_target_spec,

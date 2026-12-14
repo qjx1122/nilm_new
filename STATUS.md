@@ -167,3 +167,10 @@
 - 代码确认P0风险：Adapter无epoch0候选，首轮后即强制选；训练用户均衡MSE、早停点级MSE、选模宏rMAE、验收逐户rMAE/SAE/R²不对齐；功率路径仍影响状态。
 - 建议先epoch0回退/冻结状态决策/目标一致，再稳健+连续窗电量loss，后条件幅值残差，最后复杂专家/解冻表征。均为待验证方案，不实施或宣称收益。
 - 报告追加REPORT_TEST.md“V3功率优先专题”，明细reports/PC_Home_V3_power。补正前专题relative_bias实际为绝对量，方向改由带符号功率分段确认。
+
+## [2026-09-10] 当前续接：V3功率优先代码交付（模式B）
+- 已pull确认695cb01为最新基准；完成V3私有epoch0回退、预训练参考状态隔离、约束早停/选模、Huber/锚定/连续窗能量可选profile与诊断缓存。V1/V2及无关reports未改。
+- 新CLI --power-profile epoch0/safe/robust/energy，默认legacy；新profile的状态参考为同折预训练，不是旧V3B固定包。新not_qualified包普通推理默认拒绝，研究override显式记录。
+- 已静态检查AST/命名空间/V1 64项hash/diff。训练、推理、pytest均未执行，模式B等待用户本地结果；不能声称通过测试或优化收益。
+- 指南docs/V3_DUAL_ADAPTER_GUIDE.md第10节给环境、测试、safe无Adapter/启用对照、比较工具、robust/energy、final和回收。先新测试与check，不重复制已有data_v3、不覆盖旧输出、不旧目录resume。
+- 待回收：pytest完整汇总、safe两组ZIP及--include-oof缓存、compare_v3_power_runs输出、逐户功率/状态验收、epoch0回退与fit身份记录。复杂条件幅值/专家/解冻阶段暂未实施。
