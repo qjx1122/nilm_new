@@ -1,0 +1,6 @@
+{
+  "reference_comparison_passed": true,
+  "folds": 1,
+  "rows": 73734,
+  "note": "Pretraining and reference consistency only; NOT power improvement or deployment acceptance"
+}

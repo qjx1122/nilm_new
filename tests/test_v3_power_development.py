@@ -186,3 +186,26 @@ def test_formal_profiles_remain_nested():
         transformer=next(s['params'] for s in cfg['models'] if s['name']=='transformer')
         assert transformer['user_balanced'] is True
         assert transformer['state_head_enabled'] is True
+
+
+@pytest.mark.parametrize('model,key,left,right,expected', [
+    ('ridge','probability','','',True),
+    ('ridge','probability','nan','',True),
+    ('ridge','probability','','0.5',False),
+    ('transformer','probability','0.5','0.5',True),
+    ('transformer','reference_power','10','11',False)])
+def test_comparator_handles_absent_ridge_probability(model,key,left,right,expected):
+    import importlib.util
+    from pathlib import Path
+    spec=importlib.util.spec_from_file_location('dev_comparison_values',Path('scripts/compare_v3_development.py'))
+    mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+    assert mod.equal_reference_value(key,left,right,model) is expected
+
+
+@pytest.mark.parametrize('key,value', [('probability',''),('probability','nan'),('reference_power','inf')])
+def test_comparator_rejects_missing_transformer_reference(key,value):
+    import importlib.util
+    from pathlib import Path
+    spec=importlib.util.spec_from_file_location('dev_comparison_nonfinite',Path('scripts/compare_v3_development.py'))
+    mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+    with pytest.raises(ValueError):mod.equal_reference_value(key,value,value,'transformer')

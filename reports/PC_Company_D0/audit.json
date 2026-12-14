@@ -1,0 +1,192 @@
+{
+  "dev0_off": {
+    "archive": "output_tmp/PC-Company/v3_development/dev0_off/20261214_184022_loo_safe_no_adapters_dev_d0.zip",
+    "manifest_files": 19,
+    "manifest_bad": [],
+    "prediction_sha256": "052589fce72f67bfcf7829f3debbc84c7f4d4d4211ec0ef320ac58e692ee56bb",
+    "prediction_rows": 73734,
+    "metrics_recomputed": 82,
+    "max_metric_error": 7.673861546209082e-13,
+    "summary": {
+      "command": [
+        "D:\\Anaconda\\envs\\nilm_v3\\python.exe",
+        "-X",
+        "utf8",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\scripts\\run_v3_pooled.py",
+        "--stage",
+        "train",
+        "--base-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\dev0_off\\20261214_184022_loo_safe_no_adapters_dev_d0\\runtime_base.yaml",
+        "--time-filter-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\dev0_off\\20261214_184022_loo_safe_no_adapters_dev_d0\\time_filters.json",
+        "--data-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\data_v3",
+        "--output-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\dev0_off\\20261214_184022_loo_safe_no_adapters_dev_d0\\artifacts",
+        "--users",
+        "800080270709_4200904707304",
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269",
+        "800080270870_4200008003791",
+        "--loo"
+      ],
+      "seconds": 64.96900000004098,
+      "process_exit_code": 0,
+      "stage": "loo",
+      "ridge_smoke": false,
+      "baseline": false,
+      "power_profile": "safe",
+      "passed": false,
+      "evaluation_scope": "development",
+      "power_release_status": "research_only",
+      "development": "d0",
+      "execution_completed": true
+    },
+    "cuda_3080_logged": true,
+    "early_stop_lines": [
+      "2026-12-14 18:41:23,497 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 25（best val_loss=0.291599）"
+    ],
+    "timing": [
+      {
+        "stage": "inner_oof",
+        "seconds": 2.12998129427433e-05
+      },
+      {
+        "stage": "fold_preparation",
+        "seconds": 0.6136106001213193
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 0.028193300124257803,
+        "model": "ridge"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 0.4794714003801346,
+        "model": "ridge"
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 45.4902086998336,
+        "model": "transformer"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 2.8320899000391364,
+        "model": "transformer"
+      },
+      {
+        "stage": "output_write",
+        "seconds": 0.6537437001243234
+      },
+      {
+        "stage": "fold_total",
+        "seconds": 50.49371479963884,
+        "complete": true
+      }
+    ],
+    "model_weights_count": 0
+  },
+  "dev0_on": {
+    "archive": "output_tmp/PC-Company/v3_development/dev0_on/20261214_184132_loo_safe_dev_d0.zip",
+    "manifest_files": 20,
+    "manifest_bad": [],
+    "prediction_sha256": "052589fce72f67bfcf7829f3debbc84c7f4d4d4211ec0ef320ac58e692ee56bb",
+    "prediction_rows": 73734,
+    "metrics_recomputed": 82,
+    "max_metric_error": 7.673861546209082e-13,
+    "summary": {
+      "command": [
+        "D:\\Anaconda\\envs\\nilm_v3\\python.exe",
+        "-X",
+        "utf8",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\scripts\\run_v3_pooled.py",
+        "--stage",
+        "train",
+        "--base-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\dev0_on\\20261214_184132_loo_safe_dev_d0\\runtime_base.yaml",
+        "--time-filter-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\dev0_on\\20261214_184132_loo_safe_dev_d0\\time_filters.json",
+        "--data-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\data_v3",
+        "--output-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\dev0_on\\20261214_184132_loo_safe_dev_d0\\artifacts",
+        "--users",
+        "800080270709_4200904707304",
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269",
+        "800080270870_4200008003791",
+        "--loo"
+      ],
+      "seconds": 71.93800000008196,
+      "process_exit_code": 0,
+      "stage": "loo",
+      "ridge_smoke": false,
+      "baseline": false,
+      "power_profile": "safe",
+      "passed": false,
+      "evaluation_scope": "development",
+      "power_release_status": "research_only",
+      "development": "d0",
+      "execution_completed": true
+    },
+    "cuda_3080_logged": true,
+    "early_stop_lines": [
+      "2026-12-14 18:42:33,670 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 25（best val_loss=0.291599）"
+    ],
+    "timing": [
+      {
+        "stage": "inner_oof",
+        "seconds": 2.2300053387880325e-05
+      },
+      {
+        "stage": "fold_preparation",
+        "seconds": 0.6038083997555077
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 0.027683999855071306,
+        "model": "ridge"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 0.5457063000649214,
+        "model": "ridge"
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 52.2839481998235,
+        "model": "transformer"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 3.1440285998396575,
+        "model": "transformer"
+      },
+      {
+        "stage": "output_write",
+        "seconds": 0.8091800003312528
+      },
+      {
+        "stage": "fold_total",
+        "seconds": 57.839141599833965,
+        "complete": true
+      }
+    ],
+    "model_weights_count": 0
+  }
+}

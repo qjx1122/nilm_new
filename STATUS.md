@@ -205,3 +205,10 @@
 ## [2026-09-10] 研发测试真实状态监督配置修复
 - 用户实测64通过1失败：测试夹具漏user_balanced导致state_target=None。已补齐夹具并在研发入口提前拒绝缺少user_balanced/state_head_enabled的配置；正式safe配置本身正确，Adapter标签保护保留。
 - 新增两项拒绝用例与正式profile配置断言；仅静态核查，四份测试预计67项待本地执行。原失败点之后的reference/身份/标签隔离断言仍待实测；先测试通过再D0。
+
+## [2026-09-10] PC-Company D0产物分析完成
+- 已pull20176a7，分析两包D0（7c5699a训练），实际留出870，10户/9组训练；39项清单hash、每包82行指标及宏汇总从逐点复核，off/on73734行CSV完全相同。
+- safe功率Adapter6epoch全部验证排名劣于epoch0，失败户5→8，回退生效但没有功率收益。870 TF rMAE .065181/SAE .487828/R² .533350，累计比 .512172；Ridge .105077/.209313/.501360，均功率未通过。
+- TF参考F1 .877152/FPR .179940，off/on不变不等于已达门槛；固定10W无后处理诊断，不是旧线上状态函数。40天TF全部低估，主要中高功率幅值不足。
+- 报告REPORT_TEST.md末节，复核脚本analyze_v3_development_results.py，明细reports/PC_Company_D0。比较器已修Ridge probability空字段，新增测试未pytest；未训练/推理。
+- 下一步同预设划分robust/energy单变量，先看验证约束是否改善再D1/D2/Q，不按870标签调比例/挑epoch。当前不建议仅因保护正常就扩大safe完整Q。

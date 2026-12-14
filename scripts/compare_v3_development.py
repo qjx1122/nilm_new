@@ -12,6 +12,22 @@ def load(path):
     return json.loads(path.read_text(encoding='utf-8'))
 
 
+
+def equal_reference_value(key, left, right, model):
+    # pandas exports Ridge's intentionally absent probability as an empty field.
+    def parse(value):
+        if key == 'probability' and model == 'ridge' and value.strip().lower() in {'', 'nan'}:
+            return None
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError('Nonfinite reference evidence: '+key)
+        return number
+    x, y = parse(left), parse(right)
+    if x is None or y is None:
+        return x is None and y is None
+    return math.isclose(x,y,rel_tol=1e-7,abs_tol=1e-7)
+
+
 def compare(off, on):
     if load(off/'input_manifest.json') != load(on/'input_manifest.json'):
         raise ValueError('Active data hashes or development roles differ')
@@ -50,8 +66,7 @@ def compare(off, on):
                     if key == 'raw_power':
                         continue  # The optimized power is deliberately allowed to change.
                     if key in {'reference_power','probability'}:
-                        vx, vy = float(x[key]), float(y[key])
-                        same = (math.isnan(vx) and math.isnan(vy)) or math.isclose(vx,vy,rel_tol=1e-7,abs_tol=1e-7)
+                        same = equal_reference_value(key,x[key],y[key],x['model'])
                     else:
                         same = x[key] == y[key]
                     if not same:
