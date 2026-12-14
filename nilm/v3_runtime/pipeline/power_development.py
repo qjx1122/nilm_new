@@ -66,6 +66,9 @@ def run_development(pre, users, cfg, out, trainer, version):
     if len(names) != len(set(names)) or set(names)-{'ridge','transformer'}:
         raise ValueError('development supports unique Ridge/Transformer candidates only')
     for s in cfg['models']:
+        if s['name'] == 'transformer' and (not s['params'].get('user_balanced') or
+                                          not s['params'].get('state_head_enabled')):
+            raise ValueError('power development requires user_balanced=true and state_head_enabled=true for real state-target supervision')
         if s['name'] == 'transformer' and (not s['params'].get('freeze_state_decision') or
                                           s['params'].get('state_gate_enabled')):
             raise ValueError('power development requires frozen reference and no state gate')

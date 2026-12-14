@@ -313,3 +313,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Development paired identity/reference comparis
 ```
 
 断点恢复沿用相同全部参数加--resume具体run，不能改stage/profile/组/源码/数据（新版本修改源码后旧run不应resume）。研究模式输入内容hash改变会拒绝。当前仅完整fold级恢复，不是epoch级。回收两组ZIP、比较结果、pytest汇总；仅据真实记录下结论。
+
+研发监督配置约束：当前pooled调用链通过`user_balanced=true`构造Transformer真实状态标签；研发要求同时启用`state_head_enabled=true`。四个正式功率profile已包含这两项，自定义配置不得省略；研发入口会提前拒绝。测试夹具同样必须配置，不能通过关闭Adapter真实标签保护绕过。

@@ -1823,3 +1823,10 @@ D2/Q：研发时固定报告TF和Ridge各自结果，不能按每个测试户选
 - 新测试tests/test_v3_power_development.py涵盖计划计数/共享现场/非法组合、非嵌套调度、研究包拒绝、显式回退拦截、CPU off/on reference与外部标签不影响fit、打包opt-in、比较器篡改、CLI非法组合和原正式配置保留；均未执行。
 - 已执行：70个相关Python AST、V3命名空间静态检查、64项V1 manifest hash及diff检查。无训练/推理/pytest，不宣称测试通过或已加速/增益。V1/V2源码与无关PDF/reports未纳入。
 - 用户本地：docs/V3_DUAL_ADAPTER_GUIDE.md第11节给环境/四份测试/计划/D0 off-on/D1-D2/Q及比较工具命令；先四份pytest零失败、stage check、plan-only，再D0。根据真实结果决定晋级，不机械全部跑完。回收两组ZIP、比较输出、pytest摘要；最终需独立数据验收，不降低逐户门槛。
+
+## [2026-09-10] D0研发测试状态标签缺失修复
+- 用户在6effb3d实测64 passed/1 failed；失败位于CPU研发off/on夹具的on分支，fit收到state_target=None，被Adapter真实状态标签保护正确拒绝。
+- 根因：dev_fixture漏user_balanced=True；pooled_task当前仅在Transformer user_balanced分支构造state_target/state_target_val及状态权重。off分支虽然能训练，但原测试未真正覆盖期望的联合监督。正式epoch0/safe/robust/energy配置均已含user_balanced=true/state_head_enabled=true，并非用户环境或数据问题。
+- 修复：夹具补齐user_balanced=True；研发入口明确要求当前支持的user_balanced及state_head_enabled配置，缺失则训练前拒绝，不移除真实标签保护、不修改正式模型训练/损失语义。新增两种缺失配置拒绝测试，并将正式profile监督配置加入现有回归断言。
+- 验证边界：本轮只执行AST、V1 hash、diff静态检查，未pytest/训练/推理。修复后预计四文件67项（无skip时），实际结果待用户本地。原失败点后的reference、身份与标签隔离断言此前尚未走到，不能宣称已通过。
+- 用户复验：pull后在nilm_v3重跑四份V3测试，零失败再stage check与D0 plan-only；失败时不启动D0正式研发。已有研发若有产物，新源码不强行resume。

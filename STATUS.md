@@ -201,3 +201,7 @@
 - 研发不导出权重，root/fold research_only明确拦截推理；输入SHA/角色/训练身份/逐点reference可比较，新增compare_v3_development.py。未实现共享预训练缓存。
 - 模式B只做AST/命名空间/V1 64 hash/diff，未运行pytest/模型。新增test_v3_power_development.py待用户本地；执行指南第11节（先四份测试/check/plan，再D0 off/on，比较后再D1/D2，候选冻结恢复Q）。
 - 本轮改动源码，旧safe运行不要升级后强行resume；保留旧环境完成或新输出根重跑。独立部署验收仍待新数据与正式完整流程。
+
+## [2026-09-10] 研发测试真实状态监督配置修复
+- 用户实测64通过1失败：测试夹具漏user_balanced导致state_target=None。已补齐夹具并在研发入口提前拒绝缺少user_balanced/state_head_enabled的配置；正式safe配置本身正确，Adapter标签保护保留。
+- 新增两项拒绝用例与正式profile配置断言；仅静态核查，四份测试预计67项待本地执行。原失败点之后的reference/身份/标签隔离断言仍待实测；先测试通过再D0。

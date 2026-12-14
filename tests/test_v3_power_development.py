@@ -35,7 +35,7 @@ def dev_fixture():
                          group_oof=dict(enabled=False), inner_lightweight=True)
     cfg['models'] = [dict(name='transformer', params=dict(window=4, d_model=8, nhead=2,
         num_layers=1, dim_feedforward=16, dropout=0., epochs=1, patience=1,
-        batch_size=64, device='cpu', state_head_enabled=True, state_gate_enabled=False,
+        batch_size=64, device='cpu', user_balanced=True, state_head_enabled=True, state_gate_enabled=False,
         freeze_state_decision=True, adapters_enabled=False, adapter_hidden=4,
         adapter_epochs=1, adapter_patience=1, power_validation='user_constraints'))]
     return pre, cfg, held
@@ -59,11 +59,13 @@ def test_research_orchestration_uses_only_planned_fits(tmp_path):
     assert (tmp_path/'development_summary.json').exists()
 
 
-@pytest.mark.parametrize('change', ['nested','unfrozen','missing_user'])
+@pytest.mark.parametrize('change', ['nested','unfrozen','unbalanced','no_state_head','missing_user'])
 def test_research_invalid_configuration_refused(tmp_path, change):
     pre,cfg,held=dev_fixture()
     if change=='nested':cfg['pooled']['group_oof']['enabled']=True
     if change=='unfrozen':cfg['models'][0]['params']['freeze_state_decision']=False
+    if change=='unbalanced':cfg['models'][0]['params']['user_balanced']=False
+    if change=='no_state_head':cfg['models'][0]['params']['state_head_enabled']=False
     if change=='missing_user':pre.pop(held)
     with pytest.raises(ValueError):run_development(pre,list(pre),cfg,tmp_path,lambda *a: pytest.fail('must not fit'),{})
 
@@ -181,3 +183,6 @@ def test_formal_profiles_remain_nested():
         cfg=yaml.safe_load(Path(f'configs/base_v3_power_{name}.yaml').read_text())
         assert cfg['pooled']['group_oof']['enabled'] is True
         assert not cfg['pooled'].get('power_development')
+        transformer=next(s['params'] for s in cfg['models'] if s['name']=='transformer')
+        assert transformer['user_balanced'] is True
+        assert transformer['state_head_enabled'] is True
