@@ -1,0 +1,162 @@
+{
+  "source": "output_tmp/PC-Company/v3_group_oof/v3a/20261214_120900_loo.zip",
+  "timing_files": 110,
+  "subprocess_seconds": 7986.25,
+  "note": "Nested/cumulative timers; sums are not additive. Repeated attempts are retained; active fits are not yet timed. Subprocess seconds exclude final packaging.",
+  "malformed_lines": [],
+  "stages": [
+    {
+      "scope": "inner",
+      "stage": "fold_preparation",
+      "model": "",
+      "count": 90,
+      "sum_seconds": 56.78978859866038,
+      "median_seconds": 0.6173407000023872,
+      "max_seconds": 0.9650308000855148
+    },
+    {
+      "scope": "inner",
+      "stage": "fold_total",
+      "model": "",
+      "count": 90,
+      "sum_seconds": 6897.57604440162,
+      "median_seconds": 67.6453682500869,
+      "max_seconds": 189.2182227000594
+    },
+    {
+      "scope": "inner",
+      "stage": "inner_oof",
+      "model": "",
+      "count": 90,
+      "sum_seconds": 0.002113101538270712,
+      "median_seconds": 2.114987000823021e-05,
+      "max_seconds": 6.769970059394836e-05
+    },
+    {
+      "scope": "inner",
+      "stage": "model_fit",
+      "model": "ridge",
+      "count": 90,
+      "sum_seconds": 2.2794494004920125,
+      "median_seconds": 0.023177800001576543,
+      "max_seconds": 0.07423829985782504
+    },
+    {
+      "scope": "inner",
+      "stage": "model_fit",
+      "model": "transformer",
+      "count": 90,
+      "sum_seconds": 6709.8927691015415,
+      "median_seconds": 65.48702965024859,
+      "max_seconds": 186.45681090001017
+    },
+    {
+      "scope": "inner",
+      "stage": "oof_prediction",
+      "model": "ridge",
+      "count": 90,
+      "sum_seconds": 45.216816200874746,
+      "median_seconds": 0.5019487000536174,
+      "max_seconds": 1.03899409994483
+    },
+    {
+      "scope": "inner",
+      "stage": "oof_prediction",
+      "model": "transformer",
+      "count": 90,
+      "sum_seconds": 58.974347601644695,
+      "median_seconds": 0.6597839500755072,
+      "max_seconds": 1.392915100324899
+    },
+    {
+      "scope": "inner",
+      "stage": "output_write",
+      "model": "",
+      "count": 90,
+      "sum_seconds": 4.516916701570153,
+      "median_seconds": 0.04986179992556572,
+      "max_seconds": 0.10731009999290109
+    },
+    {
+      "scope": "inner",
+      "stage": "policy_search",
+      "model": "",
+      "count": 10,
+      "sum_seconds": 112.03371710004285,
+      "median_seconds": 11.273139249999076,
+      "max_seconds": 11.59097500005737
+    },
+    {
+      "scope": "outer",
+      "stage": "diagnostics_and_predictions",
+      "model": "ridge",
+      "count": 10,
+      "sum_seconds": 27.070211299695075,
+      "median_seconds": 2.696949650067836,
+      "max_seconds": 2.9298847997561097
+    },
+    {
+      "scope": "outer",
+      "stage": "diagnostics_and_predictions",
+      "model": "transformer",
+      "count": 10,
+      "sum_seconds": 100.31081290030852,
+      "median_seconds": 10.093906300142407,
+      "max_seconds": 10.501458500046283
+    },
+    {
+      "scope": "outer",
+      "stage": "fold_preparation",
+      "model": "",
+      "count": 10,
+      "sum_seconds": 6.9705943004228175,
+      "median_seconds": 0.7049058000557125,
+      "max_seconds": 0.796715899836272
+    },
+    {
+      "scope": "outer",
+      "stage": "fold_total",
+      "model": "",
+      "count": 10,
+      "sum_seconds": 7970.39651740063,
+      "median_seconds": 777.0702344998717,
+      "max_seconds": 1081.9574968996458
+    },
+    {
+      "scope": "outer",
+      "stage": "inner_oof",
+      "model": "",
+      "count": 10,
+      "sum_seconds": 7014.72291349899,
+      "median_seconds": 640.5940433999058,
+      "max_seconds": 977.3483834997751
+    },
+    {
+      "scope": "outer",
+      "stage": "model_fit",
+      "model": "ridge",
+      "count": 10,
+      "sum_seconds": 0.24943030020222068,
+      "median_seconds": 0.024516599951311946,
+      "max_seconds": 0.027548300102353096
+    },
+    {
+      "scope": "outer",
+      "stage": "model_fit",
+      "model": "transformer",
+      "count": 10,
+      "sum_seconds": 815.9715018002316,
+      "median_seconds": 73.67922815028578,
+      "max_seconds": 153.8650342002511
+    },
+    {
+      "scope": "outer",
+      "stage": "output_write",
+      "model": "",
+      "count": 10,
+      "sum_seconds": 1.0082196001894772,
+      "median_seconds": 0.09335119999013841,
+      "max_seconds": 0.13166549988090992
+    }
+  ]
+}

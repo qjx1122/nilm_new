@@ -1643,3 +1643,102 @@ L = mean_user[Huber(uhat-u) + λ_on*L_on + λ_off*L_off + λ_E*L_energy] + λ_an
 - scripts/analyze_pc_company_power.py：标准库只读分析器；运行 `python scripts/analyze_pc_company_power.py`，不触发训练/推理/pytest。
 - reports/PC_Company_V3_power：audit.json（清单/隔离/来源）、selected_power_by_user.csv、per_model_power.csv、power_bands.csv、summary.json、adapter_power_early_stopping.json、paired_training_identity.json。
 - 本轮已实际执行分析脚本与汇总交叉核验；静态检查另行记录，不将分析运行称为模型测试通过。结论：当前V3B功率不建议晋级为已达标通用模型；可保留为消融基线，按新safe方案继续验证。
+
+## [2026-09-10] safe --no-adapters LOO执行耗时分析与提速方案（模式B）
+
+### 1. 范围与结论
+命令：`python scripts/run_v3_group_oof.py --stage loo --power-profile safe --no-adapters --data-root data_v3 --output-root outputs_v3/v3p0 --confirm-sites --include-oof`。
+已先保全恢复快照后FF同步远端26607f0；本轮只静态审阅及读取已有计时，不执行训练/推理/pytest，不修改runtime或配置。未提供本次safe运行的日志/硬件，不能认定当前卡死或给出其精确预计剩余时间。
+
+**核心原因：--no-adapters只关闭任务适配，不跳过Transformer联合预训练。10组嵌套OOF仍串行执行90次内层+10次外层，共100次Transformer和100次Ridge拟合。默认150预训练epochs/patience20。** 最大配置上限15000个Transformer训练epoch（实际早停），不是只训练一次模型；每次样本数不同，不能直接拿单次全量时间乘100。
+
+### 2. 源码调用链与开销
+- scripts/run_v3_group_oof.py：选择base_v3_power_safe.yaml，仅把Transformer adapters_enabled改false；创建时间戳run，启动run_v3_pooled子进程；stdout/stderr重定向training.log，终端通常只显示Training log，安静不等于挂起。
+- pooled_task.py run_pooled_train：外层fold串行；每折先build_oof。
+- pipeline/group_oof.py build_oof：每个外层训练集9组，再串行留一组拟合9次；inner_cfg关闭进一步嵌套，默认inner_lightweight=true，已只保留内层必要预测，不是递归爆炸。不能再通过重复加light参数提速。
+- 每次fit仍训练Ridge和Transformer。safe使用冻结参考状态、约束功率选策；无Adapter时不运行Adapter30epochs微调循环，但保留150epochs联合MSE+BCE预训练及验证。约束式Adapter早停在此命令中不是主要开销。
+- seq_models.py：window96、d_model64、nhead4、2层、FF128、dropout0.1；默认batch256/device auto。训练每个batch将NumPy滑窗拷贝并送设备；每epoch做完整验证。验证当前一次将全部Xw_val送设备，不是分批验证，可能带来显存峰值/OOM；不能看到显存高就直接增大batch。
+- _padded_windows：按用户/时间缺口分段后concatenate；多段情况下会物化N×96×F float32窗口，不始终是零拷贝。主机内存不足导致换页时CPU/GPU均可能等待；不能擅改窗口/跨缺口规则消除这一开销。
+- 训练每batch float(loss.detach())会造成CUDA标量同步；CPU拷贝、Python循环和GPU计算交错，GPU利用率低不必然意味着未启用GPU。
+- safe轻量内层对同一测试X分别调用predict、predict_state_power、predict_state_probability；它们各跑Encoder。无Adapter且参考头刚复制时raw/reference功率相同，但当前仍有3次Encoder前向。外层还对train/val/test做完整诊断与状态校准，多次前向。这是可消除的推理重复，不是3次训练。
+- group_oof policy_search在缓存预测上搜阈值/后处理/功率校准，不为每个候选重新训练。safe逐户约束比普通均值排序增加CPU工作；不能把候选数乘进训练次数。
+- pbus_mode=auto当前明确使用fallback，不再训练raw/scaled两套候选；不是当前100次之外再翻倍。
+- fold_cache每次计算数据/配置/源码fingerprint，完成时hash输出；checkpoint包含外层权重，I/O有成本，但保障断点完整性，不建议直接禁用。
+
+### 3. 已有实测耗时证据，不冒充当前safe计时
+读取PC-Company旧V3A无Adapter归档20261214_120900_loo（不是当前safe）：
+- 子进程时间7986.25秒=133.10分钟=2.218小时。
+- 90次内层Transformer fit累计约6710秒=111.8分钟，单次中位65.49秒。
+- 10次外层Transformer fit累计约818秒=13.6分钟，单次中位73.68秒。
+- 100次Transformer fit合计约125.5分钟，占子进程约94.3%。其余包括准备/预测/搜索/缓存等约7.6分钟，不是单独测得的磁盘耗时。
+- 10次内层policy_search累计约111秒=1.85分钟；90次TF内层预测约58秒；10次外层TF诊断约101秒。旧配置无safe参考额外前向，不能用这些数值精确估计safe额外开销。
+- 此证据优先支持“预训练次数×每次训练成本”为主要历史瓶颈。即使理想消除该历史运行全部非fit开销，理论也只省约5.7%；当前safe是否相同占比需本次timing确认。
+- B归档run_summary约1.895小时，但累计model_fit约2.628小时且有91条inner Ridge记录，说明汇总与追加计时不是可直接加和的同一单次墙钟；可能含多次尝试/恢复，不能据此说B比A更快。计时缺attempt ID，不推断具体原因。
+- timing.jsonl阶段嵌套：外层fold_total已含inner_oof，inner_oof已含内层fold_total、policy_search；禁止把全部stage求和。run_summary.seconds从子进程启动到退出，不包含后续ZIP打包。
+
+### 4. include-oof影响哪个阶段
+- 内层oof_predictions.csv是拟合冻结策略所必需，即使不加--include-oof也会生成。该参数只决定最终ZIP是否附带逐点CSV，**删除它不减少模型训练或OOF计算**。
+- package先读取文件SHA256，再ZIP_DEFLATED再次读盘压缩。每个外层目录既有9份分组缓存，又有其合并缓存；全程约90份分组+10份合并，内容有重复，打包会放大I/O/CPU成本。run_summary已写完后若仍不返回，可重点看ZIP大小是否增长/进程CPU和磁盘，不要误判训练未完成。
+- 自动打包不能通过现有CLI彻底关闭；不加include-oof只能缩小归档，之后--package仍会重新完整打包，并覆盖同名ZIP。可先备份小包；不运行多个同时写同一ZIP的打包进程。
+
+### 5. 立即可执行的措施（不改评估协议）
+1. 首先确认GPU实际可用，查看training.log中的设备记录，不只看装了CUDA Toolkit。auto发现CUDA不可用会回落CPU；安装GPU版Torch应另按匹配驱动/版本选择，不能盲目覆盖正在运行环境。
+2. 使用本地SSD、短路径、足够RAM/空闲磁盘；避免网络盘/同步目录。Windows杀毒扫描可能影响大量CSV/权重写盘，但未测量前只是可能性，不建议关闭安全防护。
+3. 当前训练若正常推进不要因“无Adapter”就重跑；另开终端tail日志。已完成折可resume，当前未完成fit没有epoch级恢复，重启需重训该fit。
+4. 断点恢复必须指向具体时间戳run，而非outputs_v3/v3p0父目录；同stage/profile/no-adapters/data-root/site-map/full-inner配置，源码/依赖/数据不变才可复用。更改源码/配置会被拒绝或fingerprint失效，不绕过hash。
+5. 下次新运行可先不加include-oof，训练完成并检查后再单独打全包用于逐点状态对照；只是推迟归档成本，完整对照仍需缓存，不把它当训练加速。
+6. 不启动多个100-fit任务争抢同一张GPU；多GPU并行需独立折调度与进程绑卡，当前runner无--jobs/--fold/--device CLI。
+
+### 6. 建议后续实现的结构性提速（本轮仅方案，未实施）
+**P1：同一折联合预测缓存（低风险，主要减少推理）**
+- 新增一次forward同时返回optimized_power/reference_power/probability，共享同一次Encoder输出；按X/index/模型快照缓存。no-adapters可验证两个功率头一致后复用，不能把该特例误用到启用Adapter。
+- eval/no_grad、不跨用户/缺口拼窗，保留全部约束/校准；对照旧接口逐点功率概率和选策/混淆矩阵一致。此项不会消除100次预训练，不承诺数倍总提速。
+
+**P2：safe关/开Adapter共享同折预训练快照（最适合当前配对流程）**
+- 两组独立跑原本共200次预训练，可改100次联合预训练+启用组功率Adapter训练。只保存并复用同一折的预训练权重/归一化/优化所需上下文，不复用优化后任务头；off/on各自重新形成预测和策略。
+- key至少包含有序训练用户/样本/日期划分、特征/scaler/cap、预处理/权重、架构/种子、源码/依赖及预训练配置；排除外层测试标签。不能直接拿历史legacy A的完整模型给safe B，也不能加载包含留出组的final全量Encoder。
+- 对两组完整实验的“预训练部分”理想可减约一半，不是对当前单次off命令减半。还需保留fold隔离、随机数状态与状态参考hash，测试后才能声明等价。
+
+**P3：90次内层中的对称训练集合复用（收益大、验证要求高）**
+- 外层排除A、内层排除B与外层排除B、内层排除A均训练其余8组；有序排除对90个，但无序训练集合仅C(10,2)=45。理论可训练45个8组模型+10个9组外层模型=55次，较100次少45次fit。
+- 当前cache按折目录、包含train/test和配置，不支持该跨目录复用；不能手动复制checkpoint骗过校验。
+- 必须证明有序训练数组/seed/训练验证切分、cap/scaler、用户权重完全一致；同一8组模型分别在A/B预测。特别是各外层fold的power_constraints、阈值、元信息不得混用；不能缓存fit_policies结果跨外层共享，不能引入任一外层测试组到模型fit。
+- 如果这些条件不相同就不复用。先做逐点等价/泄漏测试，理论45%次数节省不等于45%墙钟节省。
+
+**P4：优化单次训练吞吐（可能改变数值，单独消融）**
+- 分批验证并保持原MSE/BCE样本加权口径，降低显存峰值；浮点求和顺序可能改变早停，需回归。
+- 延迟每batch loss.item同步，epoch末再汇总；CPU窗口按需gather、固定页内存/异步传输、合适线程数，避免重复物化。需实际profile，DataLoader多worker在Windows可增加复制和启动成本，并非越多越快。
+- AMP/bfloat16、TF32、更大batch或torch.compile可能提高吞吐，但会改变数值轨迹/早停，compile在100次小模型重建中还有编译开销。必须显式配置、留可比基线，不宣称逐位等价。增batch也改变梯度步数，不能直接替代已有配对结果。
+
+**P5：只用于冒烟，不用于正式验收**
+- --ridge-smoke不训练TF，可检查数据/OOF/打包，但不能验证Transformer/参考状态隔离。
+- 降epochs/patience/window/模型宽度、减少折数、--baseline取消内层OOF均改变实验；当前CLI没有epochs/window覆盖选项，不能给虚构参数。若需快测应新建V3 debug profile与输出根，禁止覆盖safe正式配置、禁止与正式结果混报。
+
+### 7. 用户本地诊断命令与回收
+保持模式B；另开PowerShell终端执行（不启动训练）：
+```powershell
+# 先选实际时间戳目录，避免选错并发/旧run。
+Get-ChildItem outputs_v3/v3p0 -Directory | Sort-Object LastWriteTime -Descending | Select-Object Name,LastWriteTime
+$Run = Read-Host '输入具体时间戳run目录完整路径'
+Get-Content (Join-Path $Run 'training.log') -Tail 80 -Wait
+# Ctrl+C只结束本终端tail，不在训练终端中断。
+```
+```powershell
+python -c "import torch; print('torch',torch.__version__,'build_cuda',torch.version.cuda,'available',torch.cuda.is_available()); print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
+nvidia-smi
+# 新增脚本只读已有计时，活动fit完成前不会出现该fit的model_fit记录。
+python scripts/summarize_v3_timing.py "$Run" --out timing_diagnostic.json
+```
+断点恢复示例，仅在原训练已退出、确认源码/配置/环境保持一致时：
+```powershell
+python scripts/run_v3_group_oof.py --stage loo --power-profile safe --no-adapters --data-root data_v3 --output-root outputs_v3/v3p0 --confirm-sites --include-oof --resume "$Run"
+```
+训练已完成后单独打完整包示例（可能覆盖已有ZIP）：
+```powershell
+python scripts/run_v3_group_oof.py --package "$Run" --include-oof
+```
+回收timing_diagnostic.json、training.log末段/完整日志、runtime_base.yaml、environment.json、GPU型号/驱动和内存/磁盘情况；若有run_summary.json一并提供。不要只发终端安静截图。分析器只统计已有记录，重复尝试全部保留、嵌套阶段不相加、不把剩余缺失fit当成0秒。
+
+### 8. 本轮交付与验证
+- 新增标准库只读工具scripts/summarize_v3_timing.py，已在旧无Adapter ZIP实际运行；输出reports/PC_Company_V3_power/no_adapter_timing.json。
+- 未修改V3模型/runner/配置和V1/V2，避免影响当前safe断点源码校验。仅AST/diff与已有产物计时分析；没有运行pytest/模型，也没有宣称方案实测加速。

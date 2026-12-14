@@ -241,3 +241,8 @@
 - 已拉ae4b41d，只读7个归档完成清单hash/声明隔离/逐户/分段/账本/final分析；未运行训练、推理、pytest。
 - B功率通过4/11，宏rMAE .083133劣于A .077158；final选择Ridge，不证明Adapter改善部署功率。10对外层/final内层任务hash一致，最终包无独立test。
 - 详细报告追加REPORT_TEST.md，CSV/JSON在reports/PC_Company_V3_power；现有诊断器仅增加可选归档pattern参数，默认PC-Home行为保持。
+
+## [2026-09-10] safe --no-adapters运行耗时分析
+- 从26607f0恢复最新，核对嵌套训练/参考预测/设备/窗口/归档/断点调用链，分析旧无Adapter计时。
+- 报告给出立即监控/续跑/延后归档措施与P1联合预测、P2配对预训练、P3对称训练集合复用、P4吞吐改进方案；结构性改动未实施，不改变正式OOF协议。
+- 新只读计时工具及历史JSON已交付，未运行模型或pytest。当前safe精确瓶颈待用户日志和硬件信息。

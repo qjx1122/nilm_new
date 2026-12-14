@@ -185,3 +185,8 @@
 - PC-Company final实际选Ridge，内层宏rMAE .074312/SAE .416153；test_users=[]，非独立final盲测。B外层/final相同留组任务hash10/10匹配。
 - 归档配置是旧Adapter，没有新safe/robust/energy，不能作为最近优化验证。完整报告REPORT_TEST.md末节，脚本scripts/analyze_pc_company_power.py，明细reports/PC_Company_V3_power。
 - 下一步按模式B用户本地跑safe配对/逐点状态核对，再逐项损失消融；不按外层标签硬编码或降低门槛，独立数据再验收。
+
+## [2026-09-10] safe无Adapter LOO耗时诊断方案
+- 已pull26607f0；源码确认no-adapters仍100次TF联合预训练（90内层+10外层），不是快速无深度模型；include-oof只增加最后归档，不减少必需缓存生成。
+- 历史PC-Company A墙钟7986.25秒，TF fit累计约94.3%；不冒充当前safe计时。当前safe内层多次参考/概率前向可优化，但主要收益候选是共享配对预训练和对称8组训练集合缓存（尚未实施）。
+- 方案详见REPORT_TEST.md末节；新增scripts/summarize_v3_timing.py只读目录/ZIP，当前run日志/GPU/timing待用户回收。原模型/runner/配置未改，不影响其源码resume校验；不运行训练/推理/pytest。
