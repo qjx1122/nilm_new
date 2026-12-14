@@ -190,3 +190,8 @@
 - 已pull26607f0；源码确认no-adapters仍100次TF联合预训练（90内层+10外层），不是快速无深度模型；include-oof只增加最后归档，不减少必需缓存生成。
 - 历史PC-Company A墙钟7986.25秒，TF fit累计约94.3%；不冒充当前safe计时。当前safe内层多次参考/概率前向可优化，但主要收益候选是共享配对预训练和对称8组训练集合缓存（尚未实施）。
 - 方案详见REPORT_TEST.md末节；新增scripts/summarize_v3_timing.py只读目录/ZIP，当前run日志/GPU/timing待用户回收。原模型/runner/配置未改，不影响其源码resume校验；不运行训练/推理/pytest。
+
+## [2026-09-10] V3研发阶段暂关内层嵌套可行性
+- 已pull确认a4e5b9c最新；建议功率研发power_dev可先不做内层留组重训，但必须保留验证早停/reference/开发现场检查，完整选策方案定稿恢复嵌套。仅分析文档，未改runner或训练。
+- 当前safe+baseline被CLI拒绝，legacy baseline存在功率/状态融合和统一选模语义，不能直接拿来当safe功率消融。power_dev阶段/研究包放行保护尚未实现，不提供虚构新参数。
+- 方案与进入条件详见REPORT_TEST.md末节：1-fit→少量开发组→10-fit单层开发→100-fit完整嵌套→独立数据；不把反复查看的外层当盲测、不降低逐户验收。
