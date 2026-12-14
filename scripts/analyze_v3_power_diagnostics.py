@@ -23,10 +23,10 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def analyze(root, out):
+def analyze(root, out, *, a_pattern="*071656*.zip", b_pattern="*001927*.zip", final_pattern="*141847*.zip"):
     out.mkdir(parents=True, exist_ok=True)
     summaries, bands, ledger_summary = [], [], {}
-    for key, pattern in [('A', '*071656*.zip'), ('B', '*001927*.zip')]:
+    for key, pattern in [('A', a_pattern), ('B', b_pattern)]:
         with zipfile.ZipFile(next(root.rglob(pattern))) as archive:
             names = archive.namelist()
             for name in names:
@@ -89,8 +89,8 @@ def analyze(root, out):
                         best_epoch_counts=dict(Counter(r['best_epoch'] for r in records)),
                         records=records)
     paired = []
-    with zipfile.ZipFile(next(root.rglob('*001927*.zip'))) as outer_zip, \
-            zipfile.ZipFile(next(root.rglob('*141847*.zip'))) as final_zip:
+    with zipfile.ZipFile(next(root.rglob(b_pattern))) as outer_zip, \
+            zipfile.ZipFile(next(root.rglob(final_pattern))) as final_zip:
         for name in outer_zip.namelist():
             if not name.endswith('transformer_adapter_training.json') or '/inner_oof/' in name or '/models/' in name:
                 continue

@@ -1,0 +1,62 @@
+[
+  {
+    "held_group": "4200008003791",
+    "backbone_equal": true,
+    "power_before_equal": true,
+    "power_after_equal": true
+  },
+  {
+    "held_group": "4200008006073",
+    "backbone_equal": true,
+    "power_before_equal": true,
+    "power_after_equal": true
+  },
+  {
+    "held_group": "4200903422131",
+    "backbone_equal": true,
+    "power_before_equal": true,
+    "power_after_equal": true
+  },
+  {
+    "held_group": "4200904707304",
+    "backbone_equal": true,
+    "power_before_equal": true,
+    "power_after_equal": true
+  },
+  {
+    "held_group": "4206605257290",
+    "backbone_equal": true,
+    "power_before_equal": true,
+    "power_after_equal": true
+  },
+  {
+    "held_group": "4206626113953",
+    "backbone_equal": true,
+    "power_before_equal": true,
+    "power_after_equal": true
+  },
+  {
+    "held_group": "4206666832809",
+    "backbone_equal": true,
+    "power_before_equal": true,
+    "power_after_equal": true
+  },
+  {
+    "held_group": "4206668913762",
+    "backbone_equal": true,
+    "power_before_equal": true,
+    "power_after_equal": true
+  },
+  {
+    "held_group": "4206814826241",
+    "backbone_equal": true,
+    "power_before_equal": true,
+    "power_after_equal": true
+  },
+  {
+    "held_group": "4206880368269",
+    "backbone_equal": true,
+    "power_before_equal": true,
+    "power_after_equal": true
+  }
+]

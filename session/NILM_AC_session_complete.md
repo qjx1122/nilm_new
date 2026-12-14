@@ -236,3 +236,8 @@
 - 为inner-refit smoke补reference参数化；状态对照仅排除并独立核验fold运行标识，保留全部指标比较。
 - 模式B只做静态检查，用户原实录为35通过2失败，修复后运行结果待本地复验。runtime/V1/V2未改。
 - 本地恢复快照与Git索引不一致导致首次pull阻塞，已命名stash保全后FF同步；恢复无关报告/PDF，stash保留，不纳入本次提交。
+
+## [2026-09-10] PC-Company V3功率评估
+- 已拉ae4b41d，只读7个归档完成清单hash/声明隔离/逐户/分段/账本/final分析；未运行训练、推理、pytest。
+- B功率通过4/11，宏rMAE .083133劣于A .077158；final选择Ridge，不证明Adapter改善部署功率。10对外层/final内层任务hash一致，最终包无独立test。
+- 详细报告追加REPORT_TEST.md，CSV/JSON在reports/PC_Company_V3_power；现有诊断器仅增加可选归档pattern参数，默认PC-Home行为保持。

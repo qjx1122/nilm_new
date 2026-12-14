@@ -178,3 +178,10 @@
 ## [2026-09-10] V3本地测试报错续接
 - 用户实测35 passed/2 failed；已修复测试参数漏传与off/on fold标识误比较，未改模型/验收阈值。仅AST和diff静态检查，未代跑测试。
 - 待用户pull后重跑三份V3测试（torch可用无skip预计38项）及safe stage check；所有测试通过前不启动正式训练。bundle推理后续断言尚待本地确认。
+
+## [2026-09-10] PC-Company功率专项分析完成
+- 先保全恢复快照后FF拉远端ae4b41d；仅分析7份ZIP，未训练/推理/pytest；无关PDF及reports保留，stash未删除。
+- V1/A/B实际选模功率通过均4/11；宏rMAE .078540/.077158/.083133。B固定TF宏rMAE .076587，4户合格；Ridge .074312，4户；事后不可部署两模型择优最多6户，仍5户双候选失败。
+- PC-Company final实际选Ridge，内层宏rMAE .074312/SAE .416153；test_users=[]，非独立final盲测。B外层/final相同留组任务hash10/10匹配。
+- 归档配置是旧Adapter，没有新safe/robust/energy，不能作为最近优化验证。完整报告REPORT_TEST.md末节，脚本scripts/analyze_pc_company_power.py，明细reports/PC_Company_V3_power。
+- 下一步按模式B用户本地跑safe配对/逐点状态核对，再逐项损失消融；不按外层标签硬编码或降低门槛，独立数据再验收。
