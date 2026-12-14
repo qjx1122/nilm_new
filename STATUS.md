@@ -212,3 +212,8 @@
 - TF参考F1 .877152/FPR .179940，off/on不变不等于已达门槛；固定10W无后处理诊断，不是旧线上状态函数。40天TF全部低估，主要中高功率幅值不足。
 - 报告REPORT_TEST.md末节，复核脚本analyze_v3_development_results.py，明细reports/PC_Company_D0。比较器已修Ridge probability空字段，新增测试未pytest；未训练/推理。
 - 下一步同预设划分robust/energy单变量，先看验证约束是否改善再D1/D2/Q，不按870标签调比例/挑epoch。当前不建议仅因保护正常就扩大safe完整Q。
+
+## [2026-09-10] D0之后功率达标优化设计
+- 已pull确认0f2e529最新；详细P0-P4路线追加REPORT_TEST.md，未改训练代码/配置、未训练/推理/pytest。
+- 优先目标尺度审计（safe z-MSE vs cap-Huber量级、energy独立step）、cap_mse/normalized-Huber对照与分项梯度账本，再同step能量与条件幅值残差。新目标/门禁均为待实现，不混称现有功能。
+- 不保证未知现场必然达标；保证应落实为逐户门槛不降/未证实合格不发布。内层eligible不等独立验收，final新权重仍需外部验证。下一步模式B小规模预注册D0→D1/D2→Q，不按870真实电量定倍率/挑种子。
