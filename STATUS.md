@@ -195,3 +195,9 @@
 - 已pull确认a4e5b9c最新；建议功率研发power_dev可先不做内层留组重训，但必须保留验证早停/reference/开发现场检查，完整选策方案定稿恢复嵌套。仅分析文档，未改runner或训练。
 - 当前safe+baseline被CLI拒绝，legacy baseline存在功率/状态融合和统一选模语义，不能直接拿来当safe功率消融。power_dev阶段/研究包放行保护尚未实现，不提供虚构新参数。
 - 方案与进入条件详见REPORT_TEST.md末节：1-fit→少量开发组→10-fit单层开发→100-fit完整嵌套→独立数据；不把反复查看的外层当盲测、不降低逐户验收。
+
+## [2026-09-10] V3分阶段研发已实现（模式B）
+- pull e3becb1后新增development d0/d1/d2、dev-groups、reserved-groups、plan-only；独立非嵌套功率研发不走legacy融合/选模，保留验证/reference/epoch0，原完整safe默认不变。
+- 研发不导出权重，root/fold research_only明确拦截推理；输入SHA/角色/训练身份/逐点reference可比较，新增compare_v3_development.py。未实现共享预训练缓存。
+- 模式B只做AST/命名空间/V1 64 hash/diff，未运行pytest/模型。新增test_v3_power_development.py待用户本地；执行指南第11节（先四份测试/check/plan，再D0 off/on，比较后再D1/D2，候选冻结恢复Q）。
+- 本轮改动源码，旧safe运行不要升级后强行resume；保留旧环境完成或新输出根重跑。独立部署验收仍待新数据与正式完整流程。

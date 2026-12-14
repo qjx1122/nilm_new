@@ -209,3 +209,107 @@ python scripts/run_v3_group_oof.py --stage final --power-profile safe --data-roo
 - 新state_reference_predictions.csv保留外层逐点参考/优化功率和状态。--include-oof将原本默认不打包的逐点内层缓存加入ZIP，可能很大并包含标签，请按数据权限保存传递。模型权重仍不打进ZIP；完整固定模型另外保存models目录及meta。
 - 对照固定Transformer、固定Ridge和实际选模的rMAE/SAE/R²；报告每户、最差户、on/off/功率段偏差、epoch0回退比例。不能只汇报宏均值。
 - 预期是“可能回退、不强制声称收益”。状态一致、loss下降、进程完成都不代表功率达标。既有PC-Home外层已用于诊断，最终改善结论仍需新独立数据。
+
+## 11. 分阶段功率研发：D0 → D1 → D2 → Q（模式B）
+
+### 11.1 范围与数据权限
+
+完整专题见REPORT_TEST.md“暂不启用内层嵌套”和“分阶段研发实现”两节。
+
+新增`--development d0|d1|d2`，只能配`--stage loo`及非legacy的power-profile：
+
+|阶段|行为|每候选TF fit数|
+|---|---|---:|
+|D0|明确指定一个开发留组；其余活跃组训练，训练池内部仍按原整日规则验证|1|
+|D1|明确指定多个、但非全部开发留组，逐组单层训练|所选组数|
+|D2|所有活跃组单层LOO|活跃组数|
+|Q|不传development，恢复原safe/robust/energy完整嵌套|G×G；10组时100|
+
+**D0是单次跨组开发实验，额外报告训练池内日期验证，不是纯训练集拟合。** 开发留组标签仅用于该折评分，不用于该折fit/早停。D1/D2为交叉开发评估：某折开发组可以在其它折用于训练；若要全程不参与研发，使用`--reserved-groups`。保留组从所有研发fit、预处理和输入hash中排除（可以扫描目录/文件名作合法性检查，不读其CSV内容）。活跃组至少3组。所有分组在看结果前确定，不按已知难户逐户硬编码。
+
+D0/D1/D2均：
+- 不运行build_oof和阈值/校准网格搜索，不走legacy自动融合/统一选模；固定identity功率（gain1/offset0/nonnegative），Ridge/Transformer并列评分，无测试标签择优。
+- 保留原预训练早停、Adapter epoch0/约束早停和同折预训练reference。无Adapter时当然不执行Adapter训练。profile仅改变已有损失/适配配置，数据/特征/倍率不变。
+- 输出train、validation_model/calibration/policy、development分别统计。验证集参与过早停或校准分区角色，不能当独立测试；模型验证为空明确失败。
+- 状态只给固定reference_power≥on_thr的诊断及概率，无后处理/状态选策；不是原线上部署F1，不承诺跨划分历史F1不变。off/on应核对同折reference功率、概率、pred_state、身份hash和日期划分。
+- 明确research_only，不生成pkl部署权重、不产生separate_acceptance或eligible_inner_only。退出0仅表示研发执行完成，run_summary.passed保持false。普通推理即使传研究override也拒绝此类产物。
+
+### 11.2 更新、检查与本地测试
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+conda activate nilm_v3
+if ($env:CONDA_DEFAULT_ENV -ne 'nilm_v3') { throw 'Wrong environment' }
+$env:PYTHONUTF8='1'
+$env:PYTHONIOENCODING='utf-8'
+$env:PYTHONNOUSERSITE='1'
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
+python -m pytest -q tests/test_v3_adapters_isolation.py tests/test_v3_group_oof.py tests/test_v3_power_optimization.py tests/test_v3_power_development.py
+if ($LASTEXITCODE -ne 0) { throw 'V3 tests failed; stop' }
+python scripts/run_v3_group_oof.py --stage check --power-profile safe --data-root data_v3 --confirm-sites
+if ($LASTEXITCODE -ne 0) { throw 'V3 check failed; stop' }
+# 查看group ID；不要把user key误当group ID。
+python -c "import json; s=json.load(open('configs/v3_11_site_groups.json',encoding='utf-8')); print('\n'.join(sorted(set(s['site_groups'].values()))))"
+$G0 = Read-Host '输入预先指定的D0开发group ID'
+# 可先验证计划，不创建run、不训练。
+python scripts/run_v3_group_oof.py --stage loo --power-profile safe --development d0 --dev-groups $G0 --no-adapters --data-root data_v3 --output-root outputs_v3/dev0_off --confirm-sites --plan-only
+if ($LASTEXITCODE -ne 0) { throw 'Development plan invalid' }
+```
+
+本轮代理未运行pytest/训练/推理；用户先测试、计划检查再训练。下面均可能耗时，分段执行，不一次粘贴全部启动。
+
+### 11.3 D0配对
+
+```powershell
+python scripts/run_v3_group_oof.py --stage loo --power-profile safe --development d0 --dev-groups $G0 --no-adapters --data-root data_v3 --output-root outputs_v3/dev0_off --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'D0 off execution failed' }
+python scripts/run_v3_group_oof.py --stage loo --power-profile safe --development d0 --dev-groups $G0 --data-root data_v3 --output-root outputs_v3/dev0_on --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'D0 on execution failed' }
+```
+
+off/on仍各自预训练（未实现共享快照加速），相同预训练配置/种子/输入用于身份对照。重点看development_metrics_by_user.csv和transformer_adapter_training.json：相对epoch0/无适配的验证改善、是否仅训练集改善、SAE方向、最差户；不只看平均值。要在多个loss间比较，复制命令将profile换robust/energy及独立output-root，保持相同开发组。energy仍要求完整连续窗，无窗失败，不偷偷退化为其它目标。
+
+若要保留一组完全不参与研发，每条D0/D1/D2命令都加同一`--reserved-groups <预先确定ID>`（实际替换，勿原样输入），不能与dev-groups重叠。D0任务并不自动预留其它组；不加此参数则除该折开发组外均用于训练。
+
+### 11.4 D1/D2与完整Q
+
+```powershell
+$G1 = Read-Host '输入另一个预先指定的开发group ID（不同于G0）'
+python scripts/run_v3_group_oof.py --stage loo --power-profile safe --development d1 --dev-groups $G0 $G1 --data-root data_v3 --output-root outputs_v3/dev1_on --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'D1 execution failed' }
+# 候选基本冻结后，再做全部活跃组单层开发LOO。
+python scripts/run_v3_group_oof.py --stage loo --power-profile safe --development d2 --data-root data_v3 --output-root outputs_v3/dev2_on --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'D2 execution failed' }
+```
+
+每阶段仍需对应no-adapters对照；若D0没有改善先诊断，不必机械执行到D2。重复使用开发组不会形成独立盲测。开发汇总按用户-折等权，训练/验证用户在多折会重复，不能当新增独立户数。
+
+定稿后恢复Q：**去掉development/dev-groups/reserved-groups**，选择正式完整配置/原现场分组，新的输出根；不把原研究目录resume成正式目录。
+
+```powershell
+python scripts/run_v3_group_oof.py --stage loo --power-profile safe --no-adapters --data-root data_v3 --output-root outputs_v3/qualified_off --confirm-sites --include-oof
+# 完成并检查退出码、run_summary及逐户验收，再独立运行启用Adapter版（去no-adapters、新输出根）。
+# Q退出2可表示任务执行完成但验收未通过，不等于崩溃；保留全部结果。
+```
+
+Q之后final命令沿用第10节，final仍不是独立验收。本机/另一台机器的已见数据不因重新运行恢复为盲测，最终需独立时间/现场。
+
+### 11.5 产物、比较、回收与断点
+
+run根有runtime_base.yaml、input_manifest.json（活跃CSV SHA256/组角色）、environment.json、site_map.json和training.log。artifacts/folds下有：
+- development_manifest.json / meta.json：每折训练/开发用户、research_only、identity配置；
+- development_metrics_by_user.csv / development_summary.json：逐户与分split宏指标；
+- dev_hold_*/development_predictions.csv：逐点truth/raw_power/reference_power/probability/pred_state与分区；
+- 每折meta日期划分、caps、training_models、transformer_fit_identity.json及Adapter账本。
+
+ZIP默认含汇总/身份/manifest，逐点需include-oof，永不打包模型权重。**compare_v3_power_runs.py针对嵌套OOF，不适用于本研发格式**；此处使用下面的专用脚本，失败应停止扩展实验：
+
+```powershell
+$Off = Read-Host '输入D0 off具体时间戳run目录'
+$On = Read-Host '输入D0 on具体时间戳run目录'
+python scripts/compare_v3_development.py "$Off" "$On"
+if ($LASTEXITCODE -ne 0) { throw 'Development paired identity/reference comparison failed' }
+```
+
+断点恢复沿用相同全部参数加--resume具体run，不能改stage/profile/组/源码/数据（新版本修改源码后旧run不应resume）。研究模式输入内容hash改变会拒绝。当前仅完整fold级恢复，不是epoch级。回收两组ZIP、比较结果、pytest汇总；仅据真实记录下结论。

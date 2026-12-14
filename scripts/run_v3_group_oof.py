@@ -25,9 +25,10 @@ def package(run, include_oof=False):
     allowed = {'meta.json','version.json','_DONE','frozen_policy.json','separate_acceptance.json',
                'loo_state_acceptance.json','baseline_separate_acceptance.json','run_summary.json','environment.json','site_map.json',
                'runtime_base.yaml','time_filters.json','training.log','timing.jsonl','transformer_adapter_training.json',
-               'state_reference_predictions.csv','transformer_fit_identity.json'}
+               'state_reference_predictions.csv','transformer_fit_identity.json',
+               'development_summary.json','development_manifest.json','development_metrics_by_user.csv','development_scope.json','input_manifest.json'}
     files = sorted(p for p in run.rglob('*') if p.is_file() and
-                   (p.name in allowed or (include_oof and p.name == 'oof_predictions.csv') or p.name.startswith(('louo_','metrics_')) and p.suffix in {'.csv','.json'}))
+                   (p.name in allowed or (include_oof and p.name in {'oof_predictions.csv', 'development_predictions.csv'}) or p.name.startswith(('louo_','metrics_')) and p.suffix in {'.csv','.json'}))
     hashes = {p.relative_to(run).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     manifest = run/'upload_manifest.json'
     manifest.write_text(json.dumps(hashes,indent=2),encoding='utf-8')
@@ -47,6 +48,10 @@ def main():
     parser.add_argument('--power-profile', choices=['legacy','epoch0','safe','robust','energy'], default='legacy',
                         help='Explicit V3-only power ablation; see V3_DUAL_ADAPTER_GUIDE')
     parser.add_argument('--include-oof', action='store_true', help='Include potentially large pointwise OOF caches in ZIP')
+    parser.add_argument('--plan-only', action='store_true', help='Validate inputs and display fit plan without training/output creation')
+    parser.add_argument('--development', choices=['d0','d1','d2'], help='Research only: 1 / selected / all single-level group fits')
+    parser.add_argument('--dev-groups', nargs='+', default=[], help='Explicit site GROUP IDs for d0/d1, chosen before results')
+    parser.add_argument('--reserved-groups', nargs='+', default=[], help='Exclude these site groups completely from development loading/training')
     parser.add_argument('--no-adapters',action='store_true',help='V3-private architecture ablation, same OOF protocol')
     parser.add_argument('--baseline',action='store_true',help='Same outer site groups, legacy in-user policy selection, no inner refits')
     parser.add_argument('--ridge-smoke',action='store_true',help='Infrastructure experiment ONLY, excludes Transformer')
@@ -56,13 +61,17 @@ def main():
     args=parser.parse_args()
     if args.package:
         print(package(args.package.resolve(), args.include_oof));return 0
+    if (args.dev_groups or args.reserved_groups) and not args.development:
+        parser.error('dev/reserved groups require --development')
+    if args.development and (args.stage != 'loo' or args.power_profile == 'legacy' or args.baseline or args.ridge_smoke or args.full_inner):
+        parser.error('development requires --stage loo and a non-legacy power profile; no baseline/ridge-smoke/full-inner')
     if args.power_profile != 'legacy' and args.baseline:
         parser.error('power profiles require nested group OOF, not --baseline')
     profile_file = 'base_v3_group_oof.yaml' if args.power_profile == 'legacy' else f'base_v3_power_{args.power_profile}.yaml'
     base=yaml.safe_load((ROOT/'configs'/profile_file).read_text(encoding='utf-8'))
     from nilm.v3_runtime.common.isolation import verify_data, claim_output
     verify_data(args.data_root)
-    if args.stage != "check":claim_output(args.output_root)
+    if args.stage != "check" and not args.plan_only:claim_output(args.output_root)
     site=load(args.site_map)
     confirmed=site.get('confirmed') is True or args.confirm_sites
     errors=[]
@@ -83,11 +92,23 @@ def main():
         if not folder.is_dir() or not any(folder.glob('*.csv')):errors.append(f'{user}: missing raw CSVs in {folder}')
     for error in errors:print('ERROR:',error)
     if errors:return 1
-    print('confirmed groups:',len(folds),'users:',len(site['users']))
-    print('Expected LOO fit sets:',len(folds) if args.baseline else sum(len(set(site['site_groups'][u] for u in tr))+1 for tr,te,g in folds))
+    if args.development:
+        from nilm.v3_runtime.pipeline.power_development import development_folds
+        groups = set(site['site_groups'].values())
+        if len(args.reserved_groups) != len(set(args.reserved_groups)) or set(args.reserved_groups)-groups:
+            parser.error('duplicate or unknown reserved groups')
+        active = [u for u in site['users'] if site['site_groups'][u] not in args.reserved_groups]
+        site = {**site, 'users': active, 'site_groups': {u: site['site_groups'][u] for u in active}}
+        try:
+            dev_folds = development_folds(active, site['site_groups'], confirmed, args.development, args.dev_groups)
+        except ValueError as exc:
+            parser.error(str(exc))
+        print('RESEARCH ONLY; no deployment qualification. Expected fit sets:', len(dev_folds))
+    print('confirmed active groups:',len(set(site['site_groups'].values())),'users:',len(site['users']))
+    print('Expected LOO fit sets:',len(dev_folds) if args.development else len(folds) if args.baseline else sum(len(set(site['site_groups'][u] for u in tr))+1 for tr,te,g in folds))
     print('Each fit set trains all configured models; predictions/candidate thresholds are cached, not retrained.')
-    if args.stage=='check':return 0
-    run=args.resume.resolve() if args.resume else args.output_root.resolve()/(time.strftime('%Y%m%d_%H%M%S')+'_'+args.stage+('_ridge_smoke' if args.ridge_smoke else '')+('_baseline' if args.baseline else '')+'_'+args.power_profile+('_no_adapters' if args.no_adapters else ''))
+    if args.stage=='check' or args.plan_only:return 0
+    run=args.resume.resolve() if args.resume else args.output_root.resolve()/(time.strftime('%Y%m%d_%H%M%S')+'_'+args.stage+('_ridge_smoke' if args.ridge_smoke else '')+('_baseline' if args.baseline else '')+'_'+args.power_profile+('_no_adapters' if args.no_adapters else '')+('_dev_'+args.development if args.development else ''))
     if args.resume and not (run/"runtime_base.yaml").is_file():
         parser.error("resume directory has no runtime_base.yaml")
     run.mkdir(parents=True,exist_ok=bool(args.resume))
@@ -100,6 +121,9 @@ def main():
     base['pooled']['execution_data_root']=str(args.data_root.resolve())
     base['pooled']['group_oof']['inner_lightweight']=not args.full_inner
     if args.baseline:base['pooled']['group_oof']['enabled']=False
+    if args.development:
+        base['pooled']['group_oof']['enabled'] = False
+        base['pooled']['power_development'] = dict(mode=args.development, held_groups=args.dev_groups, reserved_groups=args.reserved_groups)
     if args.ridge_smoke:base['models']=[m for m in base['models'] if m['name']=='ridge']
     if args.resume:
         previous=yaml.safe_load((run/'runtime_base.yaml').read_text(encoding='utf-8'))
@@ -111,7 +135,20 @@ def main():
     (run/'time_filters.json').write_bytes(tf_path.read_bytes())
     site={**site,'confirmed':True,'confirmation_source':'operator_cli_attestation' if args.confirm_sites else 'site_map_file'}
     (run/'site_map.json').write_text(json.dumps(site,ensure_ascii=False,indent=2),encoding='utf-8')
-    sources=[ROOT/'nilm/v3_runtime/pooled_task.py',ROOT/'scripts/run_v3_group_oof.py',*sorted((ROOT/'nilm/v3_runtime').rglob('*.py'))]
+    if args.development:
+        inputs = {}
+        for user in site['users']:
+            for file in sorted((args.data_root/'trains'/user).glob('*.csv')):
+                h = hashlib.sha256()
+                with file.open('rb') as stream:
+                    for chunk in iter(lambda: stream.read(1024*1024), b''):
+                        h.update(chunk)
+                inputs[file.relative_to(args.data_root).as_posix()] = h.hexdigest()
+        record = dict(users=site['users'], development=base['pooled']['power_development'], files=inputs)
+        if args.resume and load(run/'input_manifest.json') != record:
+            parser.error('development inputs changed; use a new run')
+        (run/'input_manifest.json').write_text(json.dumps(record, indent=2), encoding='utf-8')
+    sources=[ROOT/'nilm/v3_runtime/pooled_task.py',ROOT/'scripts/run_v3_group_oof.py',ROOT/'scripts/run_v3_pooled.py',*sorted((ROOT/'nilm/v3_runtime').rglob('*.py'))]
     env={'python':sys.version,'platform':platform.platform(),
          'source_sha256':{p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},'dependencies':{}}
     for name in ['numpy','pandas','scikit-learn','torch','pyyaml']:
@@ -130,7 +167,10 @@ def main():
         result=subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
     summary={'command':command,'seconds':time.monotonic()-started,'process_exit_code':result.returncode,
              'stage':args.stage,'ridge_smoke':args.ridge_smoke,'baseline':args.baseline,'power_profile':args.power_profile,'passed':False}
-    if result.returncode==0 and args.stage=='loo':
+    if args.development:
+        summary.update(evaluation_scope='development', power_release_status='research_only',
+                       development=args.development, execution_completed=result.returncode==0)
+    if result.returncode==0 and args.stage=='loo' and not args.development:
         files=list((run/'artifacts').rglob('separate_acceptance.json'))
         if len(files)==1:
             report=load(files[0]);summary['acceptance']=report
@@ -161,6 +201,9 @@ def main():
         else:summary['error']='missing or ambiguous separate acceptance report'
     (run/'run_summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
     print('Upload report archive:',package(run, args.include_oof))
+    if args.development:
+        print('Research execution only: NOT acceptance; no deployable model weights.')
+        return result.returncode
     if args.stage=='final':
         print('Final candidate trained; NOT independent generalization acceptance.')
         return result.returncode

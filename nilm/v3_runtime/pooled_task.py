@@ -746,6 +746,8 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
     light_inner = bool(pooled_cfg.get("inner_lightweight", False))
     nested_cfg = pooled_cfg.get("group_oof") or {}
     frozen = None
+    if pooled_cfg.get('power_development') and (nested_cfg.get('enabled') or not light_inner):
+        raise ValueError('power development requires non-nested lightweight export, never legacy diagnostics')
     if nested_cfg.get("enabled", False):
         if any(spec.get("params", {}).get("state_gate_enabled", False) for spec in base_cfg.get("models", [])):
             raise ValueError("OOF raw-power cache requires state_gate_enabled=false")
@@ -803,7 +805,8 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
     if m_train.sum() == 0:
         raise PooledTaskError(Status.INSUFFICIENT_TIME_RANGE, f"[{fold_tag}] train 为空")
 
-    time_prior = fit_time_prior(y_phys, user_arr, idx_all, m_train, on_thr_map)
+    time_prior = ({'available': False} if pooled_cfg.get('power_development') else
+                  fit_time_prior(y_phys, user_arr, idx_all, m_train, on_thr_map))
     if time_prior.get("available"):
         # Calibrate only on training users' held-back calibration days. No
         # held-out-user labels or model fits are used to choose this threshold.
@@ -836,6 +839,9 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
             raise PooledTaskError(Status.INSUFFICIENT_TIME_RANGE, "no healthy-bus signal training samples")
     else:
         excluded_signal_users = []
+
+    if pooled_cfg.get('power_development') and not m_val_model.any():
+        raise ValueError('power development requires nonempty model-validation days; cannot train without validation')
 
     # Resolve one global pbus transform per fold. AUTO is a deterministic fallback
     # alias (no raw/scaled candidate model fits); held-out LOUO labels are untouched.
@@ -989,6 +995,14 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
         if hasattr(model, 'adapter_training_'):
             _dump(fold_out / f'{mname}_adapter_training.json', model.adapter_training_)
         prediction_started = time.perf_counter()
+        if light_inner and pooled_cfg.get('power_development'):
+            from nilm.v3_runtime.pipeline.power_development import export_predictions
+            oof_prediction_rows.extend(export_predictions(model, params, Xs, data, pre,
+                {'train': m_train, 'validation_model': m_val_model,
+                 'validation_calibration': m_val_calibration, 'validation_policy': m_val_policy,
+                 'development': m_test}))
+            timing(fold_out, 'development_prediction', time.perf_counter()-prediction_started, model=mname)
+            continue
         if light_inner:
             caps = np.array([pre[u]["cap"] for u in user_arr[m_test]])
             raw = model.predict(Xs[m_test], index=idx_all[m_test])
@@ -1464,9 +1478,13 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
         timing(fold_out, "diagnostics_and_predictions", time.perf_counter()-prediction_started, model=mname)
     output_started = time.perf_counter()
     if light_inner:
-        pd.DataFrame(oof_prediction_rows).to_csv(fold_out/"oof_predictions.csv", index=False)
+        development = bool(pooled_cfg.get('power_development'))
+        pd.DataFrame(oof_prediction_rows).to_csv(fold_out/('development_predictions.csv' if development else 'oof_predictions.csv'), index=False)
+        if development:
+            _dump(fold_out/'development_scope.json', dict(evaluation_scope='development', power_release_status='research_only'))
         _dump(fold_out/"meta.json", dict(train_users=train_users, test_users=test_users,
-            inner_lightweight=True, feature_names=names,
+            inner_lightweight=True, evaluation_scope='development' if development else 'inner_oof',
+            power_release_status='research_only' if development else 'inner_cache', feature_names=names,
             caps={u: float(pre[u]['cap']) for u in train_users+test_users},
             split_days_by_user=day_assign, validation_day_partitions=validation_day_partitions,
             training_models=base_cfg.get('models', []), provenance=version))
@@ -1672,6 +1690,10 @@ def run_pooled_train(user_keys: list[str], scans: dict, user_cfgs: dict,
             log.info("[%s] cap=%.1f on_thr=%.1f n=%d", uk, pre[uk]["cap"],
                      pre[uk]["on_thr_w"], len(pre[uk]["feat"]))
 
+        if pooled_cfg.get('power_development'):
+            from nilm.v3_runtime.pipeline.power_development import run_development
+            result = run_development(pre, keep, base_cfg, out, _train_one_fold, version)
+            return PooledResult(Status.OK, 'Research execution completed; NOT acceptance', str(out), metrics=result)
         if loo:
             site_map = pooled_cfg.get("site_groups")
             if site_map:
@@ -1785,6 +1807,8 @@ def run_pooled_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             raise PooledTaskError(Status.MODEL_NOT_FOUND,
                                   f"找不到通用模型产物（target_col={tc}）")
         meta = json.loads((train_dir / "meta.json").read_text(encoding="utf-8"))
+        if meta.get('power_release_status') == 'research_only':
+            raise PooledTaskError(Status.FAILED, 'Power development artifacts are research_only and cannot be deployed; no model weights exported')
         trained_semantic = meta.get("target_semantic")
         if trained_semantic and not target_semantic:
             raise PooledTaskError(Status.MODEL_NOT_FOUND,

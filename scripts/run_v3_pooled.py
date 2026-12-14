@@ -166,6 +166,10 @@ def main() -> int:
         scans = {r.user_key: r for r in scan_root(data_root / "trains", "train") if r.ok}
         if args.users:
             scans = {k: v for k, v in scans.items() if k in set(args.users)}
+        if (base_cfg.get('pooled') or {}).get('power_development'):
+            if not args.users or set(scans) != set(args.users):
+                log.error('Development requires all explicitly requested users; missing/invalid users cannot be silently skipped')
+                return 1
         if not scans:
             log.error("trains 下无可用用户（data_root=%s）", data_root / "trains")
             return 1
@@ -175,6 +179,9 @@ def main() -> int:
                 user_cfgs[uk] = resolve_user_config(uk, tcfg)
             except Exception as e:
                 log.warning("跳过 %s 配置错误: %s", uk, e)
+        if (base_cfg.get('pooled') or {}).get('power_development') and set(user_cfgs) != set(scans):
+            log.error('Development user configuration incomplete; refusing partial experiment')
+            return 1
         res = run_pooled_train(sorted(scans.keys()), scans, user_cfgs, base_cfg,
                                output_root, target_col=tc, loo=args.loo)
         log.info("pooled train -> %s %s (%s)", res.status, res.message, res.output_dir)

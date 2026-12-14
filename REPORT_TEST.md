@@ -1809,3 +1809,17 @@ D2/Q：研发时固定报告TF和Ridge各自结果，不能按每个测试户选
 
 ### 8. 决策建议
 建议采用“快速power_dev研发 → 单层开发泛化检查 → 少数定稿候选完整嵌套 → 新独立数据验收”。不需要为每个初步loss想法都付100次训练成本，也不能永久取消跨现场选策验证。若部署方案最终完全固定单一功率模型/identity校准，严格预注册的外层留组可以评估该固定算法，内层OOF并非统计学上绝对必需；但那是另一套定义清楚的方案，不是当前自动路由/校准safe方案的等价替代。
+
+## [2026-09-10] V3分阶段功率研发实现：D0/D1/D2 → 完整Q
+- 用户要求先pull再按“快速研发→跨现场验证→完整选策”落地；已pull确认e3becb1最新。上述专题已保留在本文件，本节记录实际实现，后续以指南第11节为执行入口。
+- 新CLI --development d0/d1/d2，配非legacy profile、stage loo。D0必须明确一个开发group，D1至少两个且少于全部，D2所有活跃组。--plan-only只验证计划、无训练；--reserved-groups从所有研发fit/预处理/CSV hash排除指定组。目录合法性扫描只读文件名；未知/重复组/活跃不足3组拒绝。
+- D0实际定义为“单次跨组开发＋训练池内日期验证”，较原专题的单次固定划分更明确；不是随机点拆分，也不静默改变原日期策略。D1/D2交叉开发允许某折开发组在其它折训练；真正全程保留必须显式reserved。
+- pipeline/power_development.py负责固定组计划、原始功率/参考预测导出、逐用户/分区评分；pooled_task独立轻量研发分支不执行build_oof，不进入legacy融合/选模/阈值搜索。Ridge和TF并列，不输出自动择优路由；功率identity校准、非负护栏。保留训练日期/验证分区/Encoder与reference/epoch0/损失消融。
+- train、validation_model/calibration/policy、development分开记录；保留组输入内容不加载。请求用户缺失/配置失败/实际用户与活跃manifest不符/模型验证为空均显式失败，避免静默删户。group_oof仍启用或轻量导出关闭时研发拒绝，不回退旧路径。
+- raw功率与reference功率、概率、固定参考阈值pred_state逐点记录；固定参考状态诊断不是历史部署后处理F1。宏指标为用户-折等权，多折train/validation重复需注意。所有有效点SAE/累计比不声称完整自然日电量。
+- run输入内容SHA256、source/依赖、组角色和fold训练身份可追溯；compare_v3_development.py检查同输入/环境/预训练身份/日期分区及参考逐点一致，允许raw_power变化，不是收益验收。两组仍独立预训练，未实现共享快照或45组对称缓存。
+- 研发根/折明确research_only，禁止普通推理，连allow-unqualified-power override也不能解除；不导出任何部署权重。run_summary退出0只表示execution_completed，passed=false，不产生正式separate_acceptance/eligible_inner_only。
+- 原safe/robust/energy配置未修改，不传development恢复原100-fit嵌套；新--plan-only也可只查看正式计划。safe+baseline仍拒绝。新模式与正式模式独立输出根，不转换resume。原源码有改动，升级后旧safe run不得强行resume，需旧源码环境完成或新run。
+- 新测试tests/test_v3_power_development.py涵盖计划计数/共享现场/非法组合、非嵌套调度、研究包拒绝、显式回退拦截、CPU off/on reference与外部标签不影响fit、打包opt-in、比较器篡改、CLI非法组合和原正式配置保留；均未执行。
+- 已执行：70个相关Python AST、V3命名空间静态检查、64项V1 manifest hash及diff检查。无训练/推理/pytest，不宣称测试通过或已加速/增益。V1/V2源码与无关PDF/reports未纳入。
+- 用户本地：docs/V3_DUAL_ADAPTER_GUIDE.md第11节给环境/四份测试/计划/D0 off-on/D1-D2/Q及比较工具命令；先四份pytest零失败、stage check、plan-only，再D0。根据真实结果决定晋级，不机械全部跑完。回收两组ZIP、比较输出、pytest摘要；最终需独立数据验收，不降低逐户门槛。
