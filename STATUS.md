@@ -159,3 +159,11 @@
 - 最终V1选Transformer状态/Transformer功率，V3选Transformer状态/Ridge功率；两者状态实际均走Transformer功率150W阈值，非state_head；均无独立test_users。归档无pkl/逐点OOF CSV。
 - 详细报告追加REPORT_TEST.md“PC-Home”专题；复核脚本scripts/analyze_pc_home_comparison.py，产物reports/PC_Home_V1_V3/{audit.json,per_user_comparison.csv}。
 - 下一步：先取4个内层逐点缓存及dirty源码差异，定位light/full内层语义差异，再谈重新盲测；不按外层标签调参、不剔除困难户。
+
+## [2026-09-10] 当前续接：V3功率优先分析（未改模型）
+- 用户要求先拉远端再分析；确认51ee9df最新。新增标准库脚本analyze_v3_power_diagnostics.py，只读功率分段/账本，未训练/推理/pytest。
+- B Transformer开机幅值问题：709累计比4.3877高估、734仅.3380、828 .5255、870 .6087低估；非统一高估，单一缩放/关机门控不够。
+- 固定TF A/B宏rMAE .0737931/.0735324，但通过均4户；实际路由B .0848091，说明网络与选模要分开。即便事后两模型逐户挑选，6户仍均不合格，不能只改路由。
+- 代码确认P0风险：Adapter无epoch0候选，首轮后即强制选；训练用户均衡MSE、早停点级MSE、选模宏rMAE、验收逐户rMAE/SAE/R²不对齐；功率路径仍影响状态。
+- 建议先epoch0回退/冻结状态决策/目标一致，再稳健+连续窗电量loss，后条件幅值残差，最后复杂专家/解冻表征。均为待验证方案，不实施或宣称收益。
+- 报告追加REPORT_TEST.md“V3功率优先专题”，明细reports/PC_Home_V3_power。补正前专题relative_bias实际为绝对量，方向改由带符号功率分段确认。

@@ -219,3 +219,9 @@
 - 未训练/推理/pytest；执行纯标准库ZIP/CSV/JSON审计并校验4162项hash。
 - 结果：状态9→6户通过，功率仍4户，V3B未证收益；A/V1四个内层hash差异待解释。final V3功率选Ridge，包内无pkl不能部署验证。
 - 报告及下一步：REPORT_TEST.md PC-Home专题、STATUS.md当前续接；脚本与配对CSV/审计JSON随交付推送。
+
+## [2026-09-10] V3功率优化方案专项分析
+- pull确认远端51ee9df；未动模型、V1/V2或数据，未训练/推理/pytest。
+- 读取V3训练/早停/选模代码并审计A/B共44个外层用户模型记录的分段误差；输出每模型指标/功率分段/Adapter早停账本统计。
+- 结论：高低估并存，主要有开机幅值失配；六户两候选均不通过。P0是epoch0回退缺失、目标不一致、状态功率决策耦合。
+- 详细原因和分阶段方案追加REPORT_TEST，续接见STATUS。分析脚本scripts/analyze_v3_power_diagnostics.py可复核，原始ZIP未改。

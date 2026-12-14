@@ -1,0 +1,1054 @@
+{
+  "v3b_outer": {
+    "count": 10,
+    "best_epoch_counts": {
+      "9": 1,
+      "3": 2,
+      "4": 1,
+      "1": 3,
+      "10": 1,
+      "7": 2
+    },
+    "records": [
+      {
+        "path": "artifacts/folds/loo_site_4200008003791/transformer_adapter_training.json",
+        "best_epoch": 9,
+        "epochs": 15,
+        "first_val": 0.20172958410784012,
+        "best_val": 0.18246959432106186,
+        "first_train": 0.04559479094773867,
+        "last_train": 0.0393802122564087
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008006073/transformer_adapter_training.json",
+        "best_epoch": 3,
+        "epochs": 9,
+        "first_val": 0.12471009577598152,
+        "best_val": 0.12350801799416561,
+        "first_train": 0.03077449679257208,
+        "last_train": 0.028788034407796027
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200903422131/transformer_adapter_training.json",
+        "best_epoch": 4,
+        "epochs": 10,
+        "first_val": 0.1293514934130005,
+        "best_val": 0.12284813309428959,
+        "first_train": 0.022974042480124565,
+        "last_train": 0.021025573434929234
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200904707304/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.074970762113909,
+        "best_val": 0.074970762113909,
+        "first_train": 0.02648154131452493,
+        "last_train": 0.023510882622201426
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206605257290/transformer_adapter_training.json",
+        "best_epoch": 10,
+        "epochs": 16,
+        "first_val": 0.10196226826070968,
+        "best_val": 0.09579385286002186,
+        "first_train": 0.018090996974175988,
+        "last_train": 0.015901768228250807
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206626113953/transformer_adapter_training.json",
+        "best_epoch": 7,
+        "epochs": 13,
+        "first_val": 0.1071776885083374,
+        "best_val": 0.10450341864040893,
+        "first_train": 0.025528622066433762,
+        "last_train": 0.020749403929331642
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206666832809/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.07046496584254335,
+        "best_val": 0.07046496584254335,
+        "first_train": 0.0177461150266291,
+        "last_train": 0.015608682017653547
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206668913762/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.1328692770153111,
+        "best_val": 0.1328692770153111,
+        "first_train": 0.019219188860588786,
+        "last_train": 0.016960826815018457
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206814826241/transformer_adapter_training.json",
+        "best_epoch": 7,
+        "epochs": 13,
+        "first_val": 0.220908591547147,
+        "best_val": 0.19879912685556142,
+        "first_train": 0.08269529924645215,
+        "last_train": 0.07878708921570167
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206880368269/transformer_adapter_training.json",
+        "best_epoch": 3,
+        "epochs": 9,
+        "first_val": 0.062034999960383704,
+        "best_val": 0.060900713070187455,
+        "first_train": 0.017335632936990735,
+        "last_train": 0.015929820415323138
+      }
+    ]
+  },
+  "v3b_inner": {
+    "count": 90,
+    "best_epoch_counts": {
+      "1": 37,
+      "3": 6,
+      "5": 6,
+      "2": 18,
+      "4": 8,
+      "9": 2,
+      "22": 2,
+      "10": 4,
+      "8": 2,
+      "13": 1,
+      "14": 2,
+      "16": 2
+    },
+    "records": [
+      {
+        "path": "artifacts/folds/loo_site_4200008003791/inner_oof/inner_hold_4200008006073/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.1588553775055139,
+        "best_val": 0.1588553775055139,
+        "first_train": 0.03671818542510988,
+        "last_train": 0.034118034002995484
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008003791/inner_oof/inner_hold_4200903422131/transformer_adapter_training.json",
+        "best_epoch": 3,
+        "epochs": 9,
+        "first_val": 0.2967693640241501,
+        "best_val": 0.29564563665240484,
+        "first_train": 0.06687597300705807,
+        "last_train": 0.06301479062930285
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008003791/inner_oof/inner_hold_4200904707304/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.2190331699225703,
+        "best_val": 0.2190331699225703,
+        "first_train": 0.03818622598720838,
+        "last_train": 0.03269083459744538
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008003791/inner_oof/inner_hold_4206605257290/transformer_adapter_training.json",
+        "best_epoch": 5,
+        "epochs": 11,
+        "first_val": 0.2238287520526078,
+        "best_val": 0.21774855153314,
+        "first_train": 0.026869432924120334,
+        "last_train": 0.02381522326144601
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008003791/inner_oof/inner_hold_4206626113953/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.18109738161397534,
+        "best_val": 0.18109738161397534,
+        "first_train": 0.030612518301152254,
+        "last_train": 0.02739664799784161
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008003791/inner_oof/inner_hold_4206666832809/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.09312482473301859,
+        "best_val": 0.09312482473301859,
+        "first_train": 0.032028754830125655,
+        "last_train": 0.02482990830158454
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008003791/inner_oof/inner_hold_4206668913762/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.16504538074817532,
+        "best_val": 0.1600718107877993,
+        "first_train": 0.019701507203908994,
+        "last_train": 0.017902692965533477
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008003791/inner_oof/inner_hold_4206814826241/transformer_adapter_training.json",
+        "best_epoch": 4,
+        "epochs": 10,
+        "first_val": 0.09701391236726628,
+        "best_val": 0.0967183624589166,
+        "first_train": 0.023291575299544686,
+        "last_train": 0.021687026122664668
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008003791/inner_oof/inner_hold_4206880368269/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.0948018172258482,
+        "best_val": 0.0948018172258482,
+        "first_train": 0.018424440787529216,
+        "last_train": 0.01696864076083251
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008006073/inner_oof/inner_hold_4200008003791/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.1588553775055139,
+        "best_val": 0.1588553775055139,
+        "first_train": 0.03671818542510988,
+        "last_train": 0.034118034002995484
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008006073/inner_oof/inner_hold_4200903422131/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.14220198584287658,
+        "best_val": 0.14142157818256407,
+        "first_train": 0.030057043511286505,
+        "last_train": 0.026521692959183045
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008006073/inner_oof/inner_hold_4200904707304/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.17498323288090226,
+        "best_val": 0.17498323288090226,
+        "first_train": 0.08620022200930047,
+        "last_train": 0.08417511144830143
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008006073/inner_oof/inner_hold_4206605257290/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.11082426879186096,
+        "best_val": 0.11082426879186096,
+        "first_train": 0.019607044914175212,
+        "last_train": 0.018860289299442248
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008006073/inner_oof/inner_hold_4206626113953/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.1488777101819032,
+        "best_val": 0.1488777101819032,
+        "first_train": 0.020737290379337758,
+        "last_train": 0.016967268915281764
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008006073/inner_oof/inner_hold_4206666832809/transformer_adapter_training.json",
+        "best_epoch": 9,
+        "epochs": 15,
+        "first_val": 0.111628724391829,
+        "best_val": 0.10664938657977786,
+        "first_train": 0.0426063334171453,
+        "last_train": 0.038815877816615156
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008006073/inner_oof/inner_hold_4206668913762/transformer_adapter_training.json",
+        "best_epoch": 4,
+        "epochs": 10,
+        "first_val": 0.16368863890920557,
+        "best_val": 0.16031978316605092,
+        "first_train": 0.020049077479641644,
+        "last_train": 0.018666962072647158
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008006073/inner_oof/inner_hold_4206814826241/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.25798544198079826,
+        "best_val": 0.25798544198079826,
+        "first_train": 0.07216121667746496,
+        "last_train": 0.06486252524776694
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200008006073/inner_oof/inner_hold_4206880368269/transformer_adapter_training.json",
+        "best_epoch": 5,
+        "epochs": 11,
+        "first_val": 0.04642948505060778,
+        "best_val": 0.04406530352557142,
+        "first_train": 0.014739498129233843,
+        "last_train": 0.014058627385365929
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200903422131/inner_oof/inner_hold_4200008003791/transformer_adapter_training.json",
+        "best_epoch": 3,
+        "epochs": 9,
+        "first_val": 0.2967693640241501,
+        "best_val": 0.29564563665240484,
+        "first_train": 0.06687597300705807,
+        "last_train": 0.06301479062930285
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200903422131/inner_oof/inner_hold_4200008006073/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.14220198584287658,
+        "best_val": 0.14142157818256407,
+        "first_train": 0.030057043511286505,
+        "last_train": 0.026521692959183045
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200903422131/inner_oof/inner_hold_4200904707304/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.26194384186577296,
+        "best_val": 0.26194384186577296,
+        "first_train": 0.04976041674446954,
+        "last_train": 0.0388720725104749
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200903422131/inner_oof/inner_hold_4206605257290/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.1827592064132189,
+        "best_val": 0.1827592064132189,
+        "first_train": 0.03162987132342435,
+        "last_train": 0.0268967559859509
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200903422131/inner_oof/inner_hold_4206626113953/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.10955365563740767,
+        "best_val": 0.10955365563740767,
+        "first_train": 0.040023003784086394,
+        "last_train": 0.03678643680408915
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200903422131/inner_oof/inner_hold_4206666832809/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.18285690604119179,
+        "best_val": 0.18256751643688246,
+        "first_train": 0.032065963478553436,
+        "last_train": 0.026407286423211416
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200903422131/inner_oof/inner_hold_4206668913762/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.1140741241125605,
+        "best_val": 0.1135660155953185,
+        "first_train": 0.013022070732148271,
+        "last_train": 0.010355011731790289
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200903422131/inner_oof/inner_hold_4206814826241/transformer_adapter_training.json",
+        "best_epoch": 22,
+        "epochs": 28,
+        "first_val": 0.11402850008259217,
+        "best_val": 0.08877798500815325,
+        "first_train": 0.0351974670604271,
+        "last_train": 0.026483217366477126
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200903422131/inner_oof/inner_hold_4206880368269/transformer_adapter_training.json",
+        "best_epoch": 10,
+        "epochs": 16,
+        "first_val": 0.06434104350414975,
+        "best_val": 0.05801866768955552,
+        "first_train": 0.02993984163843374,
+        "last_train": 0.019445007029462627
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200904707304/inner_oof/inner_hold_4200008003791/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.11736145600896751,
+        "best_val": 0.11736145600896751,
+        "first_train": 0.012976646224494199,
+        "last_train": 0.011948570830129793
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200904707304/inner_oof/inner_hold_4200008006073/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.17498323288090226,
+        "best_val": 0.17498323288090226,
+        "first_train": 0.08620022200930047,
+        "last_train": 0.08417511144830143
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200904707304/inner_oof/inner_hold_4200903422131/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.26194384186577296,
+        "best_val": 0.26194384186577296,
+        "first_train": 0.04976041674446954,
+        "last_train": 0.0388720725104749
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200904707304/inner_oof/inner_hold_4206605257290/transformer_adapter_training.json",
+        "best_epoch": 3,
+        "epochs": 9,
+        "first_val": 0.09225863285059926,
+        "best_val": 0.09126216784266415,
+        "first_train": 0.024816479051438516,
+        "last_train": 0.019644172509401446
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200904707304/inner_oof/inner_hold_4206626113953/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.22353222844905632,
+        "best_val": 0.22353222844905632,
+        "first_train": 0.04507121750604155,
+        "last_train": 0.038533739911928586
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200904707304/inner_oof/inner_hold_4206666832809/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.0717580236745414,
+        "best_val": 0.07042215638226963,
+        "first_train": 0.01898381233624468,
+        "last_train": 0.017277677767449286
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200904707304/inner_oof/inner_hold_4206668913762/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.31293187854336757,
+        "best_val": 0.31293187854336757,
+        "first_train": 0.247303339309764,
+        "last_train": 0.20190775814106107
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200904707304/inner_oof/inner_hold_4206814826241/transformer_adapter_training.json",
+        "best_epoch": 4,
+        "epochs": 10,
+        "first_val": 0.13912642979344655,
+        "best_val": 0.13452587834624358,
+        "first_train": 0.06713291287661786,
+        "last_train": 0.06449677642894434
+      },
+      {
+        "path": "artifacts/folds/loo_site_4200904707304/inner_oof/inner_hold_4206880368269/transformer_adapter_training.json",
+        "best_epoch": 4,
+        "epochs": 10,
+        "first_val": 0.0559422631226285,
+        "best_val": 0.0525465784935739,
+        "first_train": 0.028164878575481254,
+        "last_train": 0.027024281224008535
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206605257290/inner_oof/inner_hold_4200008003791/transformer_adapter_training.json",
+        "best_epoch": 5,
+        "epochs": 11,
+        "first_val": 0.2238287520526078,
+        "best_val": 0.21774855153314,
+        "first_train": 0.026869432924120334,
+        "last_train": 0.02381522326144601
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206605257290/inner_oof/inner_hold_4200008006073/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.11082426879186096,
+        "best_val": 0.11082426879186096,
+        "first_train": 0.019607044914175212,
+        "last_train": 0.018860289299442248
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206605257290/inner_oof/inner_hold_4200903422131/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.1827592064132189,
+        "best_val": 0.1827592064132189,
+        "first_train": 0.03162987132342435,
+        "last_train": 0.0268967559859509
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206605257290/inner_oof/inner_hold_4200904707304/transformer_adapter_training.json",
+        "best_epoch": 3,
+        "epochs": 9,
+        "first_val": 0.09225863285059926,
+        "best_val": 0.09126216784266415,
+        "first_train": 0.024816479051438516,
+        "last_train": 0.019644172509401446
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206605257290/inner_oof/inner_hold_4206626113953/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.14101399533277334,
+        "best_val": 0.14101399533277334,
+        "first_train": 0.028641192218179703,
+        "last_train": 0.027448492103621706
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206605257290/inner_oof/inner_hold_4206666832809/transformer_adapter_training.json",
+        "best_epoch": 8,
+        "epochs": 14,
+        "first_val": 0.1668678512384366,
+        "best_val": 0.15862464119175043,
+        "first_train": 0.03527471236206688,
+        "last_train": 0.031753027943000625
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206605257290/inner_oof/inner_hold_4206668913762/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.1680437064638325,
+        "best_val": 0.1680437064638325,
+        "first_train": 0.022028725741636928,
+        "last_train": 0.019984002223042065
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206605257290/inner_oof/inner_hold_4206814826241/transformer_adapter_training.json",
+        "best_epoch": 10,
+        "epochs": 16,
+        "first_val": 0.13674992132325506,
+        "best_val": 0.1320182191337957,
+        "first_train": 0.03216558881484077,
+        "last_train": 0.03018926815082116
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206605257290/inner_oof/inner_hold_4206880368269/transformer_adapter_training.json",
+        "best_epoch": 3,
+        "epochs": 9,
+        "first_val": 0.06845452632579505,
+        "best_val": 0.06817290508700291,
+        "first_train": 0.017110139826916244,
+        "last_train": 0.015871653125084446
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206626113953/inner_oof/inner_hold_4200008003791/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.18109738161397534,
+        "best_val": 0.18109738161397534,
+        "first_train": 0.030612518301152254,
+        "last_train": 0.02739664799784161
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206626113953/inner_oof/inner_hold_4200008006073/transformer_adapter_training.json",
+        "best_epoch": 13,
+        "epochs": 19,
+        "first_val": 0.18419229049308627,
+        "best_val": 0.17501931712518332,
+        "first_train": 0.02148903770406904,
+        "last_train": 0.01976764200309605
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206626113953/inner_oof/inner_hold_4200903422131/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.10955365563740767,
+        "best_val": 0.10955365563740767,
+        "first_train": 0.040023003784086394,
+        "last_train": 0.03678643680408915
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206626113953/inner_oof/inner_hold_4200904707304/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.22353222844905632,
+        "best_val": 0.22353222844905632,
+        "first_train": 0.04507121750604155,
+        "last_train": 0.038533739911928586
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206626113953/inner_oof/inner_hold_4206605257290/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.14101399533277334,
+        "best_val": 0.14101399533277334,
+        "first_train": 0.028641192218179703,
+        "last_train": 0.027448492103621706
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206626113953/inner_oof/inner_hold_4206666832809/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.11335569924299586,
+        "best_val": 0.11335569924299586,
+        "first_train": 0.040497307070540486,
+        "last_train": 0.038533252503591735
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206626113953/inner_oof/inner_hold_4206668913762/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.1751669170598409,
+        "best_val": 0.1751669170598409,
+        "first_train": 0.027008115014246114,
+        "last_train": 0.02429738244772233
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206626113953/inner_oof/inner_hold_4206814826241/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.17152243062196348,
+        "best_val": 0.16991689653953307,
+        "first_train": 0.06868452921111325,
+        "last_train": 0.06430126978934204
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206626113953/inner_oof/inner_hold_4206880368269/transformer_adapter_training.json",
+        "best_epoch": 14,
+        "epochs": 20,
+        "first_val": 0.05635439423761638,
+        "best_val": 0.05019122167843683,
+        "first_train": 0.032580117042111806,
+        "last_train": 0.028531372225514093
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206666832809/inner_oof/inner_hold_4200008003791/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.09312482473301859,
+        "best_val": 0.09312482473301859,
+        "first_train": 0.032028754830125655,
+        "last_train": 0.02482990830158454
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206666832809/inner_oof/inner_hold_4200008006073/transformer_adapter_training.json",
+        "best_epoch": 9,
+        "epochs": 15,
+        "first_val": 0.111628724391829,
+        "best_val": 0.10664938657977786,
+        "first_train": 0.0426063334171453,
+        "last_train": 0.038815877816615156
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206666832809/inner_oof/inner_hold_4200903422131/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.18285690604119179,
+        "best_val": 0.18256751643688246,
+        "first_train": 0.032065963478553436,
+        "last_train": 0.026407286423211416
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206666832809/inner_oof/inner_hold_4200904707304/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.0717580236745414,
+        "best_val": 0.07042215638226963,
+        "first_train": 0.01898381233624468,
+        "last_train": 0.017277677767449286
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206666832809/inner_oof/inner_hold_4206605257290/transformer_adapter_training.json",
+        "best_epoch": 8,
+        "epochs": 14,
+        "first_val": 0.1668678512384366,
+        "best_val": 0.15862464119175043,
+        "first_train": 0.03527471236206688,
+        "last_train": 0.031753027943000625
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206666832809/inner_oof/inner_hold_4206626113953/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.11335569924299586,
+        "best_val": 0.11335569924299586,
+        "first_train": 0.040497307070540486,
+        "last_train": 0.038533252503591735
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206666832809/inner_oof/inner_hold_4206668913762/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.13092721310047817,
+        "best_val": 0.12847858301653253,
+        "first_train": 0.010584679132953325,
+        "last_train": 0.009550880240635294
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206666832809/inner_oof/inner_hold_4206814826241/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.1302310509540132,
+        "best_val": 0.13001010981015212,
+        "first_train": 0.05261012561308879,
+        "last_train": 0.04520338189571132
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206666832809/inner_oof/inner_hold_4206880368269/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.07068166051522579,
+        "best_val": 0.06946556141320007,
+        "first_train": 0.022695485694453246,
+        "last_train": 0.021094473805226655
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206668913762/inner_oof/inner_hold_4200008003791/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.16504538074817532,
+        "best_val": 0.1600718107877993,
+        "first_train": 0.019701507203908994,
+        "last_train": 0.017902692965533477
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206668913762/inner_oof/inner_hold_4200008006073/transformer_adapter_training.json",
+        "best_epoch": 4,
+        "epochs": 10,
+        "first_val": 0.16368863890920557,
+        "best_val": 0.16031978316605092,
+        "first_train": 0.020049077479641644,
+        "last_train": 0.018666962072647158
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206668913762/inner_oof/inner_hold_4200903422131/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.1140741241125605,
+        "best_val": 0.1135660155953185,
+        "first_train": 0.013022070732148271,
+        "last_train": 0.010355011731790289
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206668913762/inner_oof/inner_hold_4200904707304/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.31293187854336757,
+        "best_val": 0.31293187854336757,
+        "first_train": 0.247303339309764,
+        "last_train": 0.20190775814106107
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206668913762/inner_oof/inner_hold_4206605257290/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.1680437064638325,
+        "best_val": 0.1680437064638325,
+        "first_train": 0.022028725741636928,
+        "last_train": 0.019984002223042065
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206668913762/inner_oof/inner_hold_4206626113953/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.1751669170598409,
+        "best_val": 0.1751669170598409,
+        "first_train": 0.027008115014246114,
+        "last_train": 0.02429738244772233
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206668913762/inner_oof/inner_hold_4206666832809/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.13092721310047817,
+        "best_val": 0.12847858301653253,
+        "first_train": 0.010584679132953325,
+        "last_train": 0.009550880240635294
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206668913762/inner_oof/inner_hold_4206814826241/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.29319353622978905,
+        "best_val": 0.29319353622978905,
+        "first_train": 0.07482504101099367,
+        "last_train": 0.07126679985526103
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206668913762/inner_oof/inner_hold_4206880368269/transformer_adapter_training.json",
+        "best_epoch": 16,
+        "epochs": 22,
+        "first_val": 0.059932603063048845,
+        "best_val": 0.059293042234504906,
+        "first_train": 0.019873837963134088,
+        "last_train": 0.01731972826719481
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206814826241/inner_oof/inner_hold_4200008003791/transformer_adapter_training.json",
+        "best_epoch": 4,
+        "epochs": 10,
+        "first_val": 0.09701391236726628,
+        "best_val": 0.0967183624589166,
+        "first_train": 0.023291575299544686,
+        "last_train": 0.021687026122664668
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206814826241/inner_oof/inner_hold_4200008006073/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.25798544198079826,
+        "best_val": 0.25798544198079826,
+        "first_train": 0.07216121667746496,
+        "last_train": 0.06486252524776694
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206814826241/inner_oof/inner_hold_4200903422131/transformer_adapter_training.json",
+        "best_epoch": 22,
+        "epochs": 28,
+        "first_val": 0.11402850008259217,
+        "best_val": 0.08877798500815325,
+        "first_train": 0.0351974670604271,
+        "last_train": 0.026483217366477126
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206814826241/inner_oof/inner_hold_4200904707304/transformer_adapter_training.json",
+        "best_epoch": 4,
+        "epochs": 10,
+        "first_val": 0.13912642979344655,
+        "best_val": 0.13452587834624358,
+        "first_train": 0.06713291287661786,
+        "last_train": 0.06449677642894434
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206814826241/inner_oof/inner_hold_4206605257290/transformer_adapter_training.json",
+        "best_epoch": 10,
+        "epochs": 16,
+        "first_val": 0.13674992132325506,
+        "best_val": 0.1320182191337957,
+        "first_train": 0.03216558881484077,
+        "last_train": 0.03018926815082116
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206814826241/inner_oof/inner_hold_4206626113953/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.17152243062196348,
+        "best_val": 0.16991689653953307,
+        "first_train": 0.06868452921111325,
+        "last_train": 0.06430126978934204
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206814826241/inner_oof/inner_hold_4206666832809/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.1302310509540132,
+        "best_val": 0.13001010981015212,
+        "first_train": 0.05261012561308879,
+        "last_train": 0.04520338189571132
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206814826241/inner_oof/inner_hold_4206668913762/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.29319353622978905,
+        "best_val": 0.29319353622978905,
+        "first_train": 0.07482504101099367,
+        "last_train": 0.07126679985526103
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206814826241/inner_oof/inner_hold_4206880368269/transformer_adapter_training.json",
+        "best_epoch": 5,
+        "epochs": 11,
+        "first_val": 0.0625111756254483,
+        "best_val": 0.05981506392579948,
+        "first_train": 0.021922689032219098,
+        "last_train": 0.020220666005466237
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206880368269/inner_oof/inner_hold_4200008003791/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.0948018172258482,
+        "best_val": 0.0948018172258482,
+        "first_train": 0.018424440787529216,
+        "last_train": 0.01696864076083251
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206880368269/inner_oof/inner_hold_4200008006073/transformer_adapter_training.json",
+        "best_epoch": 5,
+        "epochs": 11,
+        "first_val": 0.04642948505060778,
+        "best_val": 0.04406530352557142,
+        "first_train": 0.014739498129233843,
+        "last_train": 0.014058627385365929
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206880368269/inner_oof/inner_hold_4200903422131/transformer_adapter_training.json",
+        "best_epoch": 10,
+        "epochs": 16,
+        "first_val": 0.06434104350414975,
+        "best_val": 0.05801866768955552,
+        "first_train": 0.02993984163843374,
+        "last_train": 0.019445007029462627
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206880368269/inner_oof/inner_hold_4200904707304/transformer_adapter_training.json",
+        "best_epoch": 4,
+        "epochs": 10,
+        "first_val": 0.0559422631226285,
+        "best_val": 0.0525465784935739,
+        "first_train": 0.028164878575481254,
+        "last_train": 0.027024281224008535
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206880368269/inner_oof/inner_hold_4206605257290/transformer_adapter_training.json",
+        "best_epoch": 3,
+        "epochs": 9,
+        "first_val": 0.06845452632579505,
+        "best_val": 0.06817290508700291,
+        "first_train": 0.017110139826916244,
+        "last_train": 0.015871653125084446
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206880368269/inner_oof/inner_hold_4206626113953/transformer_adapter_training.json",
+        "best_epoch": 14,
+        "epochs": 20,
+        "first_val": 0.05635439423761638,
+        "best_val": 0.05019122167843683,
+        "first_train": 0.032580117042111806,
+        "last_train": 0.028531372225514093
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206880368269/inner_oof/inner_hold_4206666832809/transformer_adapter_training.json",
+        "best_epoch": 2,
+        "epochs": 8,
+        "first_val": 0.07068166051522579,
+        "best_val": 0.06946556141320007,
+        "first_train": 0.022695485694453246,
+        "last_train": 0.021094473805226655
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206880368269/inner_oof/inner_hold_4206668913762/transformer_adapter_training.json",
+        "best_epoch": 16,
+        "epochs": 22,
+        "first_val": 0.059932603063048845,
+        "best_val": 0.059293042234504906,
+        "first_train": 0.019873837963134088,
+        "last_train": 0.01731972826719481
+      },
+      {
+        "path": "artifacts/folds/loo_site_4206880368269/inner_oof/inner_hold_4206814826241/transformer_adapter_training.json",
+        "best_epoch": 5,
+        "epochs": 11,
+        "first_val": 0.0625111756254483,
+        "best_val": 0.05981506392579948,
+        "first_train": 0.021922689032219098,
+        "last_train": 0.020220666005466237
+      }
+    ]
+  },
+  "v3f_outer": {
+    "count": 1,
+    "best_epoch_counts": {
+      "1": 1
+    },
+    "records": [
+      {
+        "path": "artifacts/folds/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.11873442685580349,
+        "best_val": 0.11873442685580349,
+        "first_train": 0.02432667023401372,
+        "last_train": 0.020701596825842394
+      }
+    ]
+  },
+  "v3f_inner": {
+    "count": 10,
+    "best_epoch_counts": {
+      "9": 1,
+      "3": 3,
+      "4": 1,
+      "1": 2,
+      "10": 1,
+      "7": 2
+    },
+    "records": [
+      {
+        "path": "artifacts/folds/inner_oof/inner_hold_4200008003791/transformer_adapter_training.json",
+        "best_epoch": 9,
+        "epochs": 15,
+        "first_val": 0.20172958410784012,
+        "best_val": 0.18246959432106186,
+        "first_train": 0.04559479094773867,
+        "last_train": 0.0393802122564087
+      },
+      {
+        "path": "artifacts/folds/inner_oof/inner_hold_4200008006073/transformer_adapter_training.json",
+        "best_epoch": 3,
+        "epochs": 9,
+        "first_val": 0.12471009577598152,
+        "best_val": 0.12350801799416561,
+        "first_train": 0.03077449679257208,
+        "last_train": 0.028788034407796027
+      },
+      {
+        "path": "artifacts/folds/inner_oof/inner_hold_4200903422131/transformer_adapter_training.json",
+        "best_epoch": 4,
+        "epochs": 10,
+        "first_val": 0.1293514934130005,
+        "best_val": 0.12284813309428959,
+        "first_train": 0.022974042480124565,
+        "last_train": 0.021025573434929234
+      },
+      {
+        "path": "artifacts/folds/inner_oof/inner_hold_4200904707304/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.074970762113909,
+        "best_val": 0.074970762113909,
+        "first_train": 0.02648154131452493,
+        "last_train": 0.023510882622201426
+      },
+      {
+        "path": "artifacts/folds/inner_oof/inner_hold_4206605257290/transformer_adapter_training.json",
+        "best_epoch": 10,
+        "epochs": 16,
+        "first_val": 0.11239296293344106,
+        "best_val": 0.10686294325844832,
+        "first_train": 0.01621088270437531,
+        "last_train": 0.014516535859440221
+      },
+      {
+        "path": "artifacts/folds/inner_oof/inner_hold_4206626113953/transformer_adapter_training.json",
+        "best_epoch": 7,
+        "epochs": 13,
+        "first_val": 0.1071776885083374,
+        "best_val": 0.10450341864040893,
+        "first_train": 0.025528622066433762,
+        "last_train": 0.020749403929331642
+      },
+      {
+        "path": "artifacts/folds/inner_oof/inner_hold_4206666832809/transformer_adapter_training.json",
+        "best_epoch": 3,
+        "epochs": 9,
+        "first_val": 0.0971092761739985,
+        "best_val": 0.09612720548336644,
+        "first_train": 0.023155541615603653,
+        "last_train": 0.02060549373070659
+      },
+      {
+        "path": "artifacts/folds/inner_oof/inner_hold_4206668913762/transformer_adapter_training.json",
+        "best_epoch": 1,
+        "epochs": 7,
+        "first_val": 0.1328692770153111,
+        "best_val": 0.1328692770153111,
+        "first_train": 0.019219188860588786,
+        "last_train": 0.016960826815018457
+      },
+      {
+        "path": "artifacts/folds/inner_oof/inner_hold_4206814826241/transformer_adapter_training.json",
+        "best_epoch": 7,
+        "epochs": 13,
+        "first_val": 0.220908591547147,
+        "best_val": 0.19879912685556142,
+        "first_train": 0.08269529924645215,
+        "last_train": 0.07878708921570167
+      },
+      {
+        "path": "artifacts/folds/inner_oof/inner_hold_4206880368269/transformer_adapter_training.json",
+        "best_epoch": 3,
+        "epochs": 9,
+        "first_val": 0.062034999960383704,
+        "best_val": 0.060900713070187455,
+        "first_train": 0.017335632936990735,
+        "last_train": 0.015929820415323138
+      }
+    ]
+  }
+}
