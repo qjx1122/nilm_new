@@ -217,3 +217,9 @@
 - 已pull确认0f2e529最新；详细P0-P4路线追加REPORT_TEST.md，未改训练代码/配置、未训练/推理/pytest。
 - 优先目标尺度审计（safe z-MSE vs cap-Huber量级、energy独立step）、cap_mse/normalized-Huber对照与分项梯度账本，再同step能量与条件幅值残差。新目标/门禁均为待实现，不混称现有功能。
 - 不保证未知现场必然达标；保证应落实为逐户门槛不降/未证实合格不发布。内层eligible不等独立验收，final新权重仍需外部验证。下一步模式B小规模预注册D0→D1/D2→Q，不按870真实电量定倍率/挑种子。
+
+## [2026-09-10] P0尺度审计与同step能量已实现（模式B）
+- pull确认ca6956b，前述1–9点分析与实现对照追加REPORT_TEST.md；新增cap_mse/norm_huber/joint_energy显式profile与audited_power.py，旧safe/robust/energy含义不变。
+- epoch0/每轮/所选权重全量train/validation分项目标、训练全数据分项/总梯度范数与功率分段账本；joint每点batch仅一次Adam更新，独立采样完整窗，仍约束选模/回退/reference冻结。
+- 新本地测试已编写未执行；仅AST/namespace/V1 hash/diff静态核查，无训练/推理/pytest。新profile审计有额外开销，不宣称达标或加速。
+- 执行指南第12节：先五份测试，再新D0 off/cap/huber/joint/参考对照；有验证改善才扩D1/D2/Q。旧run源码不匹配不可强行resume；无关PDF/reports和V1/V2保持。

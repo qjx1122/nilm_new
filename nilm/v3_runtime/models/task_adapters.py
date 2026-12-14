@@ -17,6 +17,11 @@ def parameter_hash(net, names):
 def finetune_tasks(net, params, Xw, targets, weights, state_y, state_w,
                    Xw_val=None, power_val=None, state_val=None,
                    power_context=None, power_val_context=None, y_mean=None, y_std=None):
+    if params.get('power_objective_audit', False):
+        from .audited_power import finetune_audited_power
+        return finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
+            Xw_val=Xw_val, power_val=power_val, state_val=state_val,
+            power_context=power_context, power_val_context=power_val_context, y_mean=y_mean, y_std=y_std)
     import torch
     import torch.nn.functional as F
     if state_y is None or net.state_head is None:

@@ -45,7 +45,7 @@ def main():
     parser.add_argument('--confirm-sites',action='store_true',help='Explicit operator attestation AFTER physical-site/bus verification')
     parser.add_argument('--data-root',type=Path,default=ROOT/'data_v3')
     parser.add_argument('--output-root',type=Path,default=ROOT/'outputs_v3/group_oof')
-    parser.add_argument('--power-profile', choices=['legacy','epoch0','safe','robust','energy'], default='legacy',
+    parser.add_argument('--power-profile', choices=['legacy','epoch0','safe','robust','energy','cap_mse','norm_huber','joint_energy'], default='legacy',
                         help='Explicit V3-only power ablation; see V3_DUAL_ADAPTER_GUIDE')
     parser.add_argument('--include-oof', action='store_true', help='Include potentially large pointwise OOF caches in ZIP')
     parser.add_argument('--plan-only', action='store_true', help='Validate inputs and display fit plan without training/output creation')

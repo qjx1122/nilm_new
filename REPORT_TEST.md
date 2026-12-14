@@ -2021,3 +2021,32 @@ A0=safe off（已有）；A1=safe on（已回退）；A2=cap_mse；A3=尺度可�
 - 现有可执行探索：指南第11节同一D0 off/on基础上分别运行robust/energy，新输出根，保留每种全部结果及输入/参考对照；先重跑四份测试（比较器新增空字段用例），失败即停。旧safe不再重复跑相同100-fit。
 - 推荐下一次编码优先实现P0（cap_mse、normalized Huber与分项/梯度账本），随后P2同step能量训练，最后再考虑P3条件残差；不把复杂专家/解冻与损失一次混入。
 - 本轮只落盘详细计划及证据边界。训练与数值效果继续模式B，由用户本地运行后据实判断；未承诺已有方案能必然达标、未改V1/V2或当前模型配置。
+
+## [2026-09-10] 第1–9点优化分析归档与P0/同step能量实现
+
+### A. 第1–9点分析内容与执行边界（本节与前述完整专题一并保留）
+1. **主要问题不是轮数不足**：训练10/10合格、模型验证5/10，六次适配均比epoch0差；870高段731W→328W。先对齐目标/幅值，不通过增加patience或降低验收线强行选新模型。
+2. **量化缺口**：870 Ridge MAE需从219.853W降至≤209.230W；TF累计比.512172需进入[.7,1.3]，至少增加当前累计预测约36.67%才触低边。数字仅诊断，不用于按户倍率校正；低on段已有高估，不能统一放大。
+3. **P0目标尺度**：旧safe z域MSE、旧robust cap-Huber+anchor不可当纯形状对照。先独立cap_mse和归一化Huber，记录epoch0及分项loss/梯度，保留旧profile，真实验证收益再定下一步。
+4. **P1幅值敏感目标**：训练truth/cap分档权重若后续引入须用户总权重归一；部署只用可见条件，兼顾off和低on。不可用真实状态作部署门控、不可只优化高段牺牲其它段。本轮未实施额外高段加权。
+5. **P2能量目标**：点损失与完整连续窗能量同step；用户等权/低能量分母/不跨日缺口/保留点误差。16点为4小时有效点积分而非完整日。能量loss是训练代理，不保证未知现场SAE。
+6. **P3条件幅值残差**：必要时在冻结Encoder上新增零初始化的小功率残差头，使用表示/参考概率/部署可见信号，不用用户ID或目标真值；保留基线与信赖域。新头并非必然优于现有Adapter，本轮未实施。
+7. **P4功率表征**：仅在冻结表示持续无收益时考虑独立功率分支/最后层解冻；必须保留不可变reference Encoder才能保证状态函数不变，不能直接解冻共享Encoder。本轮未实施。
+8. **研发顺序**：固定D0预训练身份，safe→cap_mse→norm_huber→joint_energy，先模型验证约束/失败户/最差户稳定改善，再预设D1/D2，冻结候选后Q。禁止外层标签挑seed、epoch或按870拟合系数。旧robust/energy若运行只能称多因素探索。
+9. **达标保证边界**：逐户rMAE≤.10/SAE≤.30/R²≥0与原状态门槛不降、困难户不删除；未知现场无法无证据保证精度。研究产物不发布、内层资格不等独立验收、final重拟合需独立数据。外部签名资格门禁为后续方案，本轮不冒称已实现。
+
+### B. 本轮实际代码
+- 用户要求先pull再实现；确认ca6956b最新。新增models/audited_power.py，只有power_objective_audit=true显式进入；task_adapters原路径保持，V1/V2/旧profile不改。
+- 新配置base_v3_power_cap_mse/norm_huber/joint_energy.yaml，CLI支持同名profile，D0/D1/D2及默认完整嵌套均可用。三个配置只改适配目标/audit开关/energy权重，保留数据、特征、分组和预训练超参；anchor默认0。
+- cap_mse=(p_cap-y_cap)^2；norm_huber=Huber_delta(p_cap-y_cap)/delta（delta .05），外侧误差导数单位幅度，不声称与MSE梯度全域相同；mean/std来自同折预训练，非外层标签。
+- joint_energy在每个点minibatch独立均匀有放回采完整训练窗，按用户全局逆窗频加权，与point/anchor合成一个loss，一次backward/Adam.step。energy额外forward但无额外optimizer步；采样不保证每epoch覆盖全部窗，审计单独穷举所有窗。
+- 全量目标审计：epoch0、每轮更新后、加载最佳快照后分别重算train/validation目标。训练每项参数梯度按全数据均值权重累加，再求L2，记录raw/weighted/total norm；不对验证做梯度训练，不将各batch范数简单平均，autograd.grad不写入参数.grad。
+- 记录原/加权point、anchor、energy和total；训练/验证逐户cap指标、目标功率分段、带符号偏差/负输出率；energy窗数、batch/lr/样本数、各轮步数与审计/优化秒数。online采样loss和固定权重全量objective分开，所选权重审计与最后训练epoch区分。
+- 验证objective按用户等权，只诊断；权重选择仍逐户原约束rank+epoch0候选。energy训练无完整窗失败；验证无完整窗明确energy_available=false、raw/weighted energy与total=null，不把缺测当0；全部点验证rank仍有效。
+- 状态任务冻结不训练；hash验证底座/reference/其它任务不变，缺验证不更新，最优仍epoch0则恢复。新profile仅改变功率适配，不改预训练损失，不能把结果称新的联合预训练方案。
+- 梯度审计CPU float64累加以支持CPU/CUDA/MPS，训练参数仍原dtype/device；全量求导/多次forward会明显增加D0耗时，新profile不得冒称吞吐优化。不开audit的旧profile无该成本。
+
+### C. 本地测试与真实结论
+- 新tests/test_v3_audited_power.py覆盖cap MSE和归一化Huber解析值/梯度、非法delta、全目标梯度、同step步数、epoch0回退/hash、无验证不更新、窗口用户权重、低电量floor、数据配置不变、序列模型reference/保存加载、验证无窗null、审计不污染.grad；测试代码已添加但模式B未执行。
+- 静态检查范围为全部V3 Python、V3测试及相关runner/比较脚本AST，V3命名空间隔离、64项V1基准hash、diff/scope。没有运行pytest/训练/推理，也没有安装模型依赖；不宣称功能通过或功率收益。
+- 模式B执行与预期/回收见docs/V3_DUAL_ADAPTER_GUIDE.md第12节。先五份pytest、check、plan，再新的off/cap/huber/joint D0；比较输入/预训练/reference后据实评价，不对比旧源码包当新配对，不强行resume旧run。

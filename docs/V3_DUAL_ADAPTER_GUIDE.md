@@ -315,3 +315,72 @@ if ($LASTEXITCODE -ne 0) { throw 'Development paired identity/reference comparis
 断点恢复沿用相同全部参数加--resume具体run，不能改stage/profile/组/源码/数据（新版本修改源码后旧run不应resume）。研究模式输入内容hash改变会拒绝。当前仅完整fold级恢复，不是epoch级。回收两组ZIP、比较结果、pytest汇总；仅据真实记录下结论。
 
 研发监督配置约束：当前pooled调用链通过`user_balanced=true`构造Transformer真实状态标签；研发要求同时启用`state_head_enabled=true`。四个正式功率profile已包含这两项，自定义配置不得省略；研发入口会提前拒绝。测试夹具同样必须配置，不能通过关闭Adapter真实标签保护绕过。
+
+## 12. P0目标尺度与同step能量：新增显式profile（模式B）
+
+上述优化分析第1–9点已完整保留在REPORT_TEST.md“D0之后功率达标优化路线”专题，本节给新增代码的真实执行方法。旧safe/robust/energy不改名、不覆盖；新增：
+
+|profile|适配点目标|anchor系数|energy系数|能量更新|
+|---|---|---:|---:|---|
+|cap_mse|cap域MSE|0|0|关闭|
+|norm_huber|Huber_delta(cap_error)/delta，delta=.05|0|0|关闭|
+|joint_energy|同norm_huber|0|.02|与point/anchor同一次backward与Adam.step|
+
+三个配置均`power_objective_audit=true`、冻结reference状态、原约束早停。数据/特征/窗口/预训练超参/lr/epoch上限不变；只在功率适配阶段应用新目标。预训练仍原联合目标，不把P0宣称为重写预训练。旧robust为未归一化Huber+.01anchor，旧energy保留独立能量step；不能与新目标混称相同实验。
+
+### 12.1 数学口径与能量采样
+- 模型输出和target在z域；先用各折预训练记录的mean/std还原到cap域，再算cap_mse或normalized Huber。normalized Huber外侧误差梯度幅度为1（再乘用户权重/链式std），内侧为e/delta；并非与MSE所有区间梯度相等。
+- anchor为固定epoch0预测的cap域weighted MSE。新profile默认0以分离损失形状/能量影响；实现保留非零系数能力。账本即使系数0也报告其raw偏移/梯度，weighted值为0，不用错误幅值作强制真值。
+- joint_energy：每个点minibatch独立均匀有放回采样`max(1,batch_size//window_length)`个完整窗；按窗口所属用户做全局逆频率权重，期望用户等权。每次只做一次总loss.backward/optimizer.step，不添加独立energy更新；一个epoch不保证每个窗都被采到。
+- 能量窗来自原训练样本上下文，同用户/同日/15min连续、非重叠完整16点窗，不跨缺口。正值预测用clamp_min(0)；残差除以max(abs(sum真值),floor×16)，floor=.01cap/点，SmoothL1后按用户窗口权重平均。不是完整自然日电量约束，不保证部署SAE必然达标。
+- train无完整窗明确失败，不默默禁用energy。模型验证无完整窗则`energy_available=false,total=null`，不能当能量loss为0；约束排名仍按全部逐点验证。原验证排名/epoch0回退不改，无验证不执行优化。
+
+### 12.2 账本：完整目标与梯度，不是minibatch范数平均
+
+仍输出transformer_adapter_training.json，新增schema=`v3_power_objective/1`。power任务包含：
+- epoch0_train_objective / epoch0_validation_objective；
+- history[].train_objective / validation_objective；
+- selected_train_objective / selected_validation_objective（恢复最佳权重后重新审计）；
+- raw/weighted point、anchor、energy、total、完整窗数与audit_seconds；
+- 训练全数据各raw/weighted项梯度L2及总目标梯度L2；先按全数据均值权重累加各参数梯度，再求范数，**总范数不是各项范数相加**；
+- train/validation每户cap域rMAE/SAE/R²/带符号偏差、truth/cap分档误差和负输出占比；分档只作训练后诊断，不作部署路由；
+- online_raw/train_loss是更新途中采样平均；train_objective是在epoch末固定权重上全量重算，两者不能混用；
+- objective.optimizer_steps及每epoch steps/optimization_seconds，校验没有额外energy step。
+
+训练样本权重沿用原训练权重；验证objective显式按用户等权，仅用于审计，权重选择仍用原逐户约束rank。梯度审计是训练集诊断；不对验证目标做梯度训练。梯度以CPU float64累加，兼容CPU/CUDA/MPS，但会引入拷贝和额外前向/求导开销。每epoch全量审计比旧safe慢，先D0，不先100-fit。旧profile不开启这笔审计成本。
+
+### 12.3 本地验证与D0消融
+
+沿用第11节nilm_v3环境变量。先测试，**代理未代跑**：
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+python -m pytest -q tests/test_v3_adapters_isolation.py tests/test_v3_group_oof.py tests/test_v3_power_optimization.py tests/test_v3_power_development.py tests/test_v3_audited_power.py
+if ($LASTEXITCODE -ne 0) { throw 'V3 P0 tests failed; stop' }
+python scripts/run_v3_group_oof.py --stage check --power-profile cap_mse --data-root data_v3 --confirm-sites
+if ($LASTEXITCODE -ne 0) { throw 'P0 source/site checks failed' }
+# 保持此前已经预先确定的同一D0组，不按新结果更换组/挑种子。
+$G0 = Read-Host '输入一个原D0开发group ID'
+python scripts/run_v3_group_oof.py --stage loo --power-profile cap_mse --development d0 --dev-groups $G0 --data-root data_v3 --output-root outputs_v3/p0_cap --confirm-sites --plan-only
+if ($LASTEXITCODE -ne 0) { throw 'P0 plan invalid' }
+```
+
+逐条执行，每次检查账本后决定下一项，不并发争抢GPU：
+
+```powershell
+python scripts/run_v3_group_oof.py --stage loo --power-profile cap_mse --development d0 --dev-groups $G0 --no-adapters --data-root data_v3 --output-root outputs_v3/p0_off --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'P0 off execution failed' }
+python scripts/run_v3_group_oof.py --stage loo --power-profile cap_mse --development d0 --dev-groups $G0 --data-root data_v3 --output-root outputs_v3/p0_cap --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'P0 cap execution failed' }
+python scripts/run_v3_group_oof.py --stage loo --power-profile norm_huber --development d0 --dev-groups $G0 --data-root data_v3 --output-root outputs_v3/p0_huber --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'P0 Huber execution failed' }
+python scripts/run_v3_group_oof.py --stage loo --power-profile joint_energy --development d0 --dev-groups $G0 --data-root data_v3 --output-root outputs_v3/p0_joint --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'P0 joint energy execution failed' }
+```
+
+不要将已有旧源码D0的包直接当新版本配对参照；新off不进行适配，因此没有新增Adapter目标账本，on的epoch0审计给出对应基线目标。用compare_v3_development.py将新off分别与cap/huber/joint的具体时间戳run目录比较，核对输入、预训练身份和reference；跨profile预训练应保持相同，但以实际hash为准，不假定同seed足够。新的研究数据继续research_only、不导出权重。
+
+预期：新账本字段齐全且有限；epoch0 anchor接近0；系数为0的weighted项为0；joint每epoch步数=ceil(N_train/batch_size)，无多一轮energy step。若最佳epoch0，selected训练/验证目标应回到epoch0（允许浮点误差）；所有reference参数/概率/决策保持。**不预设功率收益，验证未改善必须回退。**
+
+回收off/cap/huber/joint ZIP、配对比较输出、五份pytest汇总。优先看validation_model rank/失败户/能量偏差与高段，不根据870开发指标挑中间epoch。候选有效后才D1/D2/Q，方法同第11节；最终逐户门槛不变。本次修改源码，旧run不要强行resume，使用新输出根。
