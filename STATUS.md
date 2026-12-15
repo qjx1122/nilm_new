@@ -341,3 +341,7 @@
 - 新增固定HistGBDT功率旁路、正式fold trace/资产SHA绑定、四阶段plan/prepare/run/audit与单测；不改V1/V2或默认状态路径，不启用B2/调参/data87增量。
 - 原正式recipe重建8组9户screen：64套原模型训练，需显式确认；另8B1+8Ridge。不是复用历史好状态包，不是已获收益/部署达标。
 - 仅AST/静态diff验证；pytest/训练/推理尚未执行。下一步指南§19本地命令，回传foundation_evidence.zip及日志；foundation_passed不过则不精调，deployment_qualified固定false。
+
+## [2026-09-10] 最新：Windows foundation日志编码修复
+- 新增外置UTF-8日志包装器，避免PowerShell Tee-Object错误解码；不改已冻结V3源码/实验门槛，保留pf01协议与旧日志。指南§19.1说明编码自检、阶段续跑及禁止并发/无谓重训。
+- 用户实录仅证实plan成功、prepare开始预处理；未见G0/G1完成证据。新增包装器测试未执行，模式B仅静态检查，待本地验证。

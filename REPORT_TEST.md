@@ -2828,3 +2828,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Read-only generalization diagnosis failed' }
 - plan固化8组9户、排除709/870、源/环境/输入/recipe SHA；拒研究reference和不完整输入。prepare仅显式授权原正式nested refit，预算64套原模型训练；run只增加8 B1+8 Ridge，正式Ridge为门槛对照。无B2/精调/新data87。
 - 原meta/模型资产及逐点trace绑定SHA；audit按原冻结策略重算状态/正式最终功率并校验旁路未改原trace，便携ZIP不含模型/特征。真实standalone部署回放未实现于screen，明确deployment_qualified=false，原历史已验收bundle不覆盖、不声称跨次重训逐点相同。
 - 新增tests/test_v3_power_foundation.py：固定参数/等户权重、非法输入、收益门槛/原通过户保护、原fold开关前后及原推理入口一致、SHA/泄漏角色、G1便携证据审计等。**测试均未执行**；本地命令/先决条件/失败停机/收件清单见指南§19。原始基础不过门槛即拒绝，不追加调参追结果。
+
+## [2026-09-10] foundation PowerShell日志乱码修复（待用户验证）
+- pull远程至034d5e8；用户实录plan成功（8组9户、64套原配置训练预算），prepare进入预处理，中文出现典型UTF-8按本地代码页错解；片段无最终退出码/训练结论。Python环境UTF-8不等于PowerShell native管道解码也UTF-8。
+- 新增独立scripts/run_utf8_logged.py，绕过Tee-Object文本管道，合并子进程stdout/stderr，以UTF-8同时写控制台/追加日志、透传退出码；不改冻结V3源码/原runner/模型/字段/倍率/时间窗，不使已有pf01仅因该修复而失效。旧日志不覆盖，不能保证修复已损坏字符。
+- 新增tests/test_utf8_logged_runner.py覆盖中文双流、退出码7、追加与缺命令拒绝。模式B只AST/git diff --check，未跑测试/训练/推理。指南§19.1给出无训练编码自检及按阶段续跑命令；已有任务不得并发，已完成G0不重复prepare，已有results先audit。

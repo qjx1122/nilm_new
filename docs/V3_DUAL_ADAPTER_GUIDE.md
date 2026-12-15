@@ -892,15 +892,15 @@ $Root = 'outputs_v3/pf01' # 必须全新短路径；后续不要移动/更新代
 $Held = @('4200008006073','4200903422131','4206605257290','4206626113953','4206666832809','4206668913762','4206814826241','4206880368269')
 python scripts/run_v3_power_foundation.py --stage plan --root $Root --reference-run $Ref --data-root $Data --held-groups $Held --exclude-groups 4200904707304 4200008003791 --confirm-sites
 if ($LASTEXITCODE -ne 0) { throw 'plan failed' }
-Get-Content "$Root/protocol.json" # 检查输入SHA、8组9户、原配置与64套预算
+Get-Content -Encoding UTF8 "$Root/protocol.json" # 检查输入SHA、8组9户、原配置与64套预算
 # 仅在明确接受上述重建成本后执行：
-python scripts/run_v3_power_foundation.py --stage prepare --root $Root --allow-reference-refits 2>&1 | Tee-Object foundation_prepare.log
+python scripts/run_utf8_logged.py --log foundation_prepare.utf8.log -- python -u scripts/run_v3_power_foundation.py --stage prepare --root $Root --allow-reference-refits
 if ($LASTEXITCODE -ne 0) { throw 'G0 failed; do not run G1' }
-python scripts/run_v3_power_foundation.py --stage run --root $Root 2>&1 | Tee-Object foundation_run.log
+python scripts/run_utf8_logged.py --log foundation_run.utf8.log -- python -u scripts/run_v3_power_foundation.py --stage run --root $Root
 if ($LASTEXITCODE -ne 0) { throw 'G1 execution failed' }
-python scripts/run_v3_power_foundation.py --stage audit --root $Root 2>&1 | Tee-Object foundation_audit.log
+python scripts/run_utf8_logged.py --log foundation_audit.utf8.log -- python -u scripts/run_v3_power_foundation.py --stage audit --root $Root
 if ($LASTEXITCODE -ne 0) { throw 'evidence audit failed' }
-Get-Content "$Root/foundation_report.json"
+Get-Content -Encoding UTF8 "$Root/foundation_report.json"
 ```
 
 `--confirm-sites` 是对既有已确认映射的显式沿用，不要求重新核对倍率。plan冻结代码/环境/原始CSV/配置；代码或环境变化须新root。run拒绝覆盖已存在results，不可重复挑种子。audit不训练、不加载模型，输出报告/ZIP（因此不是字面文件系统只读）；可对ZIP解压目录用同版本脚本离线audit，不需要原模型/特征/raw CSV。SHA是内部一致性证据，不是外部数字签名。
@@ -908,3 +908,31 @@ Get-Content "$Root/foundation_report.json"
 验收请区分：进程exit0仅代表执行/审计成功；`foundation_passed=true`才代表预注册基础门槛全部通过（双宏误差各降≥20%、新增≥2通过户且保留原通过户、≥6/8组双误差不增、最差R²不降、不劣正式Ridge）。状态trace逐点按冻结策略验证并绑定原meta/模型SHA，B1只输出功率旁路；单测另覆盖原推理入口前后相等，但真实screen未执行standalone部署回放，报告固定 `deployment_qualified=false`。即使基础门槛通过，也不能声称逐户部署F1>.90或功率已全部达标；不过则停止精调。
 
 回传：`foundation_evidence.zip` 与上述5份日志。ZIP含配置、逐点原状态/功率/标签trace、结果及SHA，不含模型权重/特征矩阵/原始CSV；仍含敏感测量数据，请按项目渠道传递。不要把references/大数据入Git。
+
+
+### 19.1 Windows PowerShell 日志乱码修复（不改变已冻结实验）
+
+仅设 `PYTHONUTF8/PYTHONIOENCODING` 不能控制 Windows PowerShell 对 native 管道输出的解码。UTF-8 被按本地代码页解码常显示“鎵弿/瀛楁”；Tee-Object 之后再存 UTF-8 不能修复已经错解的字符。新增 `scripts/run_utf8_logged.py`：直接捕获子进程 stdout/stderr 字节并按 UTF-8 解码，同时写控制台与 UTF-8 文件，保留退出码，重复调用追加而非覆盖日志。**调用时不要再加 PowerShell 管道、Tee-Object 或输出重定向**。仅适用于本项目 UTF-8 Python 命令，不承诺其它编码的外部程序。
+
+包装器不属于 foundation 的冻结源码集合；本次不改原 runner/V3 源码，不需要仅因日志修复而重建 plan。已有 pf01 不要删除、不要重跑 plan、不要手改 protocol/hash。先等正在执行的进程结束（或主动停止后确认退出），不得对同一root并发 prepare。若 prepare 已成功，直接 run；若中断，prepare 可尝试复用通过原缓存校验的完成折，但不能保证零重训；若 results 已存在，先 audit，不要删结果重跑。若确有其它源码/环境变更触发冻结校验，停止调查，不绕过门禁。
+
+```powershell
+# 不经过 PowerShell 文本管道；不执行任何训练的编码自检：
+python scripts/run_utf8_logged.py --log utf8_probe.log -- python -c "import sys;print('中文日志：扫描、对齐');print('警告：测试输出',file=sys.stderr)"
+if ($LASTEXITCODE -ne 0) { throw 'UTF-8 probe failed' }
+Get-Content -Encoding UTF8 utf8_probe.log
+python -m pytest tests/test_utf8_logged_runner.py -q
+if ($LASTEXITCODE -ne 0) { throw 'UTF-8 wrapper tests failed' }
+
+# 已有 pf01，只执行当前所需阶段（不要整段无条件重复训练）：
+$Root = 'outputs_v3/pf01'
+python scripts/run_utf8_logged.py --log foundation_prepare.utf8.log -- python -u scripts/run_v3_power_foundation.py --stage prepare --root $Root --allow-reference-refits
+if ($LASTEXITCODE -ne 0) { throw 'G0 failed; do not run G1' }
+# G0 已完成者从这里开始：
+python scripts/run_utf8_logged.py --log foundation_run.utf8.log -- python -u scripts/run_v3_power_foundation.py --stage run --root $Root
+if ($LASTEXITCODE -ne 0) { throw 'G1 failed' }
+python scripts/run_utf8_logged.py --log foundation_audit.utf8.log -- python -u scripts/run_v3_power_foundation.py --stage audit --root $Root
+if ($LASTEXITCODE -ne 0) { throw 'audit failed' }
+```
+
+旧乱码日志保留原样作证据，不保证可逆恢复。回传新增 `.utf8.log`；若文件正常但终端显示异常，检查终端字体/宿主，不要重新训练。日志中的 MISSING_COLUMN_ZERO_FILLED 是实际缺列警告，不是编码故障；本修复不屏蔽告警，也不变更字段映射/倍率/时间窗。从现有片段只能确认 plan 成功且 prepare 开始预处理，不能断定 G0/G1 通过。

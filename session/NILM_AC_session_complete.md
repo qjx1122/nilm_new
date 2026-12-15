@@ -383,3 +383,7 @@
 - 远端pull确认897f818最新，新增DirectPower/power_foundation/四阶段CLI及测试；V3正式fold opt-in导出，默认/inner关闭，V1/V2不改。
 - 固定8组9户screen，排709/870；G0原recipe正式nested重建需显式接受64套原模型成本；G1固定8B1+8Ridge。状态trace与原meta/资产绑定，只读旁路，不称历史好包已复用或完整部署回放已过。
 - 指南§19提供PowerShell测试/plan/prepare/run/audit命令及日志ZIP回收；REPORT_TEST记录边界。模式B仅AST/git diff --check，未执行任何pytest/训练/推理/权重加载；收益和运行正确性待用户实录。
+
+## [2026-09-10] 续接：foundation日志乱码
+- 先拉远程至034d5e8，检查V3 logger原始文本正常、FileHandler使用UTF-8；用户通过PowerShell native管道+Tee-Object出现典型错解，未据此改变数据配置或认定训练失败。
+- 外置run_utf8_logged.py绕过shell文本解码、UTF-8双写与退出码透传；不改冻结source集合，避免仅日志修复迫使pf01重建。补单测及指南§19.1，保留旧日志/原产物，不绕过冻结校验；模式B未执行pytest/训练/推理。
