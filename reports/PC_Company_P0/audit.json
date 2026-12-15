@@ -1,0 +1,562 @@
+{
+  "p0_off": {
+    "archive": "output_tmp/PC-Company/v3_development/p0_off/20261215_095442_loo_cap_mse_no_adapters_dev_d0.zip",
+    "manifest_files": 19,
+    "manifest_bad": [],
+    "prediction_rows": 73734,
+    "recomputed_metric_rows": 82,
+    "prediction_sha256": "f3ef2cb0274b7fdadf35435d23eae274507ffd54ca2d87302a933e9799fd6667",
+    "summary": {
+      "command": [
+        "D:\\Anaconda\\envs\\nilm_v3\\python.exe",
+        "-X",
+        "utf8",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\scripts\\run_v3_pooled.py",
+        "--stage",
+        "train",
+        "--base-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_off\\20261215_095442_loo_cap_mse_no_adapters_dev_d0\\runtime_base.yaml",
+        "--time-filter-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_off\\20261215_095442_loo_cap_mse_no_adapters_dev_d0\\time_filters.json",
+        "--data-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\data_v3",
+        "--output-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_off\\20261215_095442_loo_cap_mse_no_adapters_dev_d0\\artifacts",
+        "--users",
+        "800080270709_4200904707304",
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269",
+        "800080270870_4200008003791",
+        "--loo"
+      ],
+      "seconds": 70.85900000017136,
+      "process_exit_code": 0,
+      "stage": "loo",
+      "ridge_smoke": false,
+      "baseline": false,
+      "power_profile": "cap_mse",
+      "passed": false,
+      "evaluation_scope": "development",
+      "power_release_status": "research_only",
+      "development": "d0",
+      "execution_completed": true
+    },
+    "development_manifest": {
+      "schema": "v3_power_development/1",
+      "evaluation_scope": "development",
+      "power_release_status": "research_only",
+      "mode": "d0",
+      "calibration": {
+        "gain": 1.0,
+        "offset_cap": 0.0,
+        "fusion": 0.0
+      },
+      "automatic_model_selection": false,
+      "folds": [
+        {
+          "train_users": [
+            "800080270712_4206880368269",
+            "800080270717_4206605257290",
+            "800080270721_4206626113953",
+            "800080270734_4206814826241",
+            "800080270753_4206666832809",
+            "800080270778_4200903422131",
+            "800080270815_4206668913762",
+            "800080270818_4200008006073",
+            "800080270828_4206880368269",
+            "800080270870_4200008003791"
+          ],
+          "development_users": [
+            "800080270709_4200904707304"
+          ],
+          "tag": "dev_hold_4200904707304"
+        }
+      ],
+      "note": "Validation controls early stopping. Development labels are not blind-test evidence.",
+      "provenance": {
+        "schema": "nilm_provenance/1",
+        "model_version": "V3",
+        "package_version": "0.1.0",
+        "stage": "loo",
+        "models": [
+          "ridge",
+          "transformer"
+        ],
+        "git": {
+          "status": "ok",
+          "commit": "f4710c42e4f1d27a2b23051d6bfab2794cdf71b6",
+          "branch": "arena/01a0896c-nilm-new",
+          "dirty": true,
+          "reason": null
+        }
+      }
+    },
+    "model_weight_files": 0,
+    "timing": [
+      {
+        "stage": "inner_oof",
+        "seconds": 2.9200222343206406e-05
+      },
+      {
+        "stage": "fold_preparation",
+        "seconds": 0.7825140003114939
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 0.08088080026209354,
+        "model": "ridge"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 0.5519344001077116,
+        "model": "ridge"
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 47.685084300115705,
+        "model": "transformer"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 3.123590299859643,
+        "model": "transformer"
+      },
+      {
+        "stage": "output_write",
+        "seconds": 0.8901807996444404
+      },
+      {
+        "stage": "fold_total",
+        "seconds": 53.55190860014409,
+        "complete": true
+      }
+    ]
+  },
+  "p0_cap": {
+    "archive": "output_tmp/PC-Company/v3_development/p0_cap/20261215_095558_loo_cap_mse_dev_d0.zip",
+    "manifest_files": 20,
+    "manifest_bad": [],
+    "prediction_rows": 73734,
+    "recomputed_metric_rows": 82,
+    "prediction_sha256": "f3ef2cb0274b7fdadf35435d23eae274507ffd54ca2d87302a933e9799fd6667",
+    "summary": {
+      "command": [
+        "D:\\Anaconda\\envs\\nilm_v3\\python.exe",
+        "-X",
+        "utf8",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\scripts\\run_v3_pooled.py",
+        "--stage",
+        "train",
+        "--base-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_cap\\20261215_095558_loo_cap_mse_dev_d0\\runtime_base.yaml",
+        "--time-filter-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_cap\\20261215_095558_loo_cap_mse_dev_d0\\time_filters.json",
+        "--data-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\data_v3",
+        "--output-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_cap\\20261215_095558_loo_cap_mse_dev_d0\\artifacts",
+        "--users",
+        "800080270709_4200904707304",
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269",
+        "800080270870_4200008003791",
+        "--loo"
+      ],
+      "seconds": 86.40599999995902,
+      "process_exit_code": 0,
+      "stage": "loo",
+      "ridge_smoke": false,
+      "baseline": false,
+      "power_profile": "cap_mse",
+      "passed": false,
+      "evaluation_scope": "development",
+      "power_release_status": "research_only",
+      "development": "d0",
+      "execution_completed": true
+    },
+    "development_manifest": {
+      "schema": "v3_power_development/1",
+      "evaluation_scope": "development",
+      "power_release_status": "research_only",
+      "mode": "d0",
+      "calibration": {
+        "gain": 1.0,
+        "offset_cap": 0.0,
+        "fusion": 0.0
+      },
+      "automatic_model_selection": false,
+      "folds": [
+        {
+          "train_users": [
+            "800080270712_4206880368269",
+            "800080270717_4206605257290",
+            "800080270721_4206626113953",
+            "800080270734_4206814826241",
+            "800080270753_4206666832809",
+            "800080270778_4200903422131",
+            "800080270815_4206668913762",
+            "800080270818_4200008006073",
+            "800080270828_4206880368269",
+            "800080270870_4200008003791"
+          ],
+          "development_users": [
+            "800080270709_4200904707304"
+          ],
+          "tag": "dev_hold_4200904707304"
+        }
+      ],
+      "note": "Validation controls early stopping. Development labels are not blind-test evidence.",
+      "provenance": {
+        "schema": "nilm_provenance/1",
+        "model_version": "V3",
+        "package_version": "0.1.0",
+        "stage": "loo",
+        "models": [
+          "ridge",
+          "transformer"
+        ],
+        "git": {
+          "status": "ok",
+          "commit": "f4710c42e4f1d27a2b23051d6bfab2794cdf71b6",
+          "branch": "arena/01a0896c-nilm-new",
+          "dirty": true,
+          "reason": null
+        }
+      }
+    },
+    "model_weight_files": 0,
+    "timing": [
+      {
+        "stage": "inner_oof",
+        "seconds": 2.2099819034337997e-05
+      },
+      {
+        "stage": "fold_preparation",
+        "seconds": 0.7979139001108706
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 0.02726890007033944,
+        "model": "ridge"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 0.6676795999519527,
+        "model": "ridge"
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 63.63909259997308,
+        "model": "transformer"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 2.9755029999651015,
+        "model": "transformer"
+      },
+      {
+        "stage": "output_write",
+        "seconds": 1.0375176002271473
+      },
+      {
+        "stage": "fold_total",
+        "seconds": 69.58072010008618,
+        "complete": true
+      }
+    ]
+  },
+  "p0_huber": {
+    "archive": "output_tmp/PC-Company/v3_development/p0_huber/20261215_095729_loo_norm_huber_dev_d0.zip",
+    "manifest_files": 20,
+    "manifest_bad": [],
+    "prediction_rows": 73734,
+    "recomputed_metric_rows": 82,
+    "prediction_sha256": "8ebcc79e2764db7ff5c69932155547195e38a25dd345080ff48ed42651edd3b7",
+    "summary": {
+      "command": [
+        "D:\\Anaconda\\envs\\nilm_v3\\python.exe",
+        "-X",
+        "utf8",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\scripts\\run_v3_pooled.py",
+        "--stage",
+        "train",
+        "--base-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_huber\\20261215_095729_loo_norm_huber_dev_d0\\runtime_base.yaml",
+        "--time-filter-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_huber\\20261215_095729_loo_norm_huber_dev_d0\\time_filters.json",
+        "--data-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\data_v3",
+        "--output-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_huber\\20261215_095729_loo_norm_huber_dev_d0\\artifacts",
+        "--users",
+        "800080270709_4200904707304",
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269",
+        "800080270870_4200008003791",
+        "--loo"
+      ],
+      "seconds": 94.07800000021234,
+      "process_exit_code": 0,
+      "stage": "loo",
+      "ridge_smoke": false,
+      "baseline": false,
+      "power_profile": "norm_huber",
+      "passed": false,
+      "evaluation_scope": "development",
+      "power_release_status": "research_only",
+      "development": "d0",
+      "execution_completed": true
+    },
+    "development_manifest": {
+      "schema": "v3_power_development/1",
+      "evaluation_scope": "development",
+      "power_release_status": "research_only",
+      "mode": "d0",
+      "calibration": {
+        "gain": 1.0,
+        "offset_cap": 0.0,
+        "fusion": 0.0
+      },
+      "automatic_model_selection": false,
+      "folds": [
+        {
+          "train_users": [
+            "800080270712_4206880368269",
+            "800080270717_4206605257290",
+            "800080270721_4206626113953",
+            "800080270734_4206814826241",
+            "800080270753_4206666832809",
+            "800080270778_4200903422131",
+            "800080270815_4206668913762",
+            "800080270818_4200008006073",
+            "800080270828_4206880368269",
+            "800080270870_4200008003791"
+          ],
+          "development_users": [
+            "800080270709_4200904707304"
+          ],
+          "tag": "dev_hold_4200904707304"
+        }
+      ],
+      "note": "Validation controls early stopping. Development labels are not blind-test evidence.",
+      "provenance": {
+        "schema": "nilm_provenance/1",
+        "model_version": "V3",
+        "package_version": "0.1.0",
+        "stage": "loo",
+        "models": [
+          "ridge",
+          "transformer"
+        ],
+        "git": {
+          "status": "ok",
+          "commit": "f4710c42e4f1d27a2b23051d6bfab2794cdf71b6",
+          "branch": "arena/01a0896c-nilm-new",
+          "dirty": true,
+          "reason": null
+        }
+      }
+    },
+    "model_weight_files": 0,
+    "timing": [
+      {
+        "stage": "inner_oof",
+        "seconds": 2.130027860403061e-05
+      },
+      {
+        "stage": "fold_preparation",
+        "seconds": 0.8385740001685917
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 0.08101629978045821,
+        "model": "ridge"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 0.7501330999657512,
+        "model": "ridge"
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 69.61804910004139,
+        "model": "transformer"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 2.8576877997256815,
+        "model": "transformer"
+      },
+      {
+        "stage": "output_write",
+        "seconds": 0.8373242001980543
+      },
+      {
+        "stage": "fold_total",
+        "seconds": 75.3398901000619,
+        "complete": true
+      }
+    ]
+  },
+  "p0_joint": {
+    "archive": "output_tmp/PC-Company/v3_development/p0_joint/20261215_095908_loo_joint_energy_dev_d0.zip",
+    "manifest_files": 20,
+    "manifest_bad": [],
+    "prediction_rows": 73734,
+    "recomputed_metric_rows": 82,
+    "prediction_sha256": "944a7a72acefb5ad1e17d5515e1bee273aeb3e7a521622f5d8d85be583494ab4",
+    "summary": {
+      "command": [
+        "D:\\Anaconda\\envs\\nilm_v3\\python.exe",
+        "-X",
+        "utf8",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\scripts\\run_v3_pooled.py",
+        "--stage",
+        "train",
+        "--base-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_joint\\20261215_095908_loo_joint_energy_dev_d0\\runtime_base.yaml",
+        "--time-filter-config",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_joint\\20261215_095908_loo_joint_energy_dev_d0\\time_filters.json",
+        "--data-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\data_v3",
+        "--output-root",
+        "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_joint\\20261215_095908_loo_joint_energy_dev_d0\\artifacts",
+        "--users",
+        "800080270709_4200904707304",
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269",
+        "800080270870_4200008003791",
+        "--loo"
+      ],
+      "seconds": 118.82800000021234,
+      "process_exit_code": 0,
+      "stage": "loo",
+      "ridge_smoke": false,
+      "baseline": false,
+      "power_profile": "joint_energy",
+      "passed": false,
+      "evaluation_scope": "development",
+      "power_release_status": "research_only",
+      "development": "d0",
+      "execution_completed": true
+    },
+    "development_manifest": {
+      "schema": "v3_power_development/1",
+      "evaluation_scope": "development",
+      "power_release_status": "research_only",
+      "mode": "d0",
+      "calibration": {
+        "gain": 1.0,
+        "offset_cap": 0.0,
+        "fusion": 0.0
+      },
+      "automatic_model_selection": false,
+      "folds": [
+        {
+          "train_users": [
+            "800080270712_4206880368269",
+            "800080270717_4206605257290",
+            "800080270721_4206626113953",
+            "800080270734_4206814826241",
+            "800080270753_4206666832809",
+            "800080270778_4200903422131",
+            "800080270815_4206668913762",
+            "800080270818_4200008006073",
+            "800080270828_4206880368269",
+            "800080270870_4200008003791"
+          ],
+          "development_users": [
+            "800080270709_4200904707304"
+          ],
+          "tag": "dev_hold_4200904707304"
+        }
+      ],
+      "note": "Validation controls early stopping. Development labels are not blind-test evidence.",
+      "provenance": {
+        "schema": "nilm_provenance/1",
+        "model_version": "V3",
+        "package_version": "0.1.0",
+        "stage": "loo",
+        "models": [
+          "ridge",
+          "transformer"
+        ],
+        "git": {
+          "status": "ok",
+          "commit": "f4710c42e4f1d27a2b23051d6bfab2794cdf71b6",
+          "branch": "arena/01a0896c-nilm-new",
+          "dirty": true,
+          "reason": null
+        }
+      }
+    },
+    "model_weight_files": 0,
+    "timing": [
+      {
+        "stage": "inner_oof",
+        "seconds": 2.350006252527237e-05
+      },
+      {
+        "stage": "fold_preparation",
+        "seconds": 0.6632631001994014
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 0.027154599782079458,
+        "model": "ridge"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 0.5234610997140408,
+        "model": "ridge"
+      },
+      {
+        "stage": "model_fit",
+        "seconds": 97.91770240012556,
+        "model": "transformer"
+      },
+      {
+        "stage": "development_prediction",
+        "seconds": 2.99172389972955,
+        "model": "transformer"
+      },
+      {
+        "stage": "output_write",
+        "seconds": 0.7317818999290466
+      },
+      {
+        "stage": "fold_total",
+        "seconds": 103.2387872999534,
+        "complete": true
+      }
+    ]
+  }
+}

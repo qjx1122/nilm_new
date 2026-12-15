@@ -223,3 +223,9 @@
 - epoch0/每轮/所选权重全量train/validation分项目标、训练全数据分项/总梯度范数与功率分段账本；joint每点batch仅一次Adam更新，独立采样完整窗，仍约束选模/回退/reference冻结。
 - 新本地测试已编写未执行；仅AST/namespace/V1 hash/diff静态核查，无训练/推理/pytest。新profile审计有额外开销，不宣称达标或加速。
 - 执行指南第12节：先五份测试，再新D0 off/cap/huber/joint/参考对照；有验证改善才扩D1/D2/Q。旧run源码不匹配不可强行resume；无关PDF/reports和V1/V2保持。
+
+## [2026-09-10] 当前续接：新P0四包D0审计完成
+- 默认角色，模式B：已拉远端07e6538，只读用户四包实录，不重复训练/推理/pytest。新增分析脚本与reports/PC_Company_P0机器表，专题追加REPORT_TEST.md。
+- 实际留出709而非旧870；79项manifest SHA全部通过，四包身份/reference配对通过，逐点重算指标/账本代数/每轮104步核验通过。归档dirty=true如实记录，不等于完整源码独立重放。
+- cap回退epoch0且全CSV同off；Huber/joint验证合格6→7/10，但开发709全部失败，rMAE .117496→.131619/.132226，SAE 2.895890→3.236089/3.251323。joint能量目标有效、梯度冲突显著，不能称能量项太小或已解决泛化。
+- 下一步等待用户决定是否固定配方做预注册少量多组D1诊断；暂不扩100-fit/部署，不按709标签选lambda/epoch/阈值。状态裸参考不等部署验收。保留两PDF、无关reports、stash与所有输入ZIP。

@@ -1,0 +1,23 @@
+{
+  "p0_cap": {
+    "reference_comparison_passed": true,
+    "folds": 1,
+    "rows": 73734,
+    "note": "Pretraining and reference consistency only; NOT power improvement or deployment acceptance",
+    "full_prediction_csv_identical": true
+  },
+  "p0_huber": {
+    "reference_comparison_passed": true,
+    "folds": 1,
+    "rows": 73734,
+    "note": "Pretraining and reference consistency only; NOT power improvement or deployment acceptance",
+    "full_prediction_csv_identical": false
+  },
+  "p0_joint": {
+    "reference_comparison_passed": true,
+    "folds": 1,
+    "rows": 73734,
+    "note": "Pretraining and reference consistency only; NOT power improvement or deployment acceptance",
+    "full_prediction_csv_identical": false
+  }
+}
