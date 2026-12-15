@@ -299,3 +299,8 @@
 - pull确认c05526b最新；新增显式--residual-condition latent_only，只mask raw/base条件、保留冻结latent，维度/容量/初始化/损失/限幅/epoch1/3保持，默认full不变。
 - 仅fixed-budget训练池选择development LOO可启用；runtime/manifest/decision/ledger记录条件并审计一致。指南17节十文件pytest→8内部组plan→单独D0，最多26fit/9预训练，外层仍709，不自动扩D1/Q/部署。
 - 模式B未pytest/训练/推理；只AST/diff静态检查，测试待本地。等待完整测试/plan日志；若执行回收selected_latent_d0一个ZIP。不将多组协议变化与mask效果混为因果收益，不按外层标签调epoch/seed/组。
+
+## [2026-09-10] latent新测试冻结顺序修复，待复测
+- 用户实录1 failed / 132 passed；新测试在reference前向之后才冻结Encoder，导致比较前向梯度条件不一致，可能触发Transformer不同计算路径。
+- 仅调整测试：先冻结再两次前向，保留torch.equal，新增冻结参数hash前后断言；生产代码/门禁不变。
+- 模式B未pytest/模型，仅AST/diff。先单文件再十文件全套通过（无核心skip），再指南17.3计划/运行；132 passed不是全套通过。

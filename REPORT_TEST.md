@@ -2521,3 +2521,9 @@ python scripts/analyze_v3_selected_development.py output_tmp/PC-Company/v3_devel
 - 新测试覆盖mask输入/容量/零初始/冻结梯度/reference/边界/非法CLI；fixed/default回退测试扩为两条件。模式B未pytest/训练/推理，未加载权重。仅AST和git diff --check；等待本地完整十文件pytest（确认无Torch skip）、plan日志，再决定执行新D0。
 - 指南提供完整PowerShell测试→plan→单独运行→只读审计命令，回收selected_latent_d0一个ZIP及日志，不需.pt。审计exit0不等功率合格，逐户功率和独立部署F1门槛不降。V1/V2、既有输入包/报告及无关文件未更改。
 - 补充只读兼容复核：用更新分析器重算既有selected_checkpoint_d0 ZIP，82项SHA、角色/预算/配对/冻结/rank/指标通过，仍选off；输出仅.cache/latent_compat_audit（不入Git）。这不是新条件训练或pytest结果。
+
+## [2026-09-10] latent条件测试冻结顺序修复（待本地复测）
+- 用户真实十文件pytest：1 failed / 132 passed，失败仅test_condition_mask_preserves_capacity_reference_and_bound的state/reference torch.equal；不能称整套通过，尚未进入新训练。
+- 测试先在Encoder/head可求导时计算reference，再冻结后计算candidate，比较时改变了Transformer执行条件，可能切换fast path并产生微小舍入差异。日志显示reference有grad_fn、state无grad_fn；未取得逐点差值，不能断言具体误差量级。
+- 修复夹具为先按训练器规则冻结、再计算reference和candidate，保持torch.equal严格断言，不加浮点容差、不改生产模型/训练/门禁；补充冻结Encoder/head/state/reference参数hash前后完全一致断言。
+- 已pull确认33e7a9a最新；模式B未运行pytest/训练/推理，仅AST/diff检查。先单文件复测，再完整十文件；全部通过且无核心skip后才继续指南17.3新根plan/run。需回收完整汇总，若同处仍失败再回收详细差值与Torch版本，不先归咎环境。

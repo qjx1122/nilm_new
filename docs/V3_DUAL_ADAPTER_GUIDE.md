@@ -772,3 +772,16 @@ if ($LASTEXITCODE -ne 0) { throw 'Read-only evidence audit failed' }
 ```
 
 先回收pytest汇总和plan日志；若运行，回收一个ZIP、审计日志到`output_tmp/PC-Company/v3_development/selected_latent_d0/`，不上传.pt、不覆盖历史包。审核SHA/角色/预算/条件声明/共享底座/reference/边界/冻结、全部held逐户结果及rank、外层结果。日期指标只是诊断，选中非零也不保证所有日期不退化。审计exit0不等功率或部署通过；逐户rMAE≤.10/SAE≤.30/R²≥0与独立部署F1严格>.90不变。
+
+### 17.4 新条件测试state/reference严格比较失败
+若33e7a9a测试显示1 failed / 132 passed，且失败为新测试`torch.equal(state, reference[1])`：旧夹具在计算reference后才冻结Encoder/head，两次前向梯度条件不同，可能触发Transformer不同计算路径。现已改为先冻结再计算两者，并加入冻结参数hash断言；保留严格相等，不改模型/门禁。
+
+更新后先执行：
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+# 沿用17.2的nilm_v3及环境变量
+python -m pytest -q tests/test_v3_residual_condition.py
+if ($LASTEXITCODE -ne 0) { throw 'Condition test failed; stop and return full log' }
+```
+再重跑17.2完整十文件；全部通过且无核心Torch skip后，才继续17.3。代理未代跑复测，不把132 passed视为全部通过；若失败仍在同处，回收完整堆栈及Torch版本后诊断，不直接改容差。

@@ -339,3 +339,8 @@
 - 文档预注册8内部held组（原两开发组之外全部组），外层仍原709。扩大的是训练池选择覆盖而非外层评估，不声称新旧包差异为mask收益，不扩Q或部署。
 - 新增条件测试并扩fixed/default冻结测试，指南17节完整本地十文件pytest及plan/run/audit PowerShell命令。未运行pytest/训练/推理或加载权重，仅AST/diff检查；实现效果和本地测试均待真实实录。
 - 回收完整pytest与plan日志优先，运行后selected_latent_d0 ZIP和审计日志，不需要权重缓存。REPORT_TEST/STATUS已追加。
+
+## [2026-09-10] 用户latent测试失败反馈修复
+- git pull确认33e7a9a最新；用户十文件pytest为1失败132通过，仅新条件测试state/reference严格比较失败。
+- 夹具reference在冻结前、candidate在冻结后，日志grad_fn差异证实执行条件不同；可能为Transformer fast path舍入差异，未实测误差量级。
+- 仅修测试冻结顺序并加冻结参数hash保护，严格相等断言保留，不改模型或放宽生产配对。AST/diff完成；模式B未代跑pytest/模型。要求本地单文件→完整十文件后再plan/run。
