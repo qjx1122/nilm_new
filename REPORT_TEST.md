@@ -2821,3 +2821,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Read-only generalization diagnosis failed' }
 下一实现至少覆盖：原状态各种部署路径（power/reference/state_head/fusion/postprocess/time_prior）逐点等价；功率异常/缺特征不删状态行；功率新输入/文件不改原模型；训练/held物理组隔离与状态OOF无污染；truth只改变评估不改变predict；基础收益门槛正负例/零分母/未覆盖户；序列化绑定两资产而不重训状态；V1/V2隔离及旧默认回归。
 
 本轮只修改方案文档与会话状态，没有实施上述拟议模块，没有执行pytest/训练/推理；ddcea29后的完整测试与独立Encoder新实录仍未收到。下一步建议先G0/G1最小闭环，**先证明原始基础版明显收益，再授权精调与发布改造**。不要求重复核对已确认倍率，不自动扩Q，不索取或上传状态权重。
+
+## [2026-09-10] G0/G1 固定直接功率基础方案实现交付（待本地验证）
+- 已pull确认897f818最新后实施，模式B未跑pytest、训练、推理或加载权重；仅Python AST解析和git diff --check。不能据此宣称运行正确或有功率提升。
+- 新增V3私有DirectPower（固定HistGBDT、等户权重、非负）、power_foundation导出/契约/门槛及四阶段CLI。原pooled_task仅显式开关且正式外层group_oof开启时导出，不干预选择/状态预测；inner禁用导出，默认路径不启用。按user+timestamp严格重排配对，共享712/828不能依赖原列表顺序。
+- plan固化8组9户、排除709/870、源/环境/输入/recipe SHA；拒研究reference和不完整输入。prepare仅显式授权原正式nested refit，预算64套原模型训练；run只增加8 B1+8 Ridge，正式Ridge为门槛对照。无B2/精调/新data87。
+- 原meta/模型资产及逐点trace绑定SHA；audit按原冻结策略重算状态/正式最终功率并校验旁路未改原trace，便携ZIP不含模型/特征。真实standalone部署回放未实现于screen，明确deployment_qualified=false，原历史已验收bundle不覆盖、不声称跨次重训逐点相同。
+- 新增tests/test_v3_power_foundation.py：固定参数/等户权重、非法输入、收益门槛/原通过户保护、原fold开关前后及原推理入口一致、SHA/泄漏角色、G1便携证据审计等。**测试均未执行**；本地命令/先决条件/失败停机/收件清单见指南§19。原始基础不过门槛即拒绝，不追加调参追结果。

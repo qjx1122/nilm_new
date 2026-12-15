@@ -897,6 +897,9 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
     state_head_post_rows: list[dict] = []
     deployed_state_rows: list[dict] = []
     state_reference_rows = []
+    foundation_export = (bool(pooled_cfg.get('power_foundation_export')) and not light_inner
+                         and bool(pooled_cfg.get('group_oof', {}).get('enabled')))
+    foundation_state_rows, foundation_power_rows = [], []
     record_state_reference = any(spec.get('params', {}).get('freeze_state_decision', False)
                                  for spec in base_cfg.get('models', []))
     model_selection_validation: dict[str, dict] = {}
@@ -1368,6 +1371,13 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
             deployed_power = y_hat_phys.copy()
             if state_probability is not None and fusion_alpha > 0:
                 deployed_power[:, 0] *= (1.0 - fusion_alpha + fusion_alpha * state_probability)
+            if foundation_export and split == 'test':
+                final_power = corrected if frozen is not None else deployed_power[:, 0]
+                for ix, user in enumerate(user_arr[m]):
+                    foundation_power_rows.append(dict(model=mname,user_key=user,
+                        timestamp=idx_all[m][ix].isoformat(),truth=float(y_phys[m][ix,0]),
+                        raw_power=float(y_hat_phys[ix,0]),deployed_power=float(final_power[ix]),
+                        cap=float(pre[user]['cap']),on_threshold=float(on_thr_map[user])))
             for variant, variant_power in (("raw_regression", y_hat_phys),
                                            ("state_probability_soft_fusion", deployed_power)):
                 v_eval = _eval_per_user(y_phys[m], variant_power, user_arr[m], on_thr_map,
@@ -1413,7 +1423,7 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
                                             "state_probability_threshold": (time_prior["threshold"] if use_prior else state_cal.get("threshold") if path == "state_head" else None),
                                             "post_min_on": (1 if use_prior else state_cal.get("post_min_on") if path == "state_head" else pp["post_min_on"]),
                                             "post_fill_short_off": (0 if use_prior else state_cal.get("post_fill_short_off") if path == "state_head" else pp["post_fill_short_off"])})
-                if split == 'test' and record_state_reference:
+                if split == 'test' and (record_state_reference or foundation_export):
                     ux = np.flatnonzero(user_arr[m] == uk)
                     if use_prior:
                         point_state = prior_state
@@ -1423,6 +1433,16 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
                     else:
                         point_state = postprocess_contiguous(state_power[ux, 0], idx_all[m][ux],
                             policy_threshold(pp, on_thr_map[uk]), pp['post_min_on'], pp['post_fill_short_off'])
+                    if foundation_export:
+                        from nilm.v3_runtime.postprocess.state import state_probability as power_state_probability
+                        point_probability = (prior_prob if use_prior else state_probability[ux]
+                            if path == 'state_head' and state_probability is not None
+                            else power_state_probability(state_power[ux,0],policy_threshold(pp,on_thr_map[uk])))
+                        for j, ix in enumerate(ux):
+                            foundation_state_rows.append(dict(model=mname,user_key=uk,
+                                timestamp=idx_all[m][ix].isoformat(),pred_state=int(point_state[j]),
+                                pred_prob=float(point_probability[j]),state_power=float(state_power[ix,0]),
+                                state_path=user_path))
                     for j, ix in enumerate(ux):
                         state_reference_rows.append(dict(model=mname, user_key=uk,
                             timestamp=idx_all[m][ix].isoformat(),
@@ -1617,6 +1637,10 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
                            "branch_scale": pre[uk].get("branch_scale", 1.0)} for uk in pre},
         "finished_at": datetime.now().isoformat(timespec="seconds"),
     })
+    if foundation_export:
+        from nilm.v3_runtime.pipeline.power_foundation import export_inputs
+        export_inputs(fold_out,data,Xs,m_train,m_test,foundation_state_rows,foundation_power_rows,
+            selected_model,frozen['selected_power_model'] if frozen else selected_model,pooled_cfg['site_groups'])
     (fold_out / DONE_MARKER).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
     timing(fold_out, "output_write", time.perf_counter()-output_started)
     return {"results_by_split": results_by_split, "per_user_rows": per_user_rows,

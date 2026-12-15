@@ -378,3 +378,8 @@
 - 基线绑定原正式最终功率，raw/off和Ridge辅助；状态保护须包含原部署决策全链路，不能只冻结head/reference或将新功率反馈给原状态阈值。跨组状态参考必须未见held，最终才绑定已验收状态资产。
 - 提出执行前固化的明显收益门槛与G0-G4路线，只有原始基础版过门槛才精调；两候选都失败则停，不追加候选/seed/超参追结果。指出状态OOF refit成本可能远超26，不隐瞒成本；首轮B1避免这部分开销。
 - 文档明确新模块与CLI均为拟议未实现，避免假命令；现有独立Encoder不视为已选对方向，新实录/修复后测试日志仍缺。STATUS同步，原默认及V1/V2无改动。
+
+## [2026-09-10] 续接：实施固定功率基础G0/G1
+- 远端pull确认897f818最新，新增DirectPower/power_foundation/四阶段CLI及测试；V3正式fold opt-in导出，默认/inner关闭，V1/V2不改。
+- 固定8组9户screen，排709/870；G0原recipe正式nested重建需显式接受64套原模型成本；G1固定8B1+8Ridge。状态trace与原meta/资产绑定，只读旁路，不称历史好包已复用或完整部署回放已过。
+- 指南§19提供PowerShell测试/plan/prepare/run/audit命令及日志ZIP回收；REPORT_TEST记录边界。模式B仅AST/git diff --check，未执行任何pytest/训练/推理/权重加载；收益和运行正确性待用户实录。

@@ -870,3 +870,41 @@ python -m pytest -q tests/test_v3_independent_power_encoder.py
 if ($LASTEXITCODE -ne 0) { throw 'Independent power regression failed; stop and return full log' }
 ```
 再重跑18.4完整11文件；确认全部通过且无核心Torch skip后再18.5。代理未执行pytest，不把145 passed当全套通过或功率提升实证。
+
+## 19. G0/G1：先验固定的直接功率基础方向（模式 B）
+
+实现：`scripts/run_v3_power_foundation.py`。这是独立 benchmark，不注册为状态模型，不生成可部署 B1 bundle。B2、调参、data87增量全部不启用；输入沿用原 fold 实际特征和训练行。固定 HistGBDT 的参数见 `models/direct_power.py`，逐户训练总权重相等、预测非负；原正式最终功率为主参照、原正式 Ridge 为强参照，额外 alpha=1 Ridge 仅诊断。
+
+**先决条件与成本**：`$Ref` 必须是原正式 group-OOF run，含 `runtime_base.yaml/time_filters.json/site_map.json`，不能使用 development/selected_latent/独立 Encoder 研究 ZIP。若只有研究产物，请停止，不要改标志伪装正式基线。当前 G0 路径是从冻结 recipe **显式重建**完整正式折，不冒称复用了历史已验收模型。8组9户 screen 排除709/870，共8个外层+56个内层=64套原配置模型训练（每套包含原所有模型；不是64个单模型）；G1另加8次B1+8次Ridge。先审预算再批准 prepare。不改变历史状态资产；本轮只保证新建正式折 trace/资产的只读配对，不等同完整生产数据部署回放。
+
+PowerShell（仓库根目录、原项目依赖环境；每步非0即停止）：
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+python -m pytest tests/test_v3_power_foundation.py -q 2>&1 | Tee-Object foundation_tests.log
+if ($LASTEXITCODE -ne 0) { throw 'foundation tests failed' }
+python -m pytest tests/test_v3_group_oof.py tests/test_v3_power_optimization.py tests/test_v3_independent_power_encoder.py -q 2>&1 | Tee-Object foundation_regression.log
+if ($LASTEXITCODE -ne 0) { throw 'regression failed' }
+
+$Ref = '替换为原正式group_oof运行目录'
+$Data = 'data_v3'
+$Root = 'outputs_v3/pf01' # 必须全新短路径；后续不要移动/更新代码或环境
+$Held = @('4200008006073','4200903422131','4206605257290','4206626113953','4206666832809','4206668913762','4206814826241','4206880368269')
+python scripts/run_v3_power_foundation.py --stage plan --root $Root --reference-run $Ref --data-root $Data --held-groups $Held --exclude-groups 4200904707304 4200008003791 --confirm-sites
+if ($LASTEXITCODE -ne 0) { throw 'plan failed' }
+Get-Content "$Root/protocol.json" # 检查输入SHA、8组9户、原配置与64套预算
+# 仅在明确接受上述重建成本后执行：
+python scripts/run_v3_power_foundation.py --stage prepare --root $Root --allow-reference-refits 2>&1 | Tee-Object foundation_prepare.log
+if ($LASTEXITCODE -ne 0) { throw 'G0 failed; do not run G1' }
+python scripts/run_v3_power_foundation.py --stage run --root $Root 2>&1 | Tee-Object foundation_run.log
+if ($LASTEXITCODE -ne 0) { throw 'G1 execution failed' }
+python scripts/run_v3_power_foundation.py --stage audit --root $Root 2>&1 | Tee-Object foundation_audit.log
+if ($LASTEXITCODE -ne 0) { throw 'evidence audit failed' }
+Get-Content "$Root/foundation_report.json"
+```
+
+`--confirm-sites` 是对既有已确认映射的显式沿用，不要求重新核对倍率。plan冻结代码/环境/原始CSV/配置；代码或环境变化须新root。run拒绝覆盖已存在results，不可重复挑种子。audit不训练、不加载模型，输出报告/ZIP（因此不是字面文件系统只读）；可对ZIP解压目录用同版本脚本离线audit，不需要原模型/特征/raw CSV。SHA是内部一致性证据，不是外部数字签名。
+
+验收请区分：进程exit0仅代表执行/审计成功；`foundation_passed=true`才代表预注册基础门槛全部通过（双宏误差各降≥20%、新增≥2通过户且保留原通过户、≥6/8组双误差不增、最差R²不降、不劣正式Ridge）。状态trace逐点按冻结策略验证并绑定原meta/模型SHA，B1只输出功率旁路；单测另覆盖原推理入口前后相等，但真实screen未执行standalone部署回放，报告固定 `deployment_qualified=false`。即使基础门槛通过，也不能声称逐户部署F1>.90或功率已全部达标；不过则停止精调。
+
+回传：`foundation_evidence.zip` 与上述5份日志。ZIP含配置、逐点原状态/功率/标签trace、结果及SHA，不含模型权重/特征矩阵/原始CSV；仍含敏感测量数据，请按项目渠道传递。不要把references/大数据入Git。

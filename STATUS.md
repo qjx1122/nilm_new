@@ -336,3 +336,8 @@
 - 主对照必须原正式最终功率，同时报告raw/off与固定Ridge；状态守卫涵盖原模型/Scaler/选择路径/fusion/阈值/后处理/time_prior和评分行，不限state_head/reference hash。历史包见过held标签时不能作无泄漏研究参考。
 - REPORT_TEST末节提出预注册基础门槛：宏rMAE/SAE各至少降20%、新增至少2合格户且保留原通过户、6/8组双误差不增、最差R²不降、宏误差/通过户数不劣Ridge、状态逐点不变/覆盖不降；这些是执行前建议，不是已达结果。
 - G0资产基线绑定→G1最小8次power-fit原始版筛查→必要时B2并明确OOF状态refit额外成本→独立确认后才单因素调优→双资产部署。新模块/CLI尚未实现，不给伪运行命令。旧状态默认/产物保持，未pytest/训练/推理，不自动扩Q。
+
+## [2026-09-10] 最新：固定功率基础G0/G1已实现，待模式B本地验证
+- 新增固定HistGBDT功率旁路、正式fold trace/资产SHA绑定、四阶段plan/prepare/run/audit与单测；不改V1/V2或默认状态路径，不启用B2/调参/data87增量。
+- 原正式recipe重建8组9户screen：64套原模型训练，需显式确认；另8B1+8Ridge。不是复用历史好状态包，不是已获收益/部署达标。
+- 仅AST/静态diff验证；pytest/训练/推理尚未执行。下一步指南§19本地命令，回传foundation_evidence.zip及日志；foundation_passed不过则不精调，deployment_qualified固定false。
