@@ -2221,3 +2221,9 @@ python scripts/analyze_v3_d1_results.py --root output_tmp/PC-Company/v3_developm
 - 用户执行命令：docs/V3_DUAL_ADAPTER_GUIDE.md第13节，完整PowerShell环境/五文件测试/四计划/串行off-cap-huber-joint D1及三个reference比较。
 - 固定原870/709 group ID，默认参数和seed不变，共8次预训练；新时间戳批次根，不resume/覆盖旧包；不再safe、不扩D2/Q。两组已见结果，是诊断而非独立盲测。
 - 回收四方案D1 ZIP、三个compare日志、pytest汇总；期望配对身份通过，epoch0/selected/梯度/步数账本齐全，不预设合格或收益。新批次需fold-aware四方案分析，旧固定D0/safe脚本不可直接当完整审计。异常立即停并回收日志，不按开发标签调系数。
+
+## [2026-09-10] 用户D1 off/cap身份不一致：停止配对并增强诊断
+- 用户真实日志：off/cap均成功产出ZIP，比较器在dev_hold_4200904707304报Pretraining identity mismatch并退出1，后续Huber/joint停止。仅有日志，没有本轮两个ZIP，根因尚未确定；不能声称GPU非确定性已坐实或适配破坏底座。
+- 已pull确认812d37d最新；增强compare_v3_development.py输出逐字段off/on identity差异，原exact比较与reference门禁不放宽，新增单元测试未pytest。未修改模型/seed/训练代码，未训练/推理。
+- 用户执行命令及实录run路径见指南13.4：只读重跑比较器，预期仍退出1并提供字段差异；回收两个ZIP与完整差异，先分清输入/标准化差异和权重差异，再决定是否重训。勿继续Huber/joint或据未配对结果解释收益。
+- 用户粘贴循环缺少每轮$Root赋值，但日志确为不同off/cap目录，不能把文本缺行武断认定为identity根因；提示后续按13.2完整脚本执行。

@@ -28,6 +28,21 @@ def equal_reference_value(key, left, right, model):
     return math.isclose(x,y,rel_tol=1e-7,abs_tol=1e-7)
 
 
+def identity_differences(left, right, prefix=''):
+    """Report all differing identity fields without relaxing exact pairing."""
+    if isinstance(left, dict) and isinstance(right, dict):
+        differences = []
+        for key in sorted(left.keys() | right.keys()):
+            field = f'{prefix}.{key}' if prefix else key
+            if key not in left or key not in right:
+                differences.append(dict(field=field, off=left.get(key), on=right.get(key),
+                                        missing='off' if key not in left else 'on'))
+            else:
+                differences.extend(identity_differences(left[key], right[key], field))
+        return differences
+    return [] if left == right else [dict(field=prefix, off=left, on=right)]
+
+
 def compare(off, on):
     if load(off/'input_manifest.json') != load(on/'input_manifest.json'):
         raise ValueError('Active data hashes or development roles differ')
@@ -44,8 +59,11 @@ def compare(off, on):
     for fold in ma['folds']:
         left, right = a/fold['tag'], b/fold['tag']
         for name in ['transformer_fit_identity.json']:
-            if load(left/name) != load(right/name):
-                raise ValueError('Pretraining identity mismatch: '+fold['tag'])
+            differences = identity_differences(load(left/name), load(right/name))
+            if differences:
+                raise ValueError('Pretraining identity mismatch: '+fold['tag'] +
+                                 '\nDiffering identity fields (exact pairing still required):\n' +
+                                 json.dumps(differences, indent=2, ensure_ascii=False))
         ml, mr = load(left/'meta.json'), load(right/'meta.json')
         for key in ['feature_names','caps','split_days_by_user','validation_day_partitions','train_users','test_users']:
             if ml[key] != mr[key]:

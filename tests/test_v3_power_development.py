@@ -209,3 +209,17 @@ def test_comparator_rejects_missing_transformer_reference(key,value):
     spec=importlib.util.spec_from_file_location('dev_comparison_nonfinite',Path('scripts/compare_v3_development.py'))
     mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
     with pytest.raises(ValueError):mod.equal_reference_value(key,value,value,'transformer')
+
+
+def test_identity_difference_diagnostics():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location('dev_identity_diff', Path('scripts/compare_v3_development.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.identity_differences({'hash': 'same'}, {'hash': 'same'}) == []
+    differences = mod.identity_differences(
+        {'backbone_hash': 'a', 'nested': {'train_x': 'same'}, 'old': 1},
+        {'backbone_hash': 'b', 'nested': {'train_x': 'changed'}})
+    assert {r['field'] for r in differences} == {'backbone_hash', 'nested.train_x', 'old'}
+    assert next(r for r in differences if r['field'] == 'old')['missing'] == 'on'

@@ -453,3 +453,24 @@ Get-ChildItem -Path $Batch -Recurse -Filter '*.zip' | Select-Object FullName,Len
 回收四个新run生成的ZIP（三个候选不可漏）、compare_cap/huber/joint.log和pytest汇总。可将四ZIP分别放到`output_tmp/PC-Company/v3_development/p0_d1_off`、`p0_d1_cap`、`p0_d1_huber`、`p0_d1_joint`目录，每目录仅该批一个ZIP。不要覆盖既有p0_* D0或dev1_on包。
 
 下一轮按fold分别核验reference/输入身份、验证rank与逐户约束、开发功率/方向/分段、目标与梯度/步数。只读D0脚本analyze_v3_p0_results.py及safe D1脚本analyze_v3_d1_results.py目前都有固定输入约定，**不要直接拿它们读取这批四方案D1并当完整配对分析**；回收后用fold-aware四方案审计。逐户功率门槛rMAE≤.10、SAE≤.30、R²≥0不变；状态reference不等部署F1，不能按开发户选模型/阈值。代理本轮只核对CLI/文档，未执行pytest/训练/推理。
+
+### 13.4 配对identity mismatch时：保全产物、只读定位，不先重训
+若训练已输出ZIP，随后compare报`Pretraining identity mismatch`，表示该折预训练身份不一致，不是训练子进程失败。停止后续候选，不能忽略比较或放宽hash容差。更新后的比较器会打印具体差异字段（off/on值），仍严格失败；仅为诊断增强，没有修改模型或随机性策略。
+
+以下针对用户已回报的两个run，**不执行训练**：
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+conda activate nilm_v3
+$env:PYTHONUTF8='1'
+$env:PYTHONIOENCODING='utf-8'
+$Off = 'outputs_v3/p0_d1_20261215_104957/off/20261215_105236_loo_cap_mse_no_adapters_dev_d1'
+$Cap = 'outputs_v3/p0_d1_20261215_104957/cap/20261215_105508_loo_cap_mse_dev_d1'
+# 预期仍exit 1，但会给出差异字段；保留完整输出，不继续训练循环。
+python scripts/compare_v3_development.py $Off $Cap
+$PairExit = $LASTEXITCODE
+Write-Host "Pair comparison exit code: $PairExit"
+```
+回收上面完整差异输出和这两个run的ZIP（无需重训/改倍率）。若train_x/train_y/val_x/val_y/sample_weights或y_mean/y_std不同，先查输入/预处理/样本顺序；若它们相同而backbone/head hash不同，再查预训练随机性/设备算子/跨折状态，不能仅凭GPU型号认定根因。此前折通过不等于后续折通过；当前比较器首个失败即停止，不推断其它未核验项。
+
+用户贴出的循环还漏了`$Root = Join-Path $Batch $Names[$i]`；实际日志off/cap目录不同，说明粘贴内容与实际执行或变量设置可能不完整。今后重启实验时应使用13.2完整循环，不依赖旧窗口遗留$Root；但这处文本缺行不能单独解释当前身份差异。诊断后若需要改训练实现，off和候选必须新批次同源重跑，不能与旧off拼接。
