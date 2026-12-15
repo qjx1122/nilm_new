@@ -26,6 +26,7 @@ def main():
     epoch_records=[]
     fit_audits=[]
     validation_records=[]
+    pair_records=[]
     with zipfile.ZipFile(a.archive) as z:
         def load(n): return json.loads(z.read(n))
         manifest=load('upload_manifest.json')
@@ -57,6 +58,20 @@ def main():
                             (dest/file).write_bytes(z.read(stem+candidate+'/'+file))
                     for candidate in candidates[1:]:
                         verify_pair(Path(tmp)/'off',Path(tmp)/candidate,decision['residual_limit'])
+                        import pandas as pd
+                        base=pd.read_csv(Path(tmp)/'off/development_predictions.csv')
+                        trial=pd.read_csv(Path(tmp)/candidate/'development_predictions.csv')
+                        for split in ['all','development']:
+                            mask=(base.model=='transformer')
+                            if split!='all': mask=mask & (base.split==split)
+                            b=base[mask]; t=trial[mask]
+                            delta=(t.raw_power-b.raw_power)/b.cap
+                            pair_records.append(dict(fold=fold['tag'],group=group,candidate=candidate,split=split,
+                                n_points=len(b),identity_reference_passed=True,
+                                max_abs_delta_cap=float(delta.abs().max()),mean_abs_delta_cap=float(delta.abs().mean()),
+                                mean_signed_delta_cap=float(delta.mean()),
+                                changed_points=int((delta.abs()>1e-9).sum()),
+                                bound_near_fraction=float((delta.abs()>=decision['residual_limit']*.999).mean())))
                         if schedule:
                             ledger='transformer_adapter_training.json'
                             (Path(tmp)/candidate/ledger).write_bytes(z.read(stem+candidate+'/'+ledger))
@@ -161,6 +176,7 @@ def main():
     a.out.mkdir(parents=True,exist_ok=True)
     (a.out/'audit.json').write_text(json.dumps(audit,indent=2,ensure_ascii=False),encoding='utf-8')
     write_csv(a.out/'outer_metrics.csv',records)
+    if pair_records: write_csv(a.out/'candidate_pairs.csv',pair_records)
     if inner_records: write_csv(a.out/'inner_metrics.csv',inner_records)
     if epoch_records: write_csv(a.out/'adapter_epochs.csv',epoch_records)
     if validation_records:

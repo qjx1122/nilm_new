@@ -1,0 +1,15 @@
+{
+  "4200008006073": {
+    "differing_identity_fields": [],
+    "note": "Cross-batch diagnostic only; not a paired comparison of protocols"
+  },
+  "4200903422131": {
+    "differing_identity_fields": [
+      "backbone_hash",
+      "power_head_hash",
+      "state_head_hash"
+    ],
+    "note": "Cross-batch diagnostic only; not a paired comparison of protocols"
+  },
+  "outer_prediction_csv_identical": true
+}

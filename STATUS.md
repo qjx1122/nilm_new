@@ -288,3 +288,9 @@
 - 新显式--selection-epochs 1 3：内部off/epoch1/epoch3共享底座，fixed预算日期仅诊断，由训练池held组rank选路径和epoch，平局off/较短epoch；先冻结选择再outer refit同预算。原默认日期回退保留，不改V1/V2或状态/边界门禁。
 - 指南16节九文件pytest→短根D0(max8fit/3预训练)→schema v2只读审计。新增测试未执行，未新训练/推理/pytest；旧包复算/静态检查完成。
 - 等待selected_checkpoint_d0 ZIP/完整pytest/审计日志，不追加epoch追成绩，不用709/870标签选策、不直接扩大Q或部署。新模式不保证fit日期验证不退化，边界已明确落盘。
+
+## [2026-09-10] 当前续接：selected_checkpoint D0审计完成
+- 已FF pullfbc9ccb；来源1471550新包82 SHA/角色/四非零候选预算/配对/边界/冻结hash及rank复算通过。7fit/3预训练、211.969秒，四候选完成1/3轮无回退。模式B未模型/pytest。
+- held818 epoch1/3均劣于off，held778 epoch3改善但epoch1退化；整体rank off严格最佳而非平局，选择off。外层709CSV同旧off，功率仍失败，outer非零候选未执行。
+- 跨批留778底座权重hash与旧批不同，但本批候选各自与off配对；不跨批直接比固定协议收益。修正幅度未达.1界，无饱和证据，不盲目放宽限制/追加epoch。
+- 增强只读分析candidate_pairs.csv，8份结果在reports/PC_Company_selected_checkpoint_D0；专题追加REPORT_TEST.md。下一步接受当前候选拒绝，若继续先预注册表征/目标与多组覆盖方案，不自动扩Q/部署，pytest汇总仍待回收。

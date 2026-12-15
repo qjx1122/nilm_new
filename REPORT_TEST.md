@@ -2452,3 +2452,62 @@ python scripts/analyze_v3_selected_development.py output_tmp/PC-Company/v3_devel
 - 新test_v3_checkpoint_selection.py覆盖候选排序/非法集合、旧模式在日期退化时回退而fixed确切完成预算、冻结参数、外层truth扰动不改变候选选择、最终refit预算同选中值、缺失候选/非法CLI。只编写未执行pytest。
 - 分析脚本兼容schema v1/v2，对v2验证manifest候选集合与预算、held配对、rank与外层结果；fixed ledger不误按“日期rank最小”断言。新增两份逐户诊断机器表，复算旧包成功；未运行新训练/推理/pytest，不提供虚构收益或通过数。
 - 本轮NumPy/Pandas仅用于旧产物复算；/.cache加入Git忽略，避免工具依赖进入提交。已做AST/命名空间/V1 baseline hash/diff核验。
+
+## [2026-09-10] PC-Company selected_checkpoint D0：非零候选完成，held约束选择off
+
+### 输入与完整性
+- 已先FF拉远端fbc9ccb；新包`output_tmp/PC-Company/v3_development/selected_checkpoint_d0/loo_conditional_residual_dev_d0.zip`，原run为D:\nv3ck\261215_145515\20261215_145538_loo_conditional_residual_dev_d0。来源1471550、dirty=true，exit0/execution_completed=true，耗时211.969秒约3分32秒；research_only/passed=false不等进程失败，也不等部署通过。
+- 82项清单SHA全部一致，包内无.pt/.pkl。分析脚本成功核验schema v2、manifest候选[off,epoch_1,epoch_3]、声明预算[1,3]、角色隔离、内部held逐户复算/约束rank、快照/reference/边界、固定步数与冻结hash、最终off导出及外层指标。
+- 外层709；训练10户/9组，内部组仍818/778，各内部fit训练9户/8组。内部off各写1份快照，四候选均read跳过预训练且与对应off identity一致。没有把外层用户pre传给内部refit，内层CSV无外层709；执行时序依据来源代码及角色/决策记录核验，不声称独立重放训练。
+- 实际7次fit：两个内部组×3候选+外层off；3次预训练。最终导出off是outer_fit/off的复制，不能再计一次fit；outer residual没有运行。未回收pytest汇总，运行成功不能代替测试套件通过。
+
+### 1. 关键区别：这次真正比较了非零残差
+|内部留出户|候选|rMAE|SAE|R²|逐户功率合格|
+|---|---|---:|---:|---:|---|
+|818|off|3.6539%|39.8073%|.396794|失败|
+|818|epoch 1|3.9433%|46.7022%|.324588|失败|
+|818|epoch 3|3.8094%|44.3837%|.345291|失败|
+|778|off|2.3105%|15.3669%|.638530|通过|
+|778|epoch 1|2.3643%|21.4207%|.619353|通过|
+|778|epoch 3|2.1588%|13.3571%|.680786|通过|
+
+- 四个内部非零候选均完成指定轮数，fallback=false；不再是上一轮先被日期验证回退后比较两个相同预测。
+- epoch3在778上三项指标改善，但在818上三项都比off差；epoch1在两个内部组均变差。三个候选均1/2内部户功率合格，818依然失败。
+- 整体rank：off=[1,1.326911,.0298217,.2758712]；epoch1=[1,1.556739,.0315382,.3406145]；epoch3=[1,1.479458,.0298413,.2887041]。失败户数相同后，818 SAE决定最差比，因此**off严格优于两个固定候选**，不是仅靠平局规则保留off。
+- epoch3内部宏rMAE2.9841%与off2.9822%几乎相同，不能只看778或宏值就跳过最差户约束。不能为818/778分别挑epoch或用户ID路由。
+
+### 2. 配对变化幅度、边界与状态
+- 新增candidate_pairs.csv，按每个候选的全部分区33032个TF点及held分区分别量化变化。配对identity/reference/context均通过；参考功率/概率/状态不变。
+- 全分区最大绝对cap变化：818 epoch1=.016938、epoch3=.035075；778 epoch1=.016740、epoch3=.044977，均显著小于.1上界，接近界限比例为0。不能把本轮失败直接归因“限幅饱和”，不据此盲目放宽上限。
+- held818预测平均增量分别约+10.84W/+7.19W，在off已正偏62.57W时进一步恶化；held778 epoch1约+17.61W，而epoch3约-5.85W，正偏由44.70W降为38.86W。模型已产生条件化不同方向，不代表跨组普遍有效。
+- held预测变化点数818 epoch1=4582/5649、epoch3=4405/5649；778 epoch1=2015/2581、epoch3=1480/2581（阈值绝对cap变化>1e-9）。所以不能解释为候选没有输出变化。
+
+### 3. 固定预算、日期诊断与冻结
+|内部留出组|候选|实际轮数|每轮步数|总步数|日期验证失败户epoch0→selected|日期最差比epoch0→selected|
+|---|---|---:|---:|---:|---:|---|
+|818|epoch1|1|86|86|4→4|2.857785→3.058457|
+|818|epoch3|3|86|258|4→4|2.857785→3.045763|
+|778|epoch1|1|95|95|4→4|2.303789→2.534013|
+|778|epoch3|3|95|285|4→5|2.303789→2.759806|
+
+- 共8条epoch轨迹、724个适配Adam step，N_train21919/24315、batch256，ceil关系和raw/weighted/total代数均通过。fixed_epoch和history长度/selected epoch一致；原功率head/Encoder/state/reference冻结hash通过。
+- 日期验证都退化，但fixed模式按预注册职责仍完成预算；这不是门禁被误触或旧回退失效。日期验证是诊断，内部held才选预算。778 epoch3出现“日期验证变差、held指标变好”，证明两种信号不等价，但整体held仍未胜出。
+- 对应epoch1与epoch3路径的第一轮训练目标完全一致，支持每个预算从同一底座和残差初始化独立起步，没有把epoch3续接到已训练epoch1之上。
+
+### 4. 外层709与跨批次比较边界
+- 最终selected=off、selected_epoch=0，外层未训练任何非零候选。TF MAE97.425W、rMAE11.7496%、SAE289.5890%、R²-15.47171，预测/真实电量比3.89589，功率三项失败；Ridge rMAE4.4700%、SAE95.3888%、R²-1.74263，仍失败。两模型均0/1外层户全部合格。
+- 外层完整CSV与上一轮selected_residual_d0的off逐字节一致，真实32.12735kWh、TF预测125.16462kWh。不能把外层结果当作本轮epoch1/3的测试表现，因为这些候选未被选中执行。
+- 跨批次内部留778的off底座与上一轮不同：train/val数组/权重/标准化身份相同，但backbone/head/state_head三个hash不同；留818及外层off与旧记录一致。共享快照保证本批次对照底座一致，**不保证跨批次重新预训练逐位复现**。不能把旧778 off2.1612%与新2.3105%的差异归因于固定epoch协议。本轮候选均与本批off配对，rank结论仍有效。详见historical_baseline_comparison.json。
+- TF固定研究reference F1=.780640、Recall1、FPR=.695449；不是部署后处理验收，也不是已满足逐户>0.90。dirty=true如实披露，不直接推断来源代码污染。
+
+### 5. 结论与下一步
+1. 固定预算/训练池held选epoch机制已有实录，当前确实排除了“日期回退只留下零残差”这一干扰。**该配方在本次内部组上仍未胜过off，应接受拒绝结果。** 不机械追加epoch/换seed或放大上界，不直接扩完整Q/部署。
+2. 当前证据支持效果分组异质：778 epoch3有收益但818退化；不支持宣称有界残差普遍有效，也不足以证明所有条件残差结构都无效。原候选容量/输入表征/训练分布与跨组目标的匹配应重新审查，而非继续只改变训练轮数。
+3. 后续若继续研发，应先预注册训练池多组覆盖与新的单因素表征/目标假设，候选和预算冻结后再运行，保持off及固定reference。不以已反复查看的709/870作盲测，不为内部已见组硬编码修正。若仅希望覆盖第二外层流程，可另行固定D1，但没有收益证据支持自动升档。
+
+### 用户执行命令（含实录路径）与产物
+本轮已实际执行只读命令：
+```powershell
+python scripts/analyze_v3_selected_development.py output_tmp/PC-Company/v3_development/selected_checkpoint_d0/loo_conditional_residual_dev_d0.zip --out reports/PC_Company_selected_checkpoint_D0
+```
+输出audit.json、outer_metrics.csv、inner_metrics.csv、adapter_epochs.csv、candidate_pairs.csv、validation_users.csv、validation_failure_summary.csv；另补历史底座对照JSON。分析成功不代表功率通过。本轮仅安装在.cache的NumPy/Pandas用于复算，未加载权重、未新训练/推理/pytest；增强只读脚本的候选变化表，模型和选策未改。
