@@ -276,3 +276,9 @@
 ## [2026-09-10] 当前阻塞更新：snapshot_key漏导入Path已修复，待复测
 - 用户三文件pytest实录3失败20通过；三个失败同一NameError，原因是9adc345误删Path导入。已恢复，新增无需Torch的根目录绑定回归用例，保留原集成测试。
 - 本轮未pytest/训练/推理；先更新重跑三个文件，全通过再按指南15.5短根新D0。不可把20 passed当全集成通过，不需改环境/模型/数据。
+
+## [2026-09-10] 当前续接：selected_residual D0审计完成
+- 已FF pull649e5dc，用户run来源9399a98、短根D:\nv3sr执行成功207.656秒；64 SHA/内部角色配对/held指标与选择rank/外层指标及12轮残差账本核验通过。模式B未模型/pytest，未加载权重。
+- 内部818/778残差均6轮回退0，完整CSV同各自off；rank平局严格选择off，实际5fit/3次预训练，outer residual未执行。最终709预测与旧shared off相同，TF rMAE11.75%/SAE289.59%/R²-15.47，功率失败。
+- 两层选择机制有实录，非零残差跨组收益尚未被检验；首个瓶颈是fit日期验证先拒绝非零候选。下一步先回收pytest/诊断验证失败户，不禁用回退、换seed或按709选epoch；不机械扩Q/部署。
+- 增强只读scripts/analyze_v3_selected_development.py，4份结果在reports/PC_Company_selected_D0，专题追加REPORT_TEST.md。NumPy/Pandas仅安装于忽略.cache供复算，未改模型/环境依赖声明。

@@ -22,6 +22,9 @@ def main():
     p.add_argument('--out',type=Path,default=Path('reports/PC_Company_selected_D0'))
     a=p.parse_args()
     records=[]
+    inner_records=[]
+    epoch_records=[]
+    fit_audits=[]
     with zipfile.ZipFile(a.archive) as z:
         def load(n): return json.loads(z.read(n))
         manifest=load('upload_manifest.json')
@@ -55,6 +58,11 @@ def main():
                     part=frame[(frame.model=='transformer') & (frame.split=='development')]
                     if set(part.user_key)!=set(te): raise ValueError('Held group coverage mismatch')
                     recalculated[candidate].update(user_power_score(part.truth/part.cap,part.raw_power/part.cap,part.user_key))
+                    point=list(csv.DictReader(io.StringIO(z.read(stem+candidate+'/development_predictions.csv').decode('utf-8-sig'))))
+                    for user in te:
+                        values=metrics([r for r in point if r['model']=='transformer' and r['split']=='development' and r['user_key']==user])
+                        values['power_pass']=values['relative_mae']<=.1 and values['sae']<=.3 and values['r2']>=0
+                        inner_records.append(dict(fold=fold['tag'],group=group,candidate=candidate,user_key=user,**values))
             for candidate, users in recalculated.items():
                 if set(users)!=set(decision['per_user'][candidate]): raise ValueError('Selection metric coverage mismatch')
                 for user, values in users.items():
@@ -69,6 +77,8 @@ def main():
             for candidate in ['off','residual']:
                 if set(decision['per_user'][candidate])!=held:raise ValueError('Selection user coverage mismatch')
             decisions[fold['tag']]=decision
+            if z.read(prefix+'development_predictions.csv') != z.read('artifacts/folds/'+fold['tag']+'_selection/outer_fit/'+selected+'/development_predictions.csv'):
+                raise ValueError('Final export differs from selected outer fit')
             rows=list(csv.DictReader(io.StringIO(z.read(prefix+'development_predictions.csv').decode('utf-8-sig'))))
             for model in ['ridge','transformer']:
                 for user in fold['development_users']:
@@ -81,11 +91,48 @@ def main():
             origin=next(s for s in source if s['fold']==r['fold'] and s['model']==r['model'] and s['split']=='development' and s['user_key']==r['user_key'])
             for k in ['mae','rmse','relative_mae','sae','r2']:
                 if not math.isclose(r[k],float(origin[k]),rel_tol=1e-8,abs_tol=1e-8):raise ValueError('Outer metric mismatch')
-        audit=dict(sha_entries=len(manifest),sha_passed=True,decisions=decisions,
+        for name in z.namelist():
+            if not name.endswith('transformer_adapter_training.json'):
+                continue
+            ledger=load(name)
+            task=ledger['tasks']['power']
+            objective=ledger['objective']
+            expected=math.ceil(objective['train_samples']/objective['batch_size'])
+            if objective['optimizer_steps']!=expected*len(task['history']): raise ValueError('Optimizer step mismatch')
+            if ledger['backbone_before']!=ledger['backbone_after']: raise ValueError('Frozen backbone changed')
+            if not all(t['backbone_unchanged'] and t['other_task_unchanged'] for t in ledger['tasks'].values()):
+                raise ValueError('Task isolation failed')
+            if task['fallback_to_epoch0'] and task['task_before']!=task['task_hash']: raise ValueError('Rollback hash mismatch')
+            if task['best_rank']!=min([task['epoch0_rank']]+[h['validation_rank'] for h in task['history']]):
+                raise ValueError('Epoch selection rank mismatch')
+            snapshots=[task['epoch0_train_objective'],task['epoch0_validation_objective'],task['selected_train_objective'],task['selected_validation_objective']]
+            for h in task['history']:
+                if h['optimizer_steps']!=expected: raise ValueError('Per-epoch step mismatch')
+                snapshots.extend([h['train_objective'],h['validation_objective']])
+                epoch_records.append(dict(ledger=name,epoch=h['epoch'],selected=h['epoch']==task['best_epoch'],
+                    train_total=h['train_objective']['total'],validation_total=h['validation_objective']['total'],
+                    failed_users=h['validation_rank'][0],worst_ratio=h['validation_rank'][1],
+                    relative_mae=h['validation_rank'][2],sae=h['validation_rank'][3],optimizer_steps=h['optimizer_steps']))
+            for value in snapshots:
+                for k,co in objective['coefficients'].items():
+                    if value['raw'][k] is not None and not math.isclose(value['weighted'][k],co*value['raw'][k],abs_tol=1e-10):
+                        raise ValueError('Weighted objective mismatch')
+                if not math.isclose(value['total'],sum(value['weighted'].values()),abs_tol=1e-10):raise ValueError('Total objective mismatch')
+            fit_audits.append(dict(ledger=name,best_epoch=task['best_epoch'],epochs=len(task['history']),
+                fallback=task['fallback_to_epoch0'],train_samples=objective['train_samples'],
+                optimizer_steps=objective['optimizer_steps'],epoch0_rank=task['epoch0_rank'],best_rank=task['best_rank'],
+                epoch0_train_total=task['epoch0_train_objective']['total'],last_train_total=task['history'][-1]['train_objective']['total'],
+                epoch0_validation_total=task['epoch0_validation_objective']['total'],last_validation_total=task['history'][-1]['validation_objective']['total'],
+                frozen_hashes_passed=True))
+        audit=dict(sha_entries=len(manifest),sha_passed=True,decisions=decisions,fit_audits=fit_audits,
+            summary=load('run_summary.json'),
+            archive_weight_files=[n for n in z.namelist() if n.endswith(('.pt','.pkl'))],
             note='Role/rank ledger and outer metrics audit, not independent replay of inner models or deployment acceptance')
     a.out.mkdir(parents=True,exist_ok=True)
     (a.out/'audit.json').write_text(json.dumps(audit,indent=2,ensure_ascii=False),encoding='utf-8')
     write_csv(a.out/'outer_metrics.csv',records)
+    if inner_records: write_csv(a.out/'inner_metrics.csv',inner_records)
+    if epoch_records: write_csv(a.out/'adapter_epochs.csv',epoch_records)
     print(json.dumps(audit,indent=2,ensure_ascii=False))
 
 

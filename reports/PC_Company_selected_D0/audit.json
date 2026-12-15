@@ -1,0 +1,197 @@
+{
+  "sha_entries": 64,
+  "sha_passed": true,
+  "decisions": {
+    "dev_hold_4200904707304": {
+      "schema": "v3_training_group_selection/1",
+      "selected": "off",
+      "candidates": [
+        "off",
+        "residual"
+      ],
+      "roles": [
+        {
+          "group": "4200008006073",
+          "fit_users": [
+            "800080270712_4206880368269",
+            "800080270717_4206605257290",
+            "800080270721_4206626113953",
+            "800080270734_4206814826241",
+            "800080270753_4206666832809",
+            "800080270778_4200903422131",
+            "800080270815_4206668913762",
+            "800080270828_4206880368269",
+            "800080270870_4200008003791"
+          ],
+          "selection_users": [
+            "800080270818_4200008006073"
+          ]
+        },
+        {
+          "group": "4200903422131",
+          "fit_users": [
+            "800080270712_4206880368269",
+            "800080270717_4206605257290",
+            "800080270721_4206626113953",
+            "800080270734_4206814826241",
+            "800080270753_4206666832809",
+            "800080270815_4206668913762",
+            "800080270818_4200008006073",
+            "800080270828_4206880368269",
+            "800080270870_4200008003791"
+          ],
+          "selection_users": [
+            "800080270778_4200903422131"
+          ]
+        }
+      ],
+      "per_user": {
+        "off": {
+          "800080270818_4200008006073": {
+            "relative_mae": 0.03653886133896017,
+            "sae": 0.3980731919171114,
+            "r2": 0.39679391528690966,
+            "signed_bias": 0.02897698089183849
+          },
+          "800080270778_4200903422131": {
+            "relative_mae": 0.02161243736409701,
+            "sae": 0.1301041045078012,
+            "r2": 0.672576783936447,
+            "signed_bias": 0.006956077813788651
+          }
+        },
+        "residual": {
+          "800080270818_4200008006073": {
+            "relative_mae": 0.03653886133896017,
+            "sae": 0.3980731919171114,
+            "r2": 0.39679391528690966,
+            "signed_bias": 0.02897698089183849
+          },
+          "800080270778_4200903422131": {
+            "relative_mae": 0.02161243736409701,
+            "sae": 0.1301041045078012,
+            "r2": 0.672576783936447,
+            "signed_bias": 0.006956077813788651
+          }
+        }
+      },
+      "ranks": {
+        "off": [
+          1,
+          1.3269106397237047,
+          0.029075649351528593,
+          0.26408864821245626
+        ],
+        "residual": [
+          1,
+          1.3269106397237047,
+          0.029075649351528593,
+          0.26408864821245626
+        ]
+      },
+      "residual_limit": 0.1,
+      "selection_labels": "outer_training_pool_held_groups_only",
+      "epoch_selection": "fit_users_validation_model_dates",
+      "outer_users": [
+        "800080270709_4200904707304"
+      ],
+      "note": "research_only; outer development labels are not consulted for selection"
+    }
+  },
+  "fit_audits": [
+    {
+      "ledger": "artifacts/folds/dev_hold_4200904707304_selection/hold_4200008006073/residual/transformer_adapter_training.json",
+      "best_epoch": 0,
+      "epochs": 6,
+      "fallback": true,
+      "train_samples": 21919,
+      "optimizer_steps": 516,
+      "epoch0_rank": [
+        4,
+        2.857784993505121,
+        0.04760262423753673,
+        0.35640494777260107
+      ],
+      "best_rank": [
+        4,
+        2.857784993505121,
+        0.04760262423753673,
+        0.35640494777260107
+      ],
+      "epoch0_train_total": 0.018532451928410385,
+      "last_train_total": 0.016294796289416658,
+      "epoch0_validation_total": 0.0360398292060905,
+      "last_validation_total": 0.039348624934357264,
+      "frozen_hashes_passed": true
+    },
+    {
+      "ledger": "artifacts/folds/dev_hold_4200904707304_selection/hold_4200903422131/residual/transformer_adapter_training.json",
+      "best_epoch": 0,
+      "epochs": 6,
+      "fallback": true,
+      "train_samples": 24315,
+      "optimizer_steps": 570,
+      "epoch0_rank": [
+        5,
+        2.277444028503709,
+        0.050495105262934714,
+        0.3325609331502091
+      ],
+      "best_rank": [
+        5,
+        2.277444028503709,
+        0.050495105262934714,
+        0.3325609331502091
+      ],
+      "epoch0_train_total": 0.01147607942746652,
+      "last_train_total": 0.009516359531856047,
+      "epoch0_validation_total": 0.03932902497443847,
+      "last_validation_total": 0.04702140856925674,
+      "frozen_hashes_passed": true
+    }
+  ],
+  "summary": {
+    "command": [
+      "D:\\Anaconda\\envs\\nilm_v3\\python.exe",
+      "-X",
+      "utf8",
+      "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\scripts\\run_v3_pooled.py",
+      "--stage",
+      "train",
+      "--base-config",
+      "D:\\nv3sr\\261215_142537\\20261215_142545_loo_conditional_residual_dev_d0\\runtime_base.yaml",
+      "--time-filter-config",
+      "D:\\nv3sr\\261215_142537\\20261215_142545_loo_conditional_residual_dev_d0\\time_filters.json",
+      "--data-root",
+      "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\data_v3",
+      "--output-root",
+      "D:\\nv3sr\\261215_142537\\20261215_142545_loo_conditional_residual_dev_d0\\artifacts",
+      "--users",
+      "800080270709_4200904707304",
+      "800080270712_4206880368269",
+      "800080270717_4206605257290",
+      "800080270721_4206626113953",
+      "800080270734_4206814826241",
+      "800080270753_4206666832809",
+      "800080270778_4200903422131",
+      "800080270815_4206668913762",
+      "800080270818_4200008006073",
+      "800080270828_4206880368269",
+      "800080270870_4200008003791",
+      "--loo"
+    ],
+    "seconds": 207.65599999995902,
+    "process_exit_code": 0,
+    "stage": "loo",
+    "ridge_smoke": false,
+    "baseline": false,
+    "power_profile": "conditional_residual",
+    "passed": false,
+    "evaluation_scope": "development",
+    "power_release_status": "research_only",
+    "development": "d0",
+    "execution_completed": true
+  },
+  "archive_weight_files": [],
+  "note": "Role/rank ledger and outer metrics audit, not independent replay of inner models or deployment acceptance"
+}

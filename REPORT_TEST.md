@@ -2375,3 +2375,60 @@ python scripts/analyze_v3_p0_d1_results.py --root output_tmp/PC-Company/v3_devel
 - 在test_v3_snapshot_paths.py新增不加载Torch/NumPy模型依赖的回归用例：抽取并执行实际pathlib导入及snapshot_key根目录表达式，防止仅AST语法检查漏过缺失绑定。原三失败测试继续保留，不绕过。
 - 用户执行命令：更新后重跑python -m pytest -q tests/test_v3_snapshot_paths.py tests/test_v3_pretraining_snapshot.py tests/test_v3_training_group_selection.py；全部通过后再执行指南15.5短根新D0。现有20 passed不能代表被NameError阻断的后续断言通过。回收完整pytest汇总；测试失败先停不训练。
 - 模式B本轮仅AST与Path导入绑定静态检查及diff核验，未pytest/训练/推理。此为本人上轮引入的代码回归，不要求用户改环境或重核倍率。
+
+## [2026-09-10] PC-Company selected_residual D0：运行完成，两个内部残差回退，平局选择off
+
+### 输入、环境与核验范围
+- 已先FF拉取远端649e5dc；读取`output_tmp/PC-Company/v3_development/selected_residual_d0/loo_conditional_residual_dev_d0.zip`，原run为D:\nv3sr\261215_142537\20261215_142545_loo_conditional_residual_dev_d0。来源9399a98、dirty=true；execution_completed=true、exit0，耗时207.656秒（约3分28秒，不含外部压缩等）。passed=false仍是research_only，不代表程序失败或部署合格。
+- ZIP共65项（含upload_manifest），64项清单SHA全部通过，无.pt/.pkl权重。先前用户远程删除旧shared缓存.pt的变更已正常拉取，本轮不再操作其它输入文件。
+- 本地分析依赖起初缺NumPy，已只在忽略的.cache/audit_deps安装NumPy/Pandas用于产物复算；未安装Torch、未加载权重、未训练/推理/pytest。分析环境与用户训练环境不同，指标按1e-8容差复核，不作逐位跨环境重放声明。
+- 已执行并增强analyze_v3_selected_development.py：核验角色/组不交叉、两个内部off/residual快照及identity/reference/上下文配对、内部held指标重算、约束rank重算、外层逐户重算、选中结果复制一致；新增残差账本冻结hash/优化步数/目标代数/最佳epoch核验。
+
+### 1. 实际角色与选路
+- 外层开发709（4200904707304），训练10户/9组。内部selection组固定818（4200008006073）及778（4200903422131）；每个内部fit训练9户/8组，所留1户完全不进入该fit训练/日期早停。712/828仍同组，不拆分。
+- 内部配对两次均通过，回执off=write/skipped=false、residual=read/skipped=true，同对key/state_hash相同。内部CSV不含外层709用户，roles与manifest复算一致。选择记录及代码表明外层标签不用于候选选择；归档审计不是独立重放整个执行时序。
+- 两个内部residual均训练6轮后回退epoch0。最终两个内部组off/residual的完整预测CSV分别逐字节相同，含训练/验证/held全部分区，不仅宏指标相同。
+- 因此候选rank完全相同：[1,1.3269106397,.02907564935,.26408864821]。按“必须严格改善、平局选off”规则，**最终选择off**；外层只运行off，未运行外层residual。实际5个fit（两个内部组×两候选+外层off）、3次预训练，不是清单上界6次。根外层导出是outer_fit/off的逐字节复制，不是额外一次fit。
+
+### 2. 内部未见组指标（off与selected residual相同）
+|内部留出户|rMAE|SAE|R²|功率合格|
+|---|---:|---:|---:|---|
+|818|3.6539%|39.8073%|.396794|SAE失败|
+|778|2.1612%|13.0104%|.672577|通过|
+
+两个候选均1/2内部户通过全部门槛；宏rMAE2.9076%、宏SAE26.4089%并不代表两户都通过，最差约束比1.32691由818 SAE给出。不能因宏SAE<30%把off选为可部署模型，off只是在研发候选中不劣的保守路径。
+
+### 3. 回退原因与学习是否生效
+|内部留出组|适配N_train|每轮步数|总步数|epoch0失败验证户|epoch0最差比|末轮最差比|所选epoch|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|818|21919|86|516|4/9|2.857785|3.042200|0|
+|778|24315|95|570|5/9|2.277444|2.876262|0|
+
+- 818内部fit所有轮验证失败户仍4，最差比约2.989–3.105，均劣于epoch0；778内部fit历轮失败户均6，比epoch0的5更多。没有后续权重按原字典序rank胜出。
+- 818 fit训练总目标 .01853245→末轮.01629480（约-12.08%），日期验证总目标 .03603983→.03934862（约+9.18%）；778 .01147608→.00951636（约-17.08%），验证 .03932902→.04702141（约+19.56%）。是训练目标下降但日期验证退化，不是残差根本没训练或无梯度的证据。
+- 每轮步数=ceil(N/256)，共12条epoch记录；raw×系数/分项和/总步数核验通过。参数范围power_residual_only，归档backbone/state/other task hash冻结通过，epoch0恢复前后residual任务hash一致。梯度/过程来源为归档，未加载模型独立重算。
+- **重要边界：留组选择器本轮只看到了两组已经回退后的零残差候选。** 它没有检验任何非零残差在held组上的表现；选off验证了规则与保护生效，不能据此断言“训练池留组策略提升了泛化”，也不能断言“条件残差结构对未知组完全无效”。当前首个瓶颈仍是fit户日期验证rank拒绝所有非零候选。
+- cap域±.1上界检查通过，但最终残差为0，因此这里只验证最终输出符合界限，不能充当真实非零极值覆盖证据。不要为了看到非零结果而禁用回退或按外层709挑epoch。
+
+### 4. 外层709实际功率与参考状态
+|模型（所选off）|MAE W|RMSE W|rMAE|SAE|R²|预测/真实电量比|结果|
+|---|---:|---:|---:|---:|---:|---:|---|
+|Transformer|97.425|124.722|11.7496%|289.5890%|-15.47171|3.89589|三项失败|
+|Ridge|37.064|50.893|4.4700%|95.3888%|-1.74263|1.95389|SAE/R²失败|
+
+- 两模型均0/1外层户满足全部功率门槛。TF真实均33.5096W、预测均130.5498W；有效点真实电量32.12735kWh，预测125.16462kWh（3835个有效15min点，不补缺失时段）。
+- 外层完整预测CSV与此前p0_d1_shared/off的709折逐字节相同，是保守基线复现，没有新增外层功率收益。不存在本轮“外层residual失败”结果，因为它未被训练/评估。
+- TF固定参考F1=.780640、Recall1、FPR=.695449，Ridge参考F1=.866625；这些仍是研究reference诊断，不能作为部署后处理逐户F1通过证据。
+
+### 5. 实现恢复、结论与下一步
+1. 本次短路径D0完成了3次快照写入、2次读取和两个内层适配；Path缺导入/原写入故障不再阻断这个run。没有收到新pytest汇总，不能以训练完成代替测试套件通过，也不能据短根成功宣称原Windows所有深路径已兼容。
+2. 当前可确认“组角色隔离、共享底座、冻结/回退、严格增益选路、外层导出”有实录证据；无法确认新的功率收益。暂不部署或机械扩完整Q；无需原样重跑D0/换seed直到选中残差。
+3. 后续先分析fit日期验证中稳定失败户及每轮目标/偏差，区分训练分布过拟合与epoch选择目标不一致。若希望跨组信号参与epoch选择，应单独预注册训练池内候选checkpoint/选择规则，并保证内部held标签仍不进入梯度或预训练；这是后续研发设计，不是本轮已实现功能，也不能用709标签挑epoch。
+4. 若只为覆盖第二个外层组的流程，可在原固定内部组/配方不变的条件下考虑D1，但不能预告收益，先回收本轮pytest结果及确认下一阶段目标。不通过更改倍率/门槛、剔除困难户或用户ID路由来制造合格。
+
+### 用户执行命令（含实录路径）与交付
+输入ZIP见首段。本轮实际完成只读复核：
+```powershell
+python scripts/analyze_v3_selected_development.py output_tmp/PC-Company/v3_development/selected_residual_d0/loo_conditional_residual_dev_d0.zip --out reports/PC_Company_selected_D0
+```
+本地nilm_v3已有NumPy/Pandas即可，无需训练。预期SHA/角色/配对/账本通过、selected=off；分析exit0不等于功率合格。产物：audit.json、outer_metrics.csv、inner_metrics.csv、adapter_epochs.csv。该增强只修改只读分析脚本，不改模型或选策；AST/diff静态检查完成，未执行pytest/模型。
