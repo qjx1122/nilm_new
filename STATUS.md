@@ -261,3 +261,9 @@
 - cap两折回退与off相同；Huber870回退/709选3，joint870回退/709选5。开发仍四方案0/2功率合格，709 SAE289.59%→323.61%/325.13%，P0泛化无收益。
 - 新增分析脚本回执审计；明细reports/PC_Company_P0_D1_shared，专题追加REPORT_TEST.md。未加载.pt、未训练/推理/pytest，测试汇总尚未回收；用户上传两个.pt保留不清理，后续不需上传缓存。
 - 下一步建议训练池内留组选择协议/部署可见条件残差单因素研发（待用户授权实现），不重复原配方或按开发标签调参，不扩大D2/Q/部署。
+
+## [2026-09-10] 当前续接：训练池留组选择与有界条件残差已实现（待本地验证）
+- pull确认9b48325；新增conditional_residual显式profile和--training-selection-groups，每外层训练池内部组重训off/residual共享底座，以held组约束rank选路，先落决策再outer fit。外层标签不参与选择，平局off。
+- 残差仅部署可见条件，cap域±.1、Huber+.1anchor、energy0，只训练小MLP，冻结head/Encoder/state/reference；旧profile/V1/V2不改，无部署权重。计划/CLI拒绝错误角色与旧run resume。
+- 指南15节七文件pytest→D0 plan(最多6 fits/3次预训练)→运行→只读脚本analyze_v3_selected_development.py。新测试未执行，仅AST/隔离/V1 hash/diff静态核查；未训练/推理/pytest。
+- 下一步等待selected_residual_d0 ZIP/pytest/审计输出，核验内部角色、配对与上界、所选路径和外层结果；选off是有效拒绝，不按709/870改组/seed/限幅，不直接扩Q或部署。

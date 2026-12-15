@@ -549,3 +549,76 @@ Get-ChildItem -Path $Batch -Recurse -Filter '*.zip' | Select-Object FullName,Len
 python scripts/analyze_v3_p0_d1_results.py --root output_tmp/PC-Company/v3_development/p0_d1_shared --out reports/PC_Company_P0_D1_shared
 ```
 该脚本会记录而非掩盖配对失败，exit0仅表示分析完成，必须检查三个reference_comparison_passed。只在配对合格后解释功率适配净收益；仍不根据开发709/870选阈值/seed/epoch，不自动扩大D2/Q或部署。
+
+## 15. 训练池留组选择 + 有界条件残差（研究功能，模式B）
+
+### 15.1 新功能及边界
+新增`conditional_residual` profile及`--training-selection-groups`。目标是纠正“已见户日期验证改善≠跨组泛化改善”的选策风险，并研究部署可见条件幅值残差；**未声称已达标**，默认旧流程/V1/V2不变，不提供正式推理/部署权重。
+
+每个外层开发折执行：
+1. 仅在外层训练池中按预先声明组留出，每个内部组分别重训off、同底座residual；该内部组全时段不参与预训练、适配或适配epoch选择。内部fit只收到fit+内部held的pre子集，外层开发用户数据不传给这些refit。
+2. 每对共享预训练快照，检查identity/固定reference/上下文；以内部held各用户功率约束rank汇总比较off与residual，仅严格改善选residual，平局保留off。
+3. 将选择写入training_group_selection.json，**在外层fit前冻结选择**。随后全外层训练池预训练off；若已选residual则加载同底座再适配，最后只导出所选方案外层结果。外层底座off和内部候选证据都保留在ZIP，不按外层指标改选。
+
+**两级职责不同**：残差epoch仍由fit用户的validation_model日期选/epoch0回退；候选off/residual由未见内部组选择。不是每epoch都做内部留组重训，不是完整Q或正式验收；少数内部组也不能代表全部未知组。
+
+条件残差公式：`p_z = frozen_head(h) + 0.1*tanh(MLP([h, x_last, p_base_z])) / y_std`。输入仅冻结Encoder表征、标准化当前输入特征和底座预测；无用户ID、无真实目标/开关标签/未来窗作为推理条件。最终线性层零初始化；cap域预测变化绝对值≤0.1cap（输出非负截断不扩大差值）。不预设只能向上或向下修正。
+
+仅训练小残差MLP，冻结Encoder、原功率head、原power_adapter、state与reference；cap-normalized Huber delta=.05、anchor=.1、energy=0，限制=.1cap，其他预训练/适配默认设置不改。这是一个预注册新候选组合，不能从结果区分结构与anchor各自贡献，后续若研究anchor应再单变量对照。残差不取代状态路径，不允许依据开发标签调幅度或阈值。
+
+### 15.2 本地测试与检查
+PowerShell仓库根目录：
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+conda activate nilm_v3
+if ($env:CONDA_DEFAULT_ENV -ne 'nilm_v3') { throw 'Wrong environment' }
+$env:PYTHONUTF8='1'
+$env:PYTHONIOENCODING='utf-8'
+$env:PYTHONNOUSERSITE='1'
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
+python -m pytest -q tests/test_v3_adapters_isolation.py tests/test_v3_group_oof.py tests/test_v3_power_optimization.py tests/test_v3_power_development.py tests/test_v3_audited_power.py tests/test_v3_pretraining_snapshot.py tests/test_v3_training_group_selection.py
+if ($LASTEXITCODE -ne 0) { throw 'V3 selection/residual tests failed; stop and return full log' }
+python scripts/run_v3_group_oof.py --stage check --power-profile conditional_residual --data-root data_v3 --confirm-sites
+if ($LASTEXITCODE -ne 0) { throw 'Source/data/site check failed' }
+```
+新测试覆盖同组不拆分、外层组拒绝进入selection、平局off、约束优先、改变外层truth不改变模拟选择、外层fit之前决策已落盘、零初始化/残差上界/状态不变、残差优化冻结其它参数、非法CLI。模式B代理仅静态检查，没有代跑pytest或真实训练，不给虚构通过数量。
+
+### 15.3 先D0验证实现（新目录，不接旧快照）
+以下按组ID字典序预先取两个非709/870组，仅为固定小规模研发协议，不按性能挑组；沿用已确认配置分组，不重新解释编号物理含义。两组声明后不要根据结果更换。变量和命令在同一窗口运行。
+```powershell
+$G0 = '4200904707304'
+$DevGroups = @('4200008003791','4200904707304')
+$Site = Get-Content configs/v3_11_site_groups.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$AllGroups = @($Site.site_groups.PSObject.Properties.Value | Sort-Object -Unique)
+$Selection = @($AllGroups | Where-Object { $_ -notin $DevGroups } | Select-Object -First 2)
+if ($Selection.Count -ne 2) { throw 'Need two predefined internal selection groups' }
+Write-Host "Internal selection groups: $Selection"
+$Root = Join-Path 'outputs_v3' ('selected_residual_d0_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+python scripts/run_v3_group_oof.py --stage loo --power-profile conditional_residual --development d0 --dev-groups $G0 --training-selection-groups $Selection --data-root data_v3 --output-root $Root --confirm-sites --plan-only
+if ($LASTEXITCODE -ne 0) { throw 'Selection plan invalid' }
+```
+预期最大fit sets=6：两个内部组×两候选+外层off+可能外层residual。实际5或6次fit、3次Transformer预训练；候选内部每轮保留审计，耗时大于原单折D0，不能按旧off估算。确认计划无外层/selection组交叉后：
+```powershell
+python scripts/run_v3_group_oof.py --stage loo --power-profile conditional_residual --development d0 --dev-groups $G0 --training-selection-groups $Selection --data-root data_v3 --output-root $Root --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'Selected D0 failed; stop, preserve output and return log' }
+$Zips = @(Get-ChildItem -Path $Root -Filter '*.zip' -File)
+if ($Zips.Count -ne 1) { throw 'Expected exactly one new selected D0 ZIP' }
+python scripts/analyze_v3_selected_development.py $Zips[0].FullName --out reports/PC_Company_selected_D0
+if ($LASTEXITCODE -ne 0) { throw 'Selection evidence audit failed' }
+```
+新复核脚本只读ZIP，校验SHA、训练/selection/外层角色、内部off/residual配对、held指标复算、按预注册rank重算选择、外层逐户指标。分析exit0不等功率达标；完整selected ZIP应有selection_scope=training_pool_groups_only、所选方案、内层证据与最终outer_fit/off参照。不要再用四profile分析脚本把内部fold误认为外层fold。
+
+先回收D0一个ZIP、pytest与只读分析日志；保留原p0_d1_shared，不上传.pt缓存。建议目录`output_tmp/PC-Company/v3_development/selected_residual_d0`。若选off，这是验证协议拒绝残差候选的有效结果，不应换组/seed迫使其选residual。外层开发709仍是已见研发诊断，不能称盲测。
+
+### 15.4 D1进入条件与命令
+先核验D0实现/角色/配对证据，再决定是否扩两个开发组；不因709成绩好坏自动继续或改内部组。若批准扩组，沿用上述Selection变量，新root：
+```powershell
+$RootD1 = Join-Path 'outputs_v3' ('selected_residual_d1_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+python scripts/run_v3_group_oof.py --stage loo --power-profile conditional_residual --development d1 --dev-groups $DevGroups --training-selection-groups $Selection --data-root data_v3 --output-root $RootD1 --confirm-sites --plan-only
+if ($LASTEXITCODE -ne 0) { throw 'D1 selection plan invalid' }
+# 确认后单独执行，最多12次fit，6次预训练：
+python scripts/run_v3_group_oof.py --stage loo --power-profile conditional_residual --development d1 --dev-groups $DevGroups --training-selection-groups $Selection --data-root data_v3 --output-root $RootD1 --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'Selected D1 failed; stop' }
+```
+selection组必须属于每个外层训练池，CLI会拒绝与任何外层开发组重合、重复或未知组；此显式选择模式不支持d2（所有组轮流外层时无法存在共同固定selection组），不支持resume/正式LOO/final或外部snapshot flags。缓存由流程内部创建，新源码不要强行复用旧key。仍research_only、无部署权重，rMAE≤.10/SAE≤.30/R²≥0和独立状态验收门槛不变。

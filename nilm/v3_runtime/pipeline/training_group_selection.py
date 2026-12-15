@@ -1,0 +1,120 @@
+"""Research-only training-pool group selection; outer labels never select candidates."""
+from copy import deepcopy
+import json
+from pathlib import Path
+import shutil
+import numpy as np
+import pandas as pd
+from ..models.power_objective import constraint_rank, user_power_score
+
+
+def selection_plan(train_users, outer_users, mapping, groups):
+    groups = list(groups)
+    available = {mapping[u] for u in train_users}
+    if not groups or len(groups) != len(set(groups)) or not set(groups) <= available:
+        raise ValueError('selection groups must be unique and entirely in the outer training pool')
+    if set(train_users) & set(outer_users) or available & {mapping[u] for u in outer_users}:
+        raise ValueError('outer groups overlap training pool')
+    if len(available) - 1 < 2:
+        raise ValueError('need >=2 training groups after internal holdout')
+    return [([u for u in train_users if mapping[u] != g],
+             [u for u in train_users if mapping[u] == g], g) for g in groups]
+
+
+def choose_candidate(scores, constraints):
+    ranks = {name: constraint_rank(value, constraints)[0] for name, value in scores.items()}
+    # Strict gain required; ties always retain the unadapted baseline.
+    return ('residual' if ranks['residual'] < ranks['off'] else 'off'), ranks
+
+
+def verify_pair(off, residual, limit=.1):
+    for file in ['transformer_fit_identity.json']:
+        if json.loads((off/file).read_text()) != json.loads((residual/file).read_text()):
+            raise ValueError('selection candidate pretraining identity mismatch')
+    a = json.loads((off/'transformer_pretraining_snapshot.json').read_text())
+    b = json.loads((residual/'transformer_pretraining_snapshot.json').read_text())
+    if a['pretraining_skipped'] is not False or b['pretraining_skipped'] is not True:
+        raise ValueError('selection snapshot skip flags mismatch')
+    if a['mode'] != 'write' or b['mode'] != 'read' or any(a[k] != b[k] for k in ['key','state_hash']):
+        raise ValueError('selection snapshot mismatch')
+    x = pd.read_csv(off/'development_predictions.csv')
+    y = pd.read_csv(residual/'development_predictions.csv')
+    if list(x.columns) != list(y.columns) or len(x) != len(y):
+        raise ValueError('selection prediction coverage mismatch')
+    for frame in [x,y]:
+        for k in ['truth','raw_power','reference_power','cap']:
+            if not np.isfinite(frame[k]).all():
+                raise ValueError('nonfinite selection evidence')
+        if (frame.cap <= 0).any() or not np.isfinite(frame.loc[frame.model == 'transformer','probability']).all():
+            raise ValueError('invalid selection cap/probability')
+    if not np.isfinite(limit) or limit <= 0 or np.any(np.abs(y.raw_power-x.raw_power)/x.cap > limit+1e-6):
+        raise ValueError('selection residual exceeds cap-domain trust bound')
+    for k in x.columns:
+        if k == 'raw_power':
+            continue
+        if k in {'reference_power', 'probability'}:
+            if not np.allclose(x[k], y[k], rtol=1e-7, atol=1e-7, equal_nan=True):
+                raise ValueError('selection reference mismatch: '+k)
+        elif not x[k].equals(y[k]):
+            raise ValueError('selection context mismatch: '+k)
+
+
+def run_selected_fold(pre, train_users, outer_users, cfg, out, tag, trainer, version):
+    """Inner held groups choose only off/residual. Epochs still use fit-user date validation."""
+    out = Path(out)
+    pooled = cfg['pooled']
+    settings = next(s['params'] for s in cfg['models'] if s['name'] == 'transformer')
+    if not settings.get('power_conditional_residual') or not settings.get('power_objective_audit') or settings.get('power_energy_weight', 0.) != 0.:
+        raise ValueError('selection requires audited bounded residual with energy disabled')
+    groups = pooled['power_development']['training_selection_groups']
+    plan = selection_plan(train_users, outer_users, pooled['site_groups'], groups)
+    folder = out/(tag+'_selection')
+    if folder.exists():
+        raise ValueError('selection folder exists; start a new run')
+    folder.mkdir(parents=True)
+    cache = folder/'frozen_pretraining'
+    scores = {'off': {}, 'residual': {}}
+    roles = []
+
+    def fit(tr, te, name, root, fit_tag):
+        local = deepcopy(cfg)
+        local['pooled']['fold_cache_root'] = str(root)
+        for spec in local['models']:
+            if spec['name'] == 'transformer':
+                spec['params'].update(adapters_enabled=name != 'off',
+                    pretraining_snapshot_root=str(cache.resolve()),
+                    pretraining_snapshot_mode='write' if name == 'off' else 'read')
+        # Inner refits receive NO outer user's preprocessed features or labels.
+        trainer({u: pre[u] for u in tr+te}, tr, te, local, root, fit_tag, version)
+        return root/fit_tag
+
+    for tr, held, group in plan:
+        root = folder/('hold_'+group)
+        baseline = fit(tr, held, 'off', root, 'off')
+        residual = fit(tr, held, 'residual', root, 'residual')
+        verify_pair(baseline, residual, settings.get('power_residual_limit', .1))
+        roles.append(dict(group=group, fit_users=tr, selection_users=held))
+        for name, run in [('off', baseline), ('residual', residual)]:
+            frame = pd.read_csv(run/'development_predictions.csv')
+            part = frame[(frame.model == 'transformer') & (frame.split == 'development')]
+            if set(part.user_key) != set(held):
+                raise ValueError('selection evidence does not match held group')
+            scores[name].update(user_power_score(part.truth/part.cap, part.raw_power/part.cap, part.user_key))
+    chosen, ranks = choose_candidate(scores, pooled.get('power_constraints', pooled.get('group_oof', {})))
+    # Freeze the choice BEFORE evaluating the outer development group.
+    decision = dict(schema='v3_training_group_selection/1', selected=chosen,
+        candidates=['off','residual'], roles=roles, per_user=scores,
+        ranks={k:list(v) for k,v in ranks.items()},
+        residual_limit=settings.get('power_residual_limit', .1),
+        selection_labels='outer_training_pool_held_groups_only',
+        epoch_selection='fit_users_validation_model_dates', outer_users=outer_users,
+        note='research_only; outer development labels are not consulted for selection')
+    (folder/'training_group_selection.json').write_text(json.dumps(decision, indent=2), encoding='utf-8')
+    final_root = folder/'outer_fit'
+    baseline = fit(train_users, outer_users, 'off', final_root, 'off')
+    selected = baseline
+    if chosen == 'residual':
+        selected = fit(train_users, outer_users, 'residual', final_root, 'residual')
+        verify_pair(baseline, selected, settings.get('power_residual_limit', .1))
+    shutil.copytree(selected, out/tag)
+    (out/tag/'training_group_selection.json').write_text(json.dumps(decision, indent=2), encoding='utf-8')

@@ -2343,3 +2343,20 @@ python scripts/analyze_v3_p0_d1_results.py --root output_tmp/PC-Company/v3_devel
 python scripts/analyze_v3_p0_d1_results.py --root output_tmp/PC-Company/v3_development/p0_d1_shared --out reports/PC_Company_P0_D1_shared
 ```
 输出根目录snapshot_receipts.json核对8份回执，paired_comparisons.json三个true；per_user_metrics.csv、selected_epochs.json、objectives_gradients.json、reference_differences.json及四方案子目录保存完整复算结果。分析成功仅表示审计完成，功率门槛仍全部失败。新增回执核验仅标准库只读，不加载模型；本轮仅AST/diff静态检查，未运行pytest/训练/推理。
+
+## [2026-09-10] 下一步实现：训练池内部留组选择 + 有界条件残差
+
+### 实现与决策
+- 已pull确认9b48325最新。落实shared D1之后两条建议，新增显式conditional_residual研究profile及training_group_selection.py；旧profile/默认行为与V1/V2保持，不擅自用709/870标签优化参数。
+- 每外层折在预先指定、且属于每个外层训练池的内部组上留组重训off与residual；内部refit只收到fit+内部held用户pre子集，外层用户的pre不传入。每对共享冻结预训练快照，校验identity、snapshot回执、逐点reference/上下文及cap域残差上界。
+- 以内部held组用户等权约束rank在off/residual之间选择，严格改善才选residual、平局选off。选择在外层fit之前写入training_group_selection.json。随后全外层训练池重训off，并仅在已选residual时复用底座适配；复制所选结果为外层评估输出，不根据外层结果改选。
+- epoch仍由内部fit用户日期validation_model控制并保留epoch0回退；新的group selection只控制候选路径。不是每个epoch都重训留组，不是完整100-fit Q，也不声称少数内部组可以代表所有未知组。
+- 残差以冻结h、部署可见x_last和底座预测为条件，无用户ID/目标标签/未来窗；MLP末层零初始化，tanh限制cap域±.1。仅优化residual MLP，Encoder/head/原power_adapter/state/reference冻结。Huber delta .05、anchor .1、energy0；这是预注册候选组合，不能把研究结果拆成anchor或结构单独贡献。输出非负截断不扩大上界。
+- CLI仅允许新development LOO+显式selection groups，拒绝正式final/完整LOO/resume/no-adapters及外部snapshot flags；所有组选择角色先plan检查，d2因没有共同训练池留组而被拒绝。ZIP包含内部证据、外层off、决策和最终结果，不导出.pt/pkl。
+
+### 验证/用户执行命令（含实录路径）
+- 用户执行包详见docs/V3_DUAL_ADAPTER_GUIDE.md第15节：七文件pytest→check→两个固定内部组的小规模D0 plan→运行→只读审计。先回收D0，不机械扩D1/Q。新目录selected_residual_d0，不能混入旧p0_d1_shared。
+- 新tests/test_v3_training_group_selection.py覆盖组隔离/同组多户、平局off/约束排序、模拟外层truth扰动不改变候选选择、外层fit前决策冻结、残差零初始化/上界/状态不变、冻结参数/步数、snapshot key off/residual兼容、非法CLI与显式profile默认隔离。测试编写未执行，待用户本地回报。
+- 新analyze_v3_selected_development.py标准库+既有numpy/pandas只读ZIP，核对SHA、内部角色/配对/held指标重算、选择rank、外层逐户指标；不加载模型或训练。当前明确profile门槛为默认.10/.30/0，若未来支持其它门槛需同步扩审计协议。
+- 模式B：本轮仅AST、命名空间、V1 baseline hash、配置静态检查和diff检查，不执行pytest/训练/推理；未提供虚构收益或测试通过数。回收pytest完整汇总、一个D0 ZIP、分析输出；失败停并保全run，选off也有效，不换组强求残差胜出。
+- 静态环境补充：沙盒缺少PyYAML，尝试配置语法解析时报ModuleNotFoundError；未安装模型依赖或据此宣称配置解析通过。已做新增配置的文本字段核对，正式YAML解析由本地pytest/check覆盖。AST/命名空间/V1 hash已完成。

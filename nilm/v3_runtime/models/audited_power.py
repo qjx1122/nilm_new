@@ -87,7 +87,12 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
     train_windows, train_window_weights = window_plan(power_context, length, required=energy_w > 0) if energy_w else (np.empty((0,length),int),np.empty(0,np.float32))
     val_windows, val_window_weights = window_plan(power_val_context, length) if energy_w and has_val else (np.empty((0,length),int),np.empty(0,np.float32))
     backbone = ('proj.', 'pos', 'enc.', 'reference_'); other = ('state_adapter.', 'state_head.')
-    prefixes = ('power_adapter.', 'head.')
+    residual_only = bool(params.get('power_conditional_residual', False))
+    if residual_only and not hasattr(net, 'power_residual'):
+        raise ValueError('conditional residual network is missing')
+    if residual_only:
+        backbone = backbone + ('head.', 'power_adapter.', 'power_residual_scale')
+    prefixes = ('power_residual.',) if residual_only else ('power_adapter.', 'head.')
     before = parameter_hash(net, backbone); state_before = parameter_hash(net, other)
     power_before = parameter_hash(net, prefixes)
     net.adapters_active = True
@@ -262,7 +267,8 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
             energy_schedule='same_step_uniform_window_sampling' if energy_w else 'disabled',
             energy_floor=floor,window_length=length,optimizer_steps=steps,
             audit='full dataset, user weights; raw/weighted gradients accumulated before L2 norm',
-            validation_objective_weights='equal_user',gradient_audit_parameter_scope='head + power_adapter'),
+            validation_objective_weights='equal_user',gradient_audit_parameter_scope='power_residual_only' if residual_only else 'head + power_adapter',
+            conditional_residual=residual_only, residual_limit=params.get('power_residual_limit') if residual_only else None),
         tasks=dict(state=dict(best_epoch=0,epoch0_validation=None,epoch0_rank=None,best_rank=None,history=[],reason='state_decision_frozen',
             fallback_to_epoch0=True,task_before=state_before,task_hash=state_before,
             backbone_unchanged=True,other_task_unchanged=True),

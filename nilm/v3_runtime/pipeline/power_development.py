@@ -72,6 +72,10 @@ def run_development(pre, users, cfg, out, trainer, version):
         if s['name'] == 'transformer' and (not s['params'].get('freeze_state_decision') or
                                           s['params'].get('state_gate_enabled')):
             raise ValueError('power development requires frozen reference and no state gate')
+    if dev.get('training_selection_groups'):
+        from .training_group_selection import selection_plan
+        for tr, te, tag in folds:
+            selection_plan(tr, te, pooled['site_groups'], dev['training_selection_groups'])
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     manifest = dict(schema='v3_power_development/1', evaluation_scope='development',
         power_release_status='research_only', mode=dev['mode'],
@@ -79,6 +83,12 @@ def run_development(pre, users, cfg, out, trainer, version):
         folds=[dict(train_users=tr, development_users=te, tag=tag) for tr, te, tag in folds],
         note='Validation controls early stopping. Development labels are not blind-test evidence.',
         provenance=version)
+    if dev.get('training_selection_groups'):
+        manifest.update(automatic_model_selection=True,
+            selection_scope='training_pool_groups_only',
+            training_selection_groups=dev['training_selection_groups'],
+            fit_sets_upper_bound=len(folds)*(2*len(dev['training_selection_groups'])+2),
+            pretraining_fit_sets=len(folds)*(len(dev['training_selection_groups'])+1))
     (out/'development_manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     # Guard root as well as per-fold artifacts; deliberately no model pickle export.
     (out/'meta.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
@@ -86,7 +96,11 @@ def run_development(pre, users, cfg, out, trainer, version):
     inner['pooled']['inner_lightweight'] = True
     rows = []
     for tr, te, tag in folds:
-        trainer({u: pre[u] for u in tr+te}, tr, te, inner, out, tag, version)
+        if dev.get('training_selection_groups'):
+            from .training_group_selection import run_selected_fold
+            run_selected_fold(pre, tr, te, inner, out, tag, trainer, version)
+        else:
+            trainer({u: pre[u] for u in tr+te}, tr, te, inner, out, tag, version)
         frame = pd.read_csv(out/tag/'development_predictions.csv')
         for (model, split), part in frame.groupby(['model', 'split']):
             values = user_power_score(part.truth/part.cap, part.raw_power/part.cap, part.user_key)

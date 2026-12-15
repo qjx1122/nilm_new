@@ -25,7 +25,7 @@ def package(run, include_oof=False):
     allowed = {'meta.json','version.json','_DONE','frozen_policy.json','separate_acceptance.json',
                'loo_state_acceptance.json','baseline_separate_acceptance.json','run_summary.json','environment.json','site_map.json',
                'runtime_base.yaml','time_filters.json','training.log','timing.jsonl','transformer_adapter_training.json',
-               'state_reference_predictions.csv','transformer_fit_identity.json','transformer_pretraining_snapshot.json',
+               'training_group_selection.json','state_reference_predictions.csv','transformer_fit_identity.json','transformer_pretraining_snapshot.json',
                'development_summary.json','development_manifest.json','development_metrics_by_user.csv','development_scope.json','input_manifest.json'}
     files = sorted(p for p in run.rglob('*') if p.is_file() and
                    (p.name in allowed or (include_oof and p.name in {'oof_predictions.csv', 'development_predictions.csv'}) or p.name.startswith(('louo_','metrics_')) and p.suffix in {'.csv','.json'}))
@@ -45,7 +45,7 @@ def main():
     parser.add_argument('--confirm-sites',action='store_true',help='Explicit operator attestation AFTER physical-site/bus verification')
     parser.add_argument('--data-root',type=Path,default=ROOT/'data_v3')
     parser.add_argument('--output-root',type=Path,default=ROOT/'outputs_v3/group_oof')
-    parser.add_argument('--power-profile', choices=['legacy','epoch0','safe','robust','energy','cap_mse','norm_huber','joint_energy'], default='legacy',
+    parser.add_argument('--power-profile', choices=['legacy','epoch0','safe','robust','energy','cap_mse','norm_huber','joint_energy','conditional_residual'], default='legacy',
                         help='Explicit V3-only power ablation; see V3_DUAL_ADAPTER_GUIDE')
     parser.add_argument('--include-oof', action='store_true', help='Include potentially large pointwise OOF caches in ZIP')
     parser.add_argument('--plan-only', action='store_true', help='Validate inputs and display fit plan without training/output creation')
@@ -54,6 +54,7 @@ def main():
     parser.add_argument('--reserved-groups', nargs='+', default=[], help='Exclude these site groups completely from development loading/training')
     parser.add_argument('--pretraining-snapshot-root', type=Path, help='Private local shared pretraining cache; research only')
     parser.add_argument('--pretraining-snapshot-mode', choices=['write','read'], help='off writes once; candidates must read, never retrain on miss')
+    parser.add_argument('--training-selection-groups', nargs='+', default=[], help='Predeclared groups ONLY from every outer training pool; selects off vs bounded residual')
     parser.add_argument('--no-adapters',action='store_true',help='V3-private architecture ablation, same OOF protocol')
     parser.add_argument('--baseline',action='store_true',help='Same outer site groups, legacy in-user policy selection, no inner refits')
     parser.add_argument('--ridge-smoke',action='store_true',help='Infrastructure experiment ONLY, excludes Transformer')
@@ -63,6 +64,11 @@ def main():
     args=parser.parse_args()
     if args.package:
         print(package(args.package.resolve(), args.include_oof));return 0
+    if args.training_selection_groups:
+        if args.power_profile != 'conditional_residual' or not args.development or args.stage != 'loo' or args.resume or args.no_adapters or args.pretraining_snapshot_mode or args.pretraining_snapshot_root:
+            parser.error('training group selection requires new conditional_residual development LOO; no resume/no-adapters/external snapshot flags')
+    if args.power_profile == 'conditional_residual' and args.stage != 'check' and not args.training_selection_groups:
+        parser.error('conditional_residual requires --training-selection-groups in research mode')
     if bool(args.pretraining_snapshot_root) != bool(args.pretraining_snapshot_mode):
         parser.error('snapshot root and mode must be supplied together')
     if args.pretraining_snapshot_mode:
@@ -112,6 +118,15 @@ def main():
             dev_folds = development_folds(active, site['site_groups'], confirmed, args.development, args.dev_groups)
         except ValueError as exc:
             parser.error(str(exc))
+        if args.training_selection_groups:
+            from nilm.v3_runtime.pipeline.training_group_selection import selection_plan
+            try:
+                for tr, te, tag in dev_folds:
+                    selection_plan(tr, te, site['site_groups'], args.training_selection_groups)
+            except ValueError as exc:
+                parser.error(str(exc))
+            print('Training-pool selection fit sets (maximum):', len(dev_folds)*(2*len(args.training_selection_groups)+2))
+            print('Candidate choice uses internal held groups only; outer labels are diagnostic, NOT selection.')
         print('RESEARCH ONLY; no deployment qualification. Expected fit sets:', len(dev_folds))
     print('confirmed active groups:',len(set(site['site_groups'].values())),'users:',len(site['users']))
     print('Expected LOO fit sets:',len(dev_folds) if args.development else len(folds) if args.baseline else sum(len(set(site['site_groups'][u] for u in tr))+1 for tr,te,g in folds))
@@ -138,6 +153,8 @@ def main():
     if args.development:
         base['pooled']['group_oof']['enabled'] = False
         base['pooled']['power_development'] = dict(mode=args.development, held_groups=args.dev_groups, reserved_groups=args.reserved_groups)
+        if args.training_selection_groups:
+            base['pooled']['power_development']['training_selection_groups'] = args.training_selection_groups
     if args.ridge_smoke:base['models']=[m for m in base['models'] if m['name']=='ridge']
     if args.resume:
         previous=yaml.safe_load((run/'runtime_base.yaml').read_text(encoding='utf-8'))

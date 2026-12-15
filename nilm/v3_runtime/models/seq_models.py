@@ -141,6 +141,8 @@ class _SeqTorchModel(BaseModel):
         if self.params.get('freeze_state_decision', False) and (
                 self.name != 'transformer' or self.params.get('state_gate_enabled', False)):
             raise ValueError('reference state requires Transformer with raw (ungated) power')
+        if self.params.get('power_conditional_residual') and self.params.get('adapters_enabled') and not self.params.get('power_objective_audit'):
+            raise ValueError('conditional residual requires audited power optimization')
         seed = int(self.params["random_state"])
         torch.manual_seed(seed)
         rng = np.random.default_rng(seed)   # 打乱用独立 RNG（同种子可复现）
@@ -330,6 +332,8 @@ class _SeqTorchModel(BaseModel):
                 sample_weights=array_digest(w_train),
                 y_mean=self._y_mean.tolist(), y_std=self._y_std.tolist())
         if bool(self.params.get('freeze_state_decision', False)):
+            if hasattr(self._net, 'power_residual_scale'):
+                self._net.power_residual_scale.copy_(torch.as_tensor(self._y_std, device=device))
             self._net.capture_state_reference()
             for parameter in self._net.parameters():
                 parameter.requires_grad_(False)
@@ -562,6 +566,18 @@ class TransformerDisaggregator(_SeqTorchModel):
                             for value in module.parameters():
                                 value.requires_grad_(False)
 
+                self.conditional_residual = bool(p.get('power_conditional_residual', False))
+                if self.conditional_residual and self.adapters_active:
+                    limit = float(p.get('power_residual_limit', .1))
+                    if not np.isfinite(limit) or limit <= 0:
+                        raise ValueError('residual limit must be finite and positive')
+                    self.residual_limit = limit
+                    with torch.random.fork_rng(devices=[]):
+                        self.power_residual = nn.Sequential(nn.Linear(d+n_feat+n_out, 16), nn.GELU(), nn.Linear(16, n_out))
+                        nn.init.zeros_(self.power_residual[-1].weight)
+                        nn.init.zeros_(self.power_residual[-1].bias)
+                    self.register_buffer('power_residual_scale', torch.ones(n_out))
+
             def capture_state_reference(self):
                 self.reference_head.load_state_dict(self.head.state_dict())
                 if self.reference_state_head is not None:
@@ -578,6 +594,12 @@ class TransformerDisaggregator(_SeqTorchModel):
             def forward(self, x):  # x: (B, L, F)
                 h = self.proj(x) + self.pos[:, :x.shape[1]]
                 h = self.enc(h)[:, -1]
+                if getattr(self, 'conditional_residual', False) and self.adapters_active:
+                    base = self.head(h)
+                    condition = torch.cat([h.detach(), x[:, -1].detach(), base.detach()], dim=1)
+                    residual = self.residual_limit * torch.tanh(self.power_residual(condition))
+                    power = base + residual / self.power_residual_scale
+                    return power, self.state_head(h).squeeze(-1)
                 hp=h+self.power_adapter(h) if self.adapters_active else h
                 hs=h+self.state_adapter(h) if self.adapters_active else h
                 power = self.head(hp)
