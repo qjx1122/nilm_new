@@ -1,0 +1,11 @@
+﻿model,split,user_fold_rows,n_users,relative_mae,sae,r2,mae,rmse,note,passed_user_folds
+ridge,development,2,2,0.07488837490531013,0.5816005962711899,-0.6206364627200663,128.45863335582328,143.03486369415282,Equal user-fold mean; train/validation users repeat across development folds,0
+ridge,train,20,11,0.04471218059430087,0.16119087780853109,0.7306213388709715,114.54010060746528,158.96932565842272,Equal user-fold mean; train/validation users repeat across development folds,14
+ridge,validation_calibration,20,11,0.06300605618519355,0.4634173022680047,0.4451535618863999,154.77958576831594,195.86559661668048,Equal user-fold mean; train/validation users repeat across development folds,11
+ridge,validation_model,20,11,0.052358310426650026,0.33817587390658743,0.660543008419391,131.9200235219819,168.7132156946421,Equal user-fold mean; train/validation users repeat across development folds,11
+ridge,validation_policy,20,11,0.06568695797942173,0.37172737823792723,0.48742766268673005,167.2519303916412,202.17861394327502,Equal user-fold mean; train/validation users repeat across development folds,11
+transformer,development,2,2,0.09839994567393895,1.8619585726723011,-9.948646527574764,122.75731653333709,184.88521030568316,Equal user-fold mean; train/validation users repeat across development folds,0
+transformer,train,20,11,0.026738632230028897,0.06801527875901496,0.8749846208521668,67.84384153418162,116.66505793363868,Equal user-fold mean; train/validation users repeat across development folds,20
+transformer,validation_calibration,20,11,0.04746090350457862,0.41781230346835185,0.32272206382620333,112.77984766409627,182.48878522624275,Equal user-fold mean; train/validation users repeat across development folds,15
+transformer,validation_model,20,11,0.0459216385742297,0.31751979383239043,0.5908340028712803,118.38761568049122,184.77858838815047,Equal user-fold mean; train/validation users repeat across development folds,12
+transformer,validation_policy,20,11,0.040131794579914254,0.2087585078116701,0.48228454724151393,99.85516938460574,160.98099889363556,Equal user-fold mean; train/validation users repeat across development folds,15

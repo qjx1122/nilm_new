@@ -1,0 +1,254 @@
+{
+  "archive": "output_tmp/PC-Company/v3_development/p0_d1/huber/20261215_111213_loo_norm_huber_dev_d1.zip",
+  "manifest_files": 28,
+  "sha256_passed": true,
+  "metric_rows_recomputed": 164,
+  "summary": {
+    "command": [
+      "D:\\Anaconda\\envs\\nilm_v3\\python.exe",
+      "-X",
+      "utf8",
+      "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\scripts\\run_v3_pooled.py",
+      "--stage",
+      "train",
+      "--base-config",
+      "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_d1_20261215_104957\\huber\\20261215_111213_loo_norm_huber_dev_d1\\runtime_base.yaml",
+      "--time-filter-config",
+      "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_d1_20261215_104957\\huber\\20261215_111213_loo_norm_huber_dev_d1\\time_filters.json",
+      "--data-root",
+      "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\data_v3",
+      "--output-root",
+      "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\p0_d1_20261215_104957\\huber\\20261215_111213_loo_norm_huber_dev_d1\\artifacts",
+      "--users",
+      "800080270709_4200904707304",
+      "800080270712_4206880368269",
+      "800080270717_4206605257290",
+      "800080270721_4206626113953",
+      "800080270734_4206814826241",
+      "800080270753_4206666832809",
+      "800080270778_4200903422131",
+      "800080270815_4206668913762",
+      "800080270818_4200008006073",
+      "800080270828_4206880368269",
+      "800080270870_4200008003791",
+      "--loo"
+    ],
+    "seconds": 155.82799999974668,
+    "process_exit_code": 0,
+    "stage": "loo",
+    "ridge_smoke": false,
+    "baseline": false,
+    "power_profile": "norm_huber",
+    "passed": false,
+    "evaluation_scope": "development",
+    "power_release_status": "research_only",
+    "development": "d1",
+    "execution_completed": true
+  },
+  "development_manifest": {
+    "schema": "v3_power_development/1",
+    "evaluation_scope": "development",
+    "power_release_status": "research_only",
+    "mode": "d1",
+    "calibration": {
+      "gain": 1.0,
+      "offset_cap": 0.0,
+      "fusion": 0.0
+    },
+    "automatic_model_selection": false,
+    "folds": [
+      {
+        "train_users": [
+          "800080270709_4200904707304",
+          "800080270712_4206880368269",
+          "800080270717_4206605257290",
+          "800080270721_4206626113953",
+          "800080270734_4206814826241",
+          "800080270753_4206666832809",
+          "800080270778_4200903422131",
+          "800080270815_4206668913762",
+          "800080270818_4200008006073",
+          "800080270828_4206880368269"
+        ],
+        "development_users": [
+          "800080270870_4200008003791"
+        ],
+        "tag": "dev_hold_4200008003791"
+      },
+      {
+        "train_users": [
+          "800080270712_4206880368269",
+          "800080270717_4206605257290",
+          "800080270721_4206626113953",
+          "800080270734_4206814826241",
+          "800080270753_4206666832809",
+          "800080270778_4200903422131",
+          "800080270815_4206668913762",
+          "800080270818_4200008006073",
+          "800080270828_4206880368269",
+          "800080270870_4200008003791"
+        ],
+        "development_users": [
+          "800080270709_4200904707304"
+        ],
+        "tag": "dev_hold_4200904707304"
+      }
+    ],
+    "note": "Validation controls early stopping. Development labels are not blind-test evidence.",
+    "provenance": {
+      "schema": "nilm_provenance/1",
+      "model_version": "V3",
+      "package_version": "0.1.0",
+      "stage": "loo",
+      "models": [
+        "ridge",
+        "transformer"
+      ],
+      "git": {
+        "status": "ok",
+        "commit": "cc82d4b2eda37e86ee012281f4333066e843db35",
+        "branch": "arena/01a0896c-nilm-new",
+        "dirty": true,
+        "reason": null
+      }
+    }
+  },
+  "folds": [
+    {
+      "fold": "dev_hold_4200008003791",
+      "train_users": 10,
+      "train_groups": 9,
+      "development_users": [
+        "800080270870_4200008003791"
+      ],
+      "prediction_rows": 73734,
+      "best_epoch": 0,
+      "epochs": 6,
+      "fallback": true,
+      "isolation_passed": true,
+      "fit_identity": {
+        "backbone_hash": "719a0fd2f2d7561ff119fb51cdf4da015057a110baa1ced6940d56aa11b01965",
+        "power_head_hash": "ad570d606f0b80b004d811ba6ffcbe6298bada5169239987f6fb691b6110eac9",
+        "state_head_hash": "8cea6646d1b891d4b06b076a179127a8d44c776afeea18b308ddbba4c8668c02",
+        "train_x": "a5b4f18532488c45eb26f77d6e71cc161dbce2d904b8c7fadc6f571eb14953c0",
+        "train_y": "f6eea9a14af135dce571b9946779ca8375c731209eb7a9cb0d2bccf3fb85c9dd",
+        "val_x": "ff8d673feaa40ec41417474c15f69f2b16d94be27295aabec6677a1a7208da56",
+        "val_y": "29d2e172ef948dcf4e427f69ade927f60540a080a1d07fb23702b24aedc4ef87",
+        "sample_weights": "008358ec7c523f6d484aa019876dab9b87c822203d639d38df854ac80cdd580f",
+        "y_mean": [
+          0.11362610012292862
+        ],
+        "y_std": [
+          0.16001330316066742
+        ]
+      }
+    },
+    {
+      "fold": "dev_hold_4200904707304",
+      "train_users": 10,
+      "train_groups": 9,
+      "development_users": [
+        "800080270709_4200904707304"
+      ],
+      "prediction_rows": 73734,
+      "best_epoch": 3,
+      "epochs": 9,
+      "fallback": false,
+      "isolation_passed": true,
+      "fit_identity": {
+        "backbone_hash": "0c75fecf50d6ca539e6bf5fc3c404e422b8beb2b45895fbb8ea31c05bb20a74c",
+        "power_head_hash": "32cd6095d7e36f713ee11d3acdd7daeb53668d95d882d281e2b935244145104c",
+        "state_head_hash": "69a29a9085d50bd0778d24b53a2dcc9c5ed21134bd49c10d8cb6476bfee667a1",
+        "train_x": "8e76423f26dd0b639a087209a8a0a9fd5390130b24e1b72d5b9090b32c243814",
+        "train_y": "da3fa3eeb01cbfc78963ca262bda836c9d3cb84c9882229956273ee5ddc0674f",
+        "val_x": "6ecc3abda6f8a31ca4b41502444b8e19e1f59ff59da8d477c941d1bb6b9aff81",
+        "val_y": "32c31cd2b03c94bbeb7fa56289c52be06fe1d4a90c7950b3fe975a10c87dfd6e",
+        "sample_weights": "802a3defcb6ca02b9b638ed366195f8ba360cfd39a2c3d9bc95d5fd7aa066dd0",
+        "y_mean": [
+          0.1221621185541153
+        ],
+        "y_std": [
+          0.1663205623626709
+        ]
+      }
+    }
+  ],
+  "model_weight_files": 0,
+  "timing": [
+    {
+      "stage": "inner_oof",
+      "seconds": 2.400018274784088e-05
+    },
+    {
+      "stage": "fold_preparation",
+      "seconds": 0.7551127001643181
+    },
+    {
+      "stage": "model_fit",
+      "seconds": 0.03950809966772795,
+      "model": "ridge"
+    },
+    {
+      "stage": "development_prediction",
+      "seconds": 0.4646087000146508,
+      "model": "ridge"
+    },
+    {
+      "stage": "model_fit",
+      "seconds": 64.09599810000509,
+      "model": "transformer"
+    },
+    {
+      "stage": "development_prediction",
+      "seconds": 3.1948206000961363,
+      "model": "transformer"
+    },
+    {
+      "stage": "output_write",
+      "seconds": 0.9584226999431849
+    },
+    {
+      "stage": "fold_total",
+      "seconds": 69.92889400012791,
+      "complete": true
+    },
+    {
+      "stage": "inner_oof",
+      "seconds": 2.2800173610448837e-05
+    },
+    {
+      "stage": "fold_preparation",
+      "seconds": 0.7168322997167706
+    },
+    {
+      "stage": "model_fit",
+      "seconds": 0.02645860007032752,
+      "model": "ridge"
+    },
+    {
+      "stage": "development_prediction",
+      "seconds": 0.609483600128442,
+      "model": "ridge"
+    },
+    {
+      "stage": "model_fit",
+      "seconds": 64.2933065998368,
+      "model": "transformer"
+    },
+    {
+      "stage": "development_prediction",
+      "seconds": 3.027231799904257,
+      "model": "transformer"
+    },
+    {
+      "stage": "output_write",
+      "seconds": 0.7234641998074949
+    },
+    {
+      "stage": "fold_total",
+      "seconds": 69.80595079995692,
+      "complete": true
+    }
+  ],
+  "paired_off_available": false
+}

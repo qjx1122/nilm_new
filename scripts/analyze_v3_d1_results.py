@@ -61,6 +61,11 @@ def main():
                         bands.append(dict(fold=tag, model=model, user_key=user, band=band, **metrics(data)))
                     for day, data in sorted(dg.items()):
                         daily.append(dict(fold=tag, model=model, user_key=user, date=day, **metrics(data)))
+            if prefix + 'transformer_adapter_training.json' not in z.namelist():
+                fold_checks.append(dict(fold=tag, train_users=len(train), development_users=sorted(dev),
+                    prediction_rows=len(point), adapter_ledger_available=False,
+                    fit_identity=load(prefix + 'transformer_fit_identity.json')))
+                continue
             ledger = load(prefix + 'transformer_adapter_training.json')
             ledgers[tag] = ledger
             power = ledger['tasks']['power']
@@ -111,7 +116,8 @@ def main():
     for name, value in [('audit.json', audit), ('adapter_ledgers.json', ledgers), ('historical_prediction_comparison.json', historical)]:
         (args.out / name).write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
     for name, value in [('per_user_metrics.csv', rows), ('aggregate.csv', aggregate), ('epochs.csv', epochs), ('development_bands.csv', bands), ('development_daily.csv', daily)]:
-        write_csv(args.out / name, value)
+        if value:
+            write_csv(args.out / name, value)
     for r in rows:
         if r['split'] == 'development':
             print(json.dumps(r, ensure_ascii=False))

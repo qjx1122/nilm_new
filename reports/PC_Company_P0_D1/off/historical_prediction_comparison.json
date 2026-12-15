@@ -1,0 +1,10 @@
+{
+  "dev_hold_4200008003791": {
+    "reference_archive": "dev0_on",
+    "available": false
+  },
+  "dev_hold_4200904707304": {
+    "reference_archive": "p0_off",
+    "available": false
+  }
+}

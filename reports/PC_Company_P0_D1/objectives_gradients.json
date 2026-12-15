@@ -1,0 +1,362 @@
+[
+  {
+    "run": "cap",
+    "fold": "dev_hold_4200008003791",
+    "snapshot": "epoch0",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_raw": {
+      "point": 0.0025650373818009494,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "validation_raw": {
+      "point": 0.008091113224445067,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_total": 0.0025650373818009494,
+    "validation_total": 0.008091113224445067,
+    "gradients": {
+      "point": 0.028291464246307033,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "total_gradient": 0.028291464246307033,
+    "gradient_cosine": null,
+    "optimizer_steps": 624
+  },
+  {
+    "run": "cap",
+    "fold": "dev_hold_4200008003791",
+    "snapshot": "selected",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_raw": {
+      "point": 0.0025650373818009494,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "validation_raw": {
+      "point": 0.008091113224445067,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_total": 0.0025650373818009494,
+    "validation_total": 0.008091113224445067,
+    "gradients": {
+      "point": 0.028291464246307033,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "total_gradient": 0.028291464246307033,
+    "gradient_cosine": null,
+    "optimizer_steps": 624
+  },
+  {
+    "run": "cap",
+    "fold": "dev_hold_4200904707304",
+    "snapshot": "epoch0",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_raw": {
+      "point": 0.0035613283936042307,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "validation_raw": {
+      "point": 0.005242607057575878,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_total": 0.0035613283936042307,
+    "validation_total": 0.005242607057575878,
+    "gradients": {
+      "point": 0.036285039334516135,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "total_gradient": 0.036285039334516135,
+    "gradient_cosine": null,
+    "optimizer_steps": 624
+  },
+  {
+    "run": "cap",
+    "fold": "dev_hold_4200904707304",
+    "snapshot": "selected",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_raw": {
+      "point": 0.0035613283936042307,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "validation_raw": {
+      "point": 0.005242607057575878,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_total": 0.0035613283936042307,
+    "validation_total": 0.005242607057575878,
+    "gradients": {
+      "point": 0.036285039334516135,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "total_gradient": 0.036285039334516135,
+    "gradient_cosine": null,
+    "optimizer_steps": 624
+  },
+  {
+    "run": "huber",
+    "fold": "dev_hold_4200008003791",
+    "snapshot": "epoch0",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_raw": {
+      "point": 0.015744591482171468,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "validation_raw": {
+      "point": 0.03821047991185987,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_total": 0.015744591482171468,
+    "validation_total": 0.03821047991185987,
+    "gradients": {
+      "point": 0.15764247802351974,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "total_gradient": 0.15764247802351974,
+    "gradient_cosine": null,
+    "optimizer_steps": 624
+  },
+  {
+    "run": "huber",
+    "fold": "dev_hold_4200008003791",
+    "snapshot": "selected",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_raw": {
+      "point": 0.015744591482171468,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "validation_raw": {
+      "point": 0.03821047991185987,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_total": 0.015744591482171468,
+    "validation_total": 0.03821047991185987,
+    "gradients": {
+      "point": 0.15764247802351974,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "total_gradient": 0.15764247802351974,
+    "gradient_cosine": null,
+    "optimizer_steps": 624
+  },
+  {
+    "run": "huber",
+    "fold": "dev_hold_4200904707304",
+    "snapshot": "epoch0",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_raw": {
+      "point": 0.020755440248287155,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "validation_raw": {
+      "point": 0.02939767312742606,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_total": 0.020755440248287155,
+    "validation_total": 0.02939767312742606,
+    "gradients": {
+      "point": 0.1619682269055471,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "total_gradient": 0.1619682269055471,
+    "gradient_cosine": null,
+    "optimizer_steps": 936
+  },
+  {
+    "run": "huber",
+    "fold": "dev_hold_4200904707304",
+    "snapshot": "selected",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "train_raw": {
+      "point": 0.017011896401753178,
+      "anchor": 0.000596711788324404,
+      "energy": 0.0
+    },
+    "validation_raw": {
+      "point": 0.02995684523559032,
+      "anchor": 0.000303952802859974,
+      "energy": 0.0
+    },
+    "train_total": 0.017011896401753178,
+    "validation_total": 0.02995684523559032,
+    "gradients": {
+      "point": 0.038786453422064396,
+      "anchor": 0.0,
+      "energy": 0.0
+    },
+    "total_gradient": 0.038786453422064396,
+    "gradient_cosine": null,
+    "optimizer_steps": 936
+  },
+  {
+    "run": "joint",
+    "fold": "dev_hold_4200008003791",
+    "snapshot": "epoch0",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.02
+    },
+    "train_raw": {
+      "point": 0.015744591482171468,
+      "anchor": 0.0,
+      "energy": 0.10924400384808444
+    },
+    "validation_raw": {
+      "point": 0.03821047991185987,
+      "anchor": 0.0,
+      "energy": 0.10477072982625527
+    },
+    "train_total": 0.01792947155913316,
+    "validation_total": 0.040305894508384975,
+    "gradients": {
+      "point": 0.15764247802351974,
+      "anchor": 0.0,
+      "energy": 0.03865373813797459
+    },
+    "total_gradient": 0.1320241472763442,
+    "gradient_cosine": -0.7315113824597482,
+    "optimizer_steps": 624
+  },
+  {
+    "run": "joint",
+    "fold": "dev_hold_4200008003791",
+    "snapshot": "selected",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.02
+    },
+    "train_raw": {
+      "point": 0.015744591482171468,
+      "anchor": 0.0,
+      "energy": 0.10924400384808444
+    },
+    "validation_raw": {
+      "point": 0.03821047991185987,
+      "anchor": 0.0,
+      "energy": 0.10477072982625527
+    },
+    "train_total": 0.01792947155913316,
+    "validation_total": 0.040305894508384975,
+    "gradients": {
+      "point": 0.15764247802351974,
+      "anchor": 0.0,
+      "energy": 0.03865373813797459
+    },
+    "total_gradient": 0.1320241472763442,
+    "gradient_cosine": -0.7315113824597482,
+    "optimizer_steps": 624
+  },
+  {
+    "run": "joint",
+    "fold": "dev_hold_4200904707304",
+    "snapshot": "epoch0",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.02
+    },
+    "train_raw": {
+      "point": 0.0060812592308566995,
+      "anchor": 0.0,
+      "energy": 0.026946631164403496
+    },
+    "validation_raw": {
+      "point": 0.014815023783836048,
+      "anchor": 0.0,
+      "energy": 0.026039845479482952
+    },
+    "train_total": 0.00662019185414477,
+    "validation_total": 0.015335820693425707,
+    "gradients": {
+      "point": 0.11442950953201035,
+      "anchor": 0.0,
+      "energy": 0.02664407334525706
+    },
+    "total_gradient": 0.12446918490310926,
+    "gradient_cosine": 0.27691565503729865,
+    "optimizer_steps": 624
+  },
+  {
+    "run": "joint",
+    "fold": "dev_hold_4200904707304",
+    "snapshot": "selected",
+    "coefficients": {
+      "point": 1.0,
+      "anchor": 0.0,
+      "energy": 0.02
+    },
+    "train_raw": {
+      "point": 0.0060812592308566995,
+      "anchor": 0.0,
+      "energy": 0.026946631164403496
+    },
+    "validation_raw": {
+      "point": 0.014815023783836048,
+      "anchor": 0.0,
+      "energy": 0.026039845479482952
+    },
+    "train_total": 0.00662019185414477,
+    "validation_total": 0.015335820693425707,
+    "gradients": {
+      "point": 0.11442950953201035,
+      "anchor": 0.0,
+      "energy": 0.02664407334525706
+    },
+    "total_gradient": 0.12446918490310926,
+    "gradient_cosine": 0.27691565503729865,
+    "optimizer_steps": 624
+  }
+]
