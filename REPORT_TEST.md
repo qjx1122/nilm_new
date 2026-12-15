@@ -2360,3 +2360,11 @@ python scripts/analyze_v3_p0_d1_results.py --root output_tmp/PC-Company/v3_devel
 - 新analyze_v3_selected_development.py标准库+既有numpy/pandas只读ZIP，核对SHA、内部角色/配对/held指标重算、选择rank、外层逐户指标；不加载模型或训练。当前明确profile门槛为默认.10/.30/0，若未来支持其它门槛需同步扩审计协议。
 - 模式B：本轮仅AST、命名空间、V1 baseline hash、配置静态检查和diff检查，不执行pytest/训练/推理；未提供虚构收益或测试通过数。回收pytest完整汇总、一个D0 ZIP、分析输出；失败停并保全run，选off也有效，不换组强求残差胜出。
 - 静态环境补充：沙盒缺少PyYAML，尝试配置语法解析时报ModuleNotFoundError；未安装模型依赖或据此宣称配置解析通过。已做新增配置的文本字段核对，正式YAML解析由本地pytest/check覆盖。AST/命名空间/V1 hash已完成。
+
+## [2026-09-10] selected residual D0 Windows快照写入失败修复
+- 用户training.log实录：off预训练到epoch24早停，publish在超长`...dev_hold_..._selection/frozen_pretraining/<key>.pt`的path.open('xb')报FileNotFoundError。不是清洗/缺列/flash attention的致命失败，不重问已核对倍率。
+- 已先pull到cb50f69。原publish已有mkdir；路径明显超过传统Windows MAX_PATH，长路径兼容为主要嫌疑，但权限/磁盘/外部删目录等仅凭日志不能完全排除。
+- 新V3 snapshot_paths.py处理Windows drive/UNC extended路径，读通过Python句柄交给weights_only torch.load；写在预训练loop之前建父目录、同长度probe验证，仍禁止覆盖已有快照。修复失败清理不得覆盖原始异常。
+- 新tests/test_v3_snapshot_paths.py覆盖drive/UNC/已有前缀、预检父目录/不留probe/不删现有文件，以及Windows实际>260字符路径读写；未执行pytest。旧模型/随机种子/数据语义不改。
+- 用户执行命令见指南15.5：三个相关测试先行，固定原组，新短根D:\nv3sr\<timestamp>重跑D0；不resume失败run，不复用旧源码key。仅快照层处理扩展路径，其他深层CSV/ZIP仍推荐短根避免二次路径问题。回收测试汇总/新ZIP/审计日志，失败停并提供全堆栈。
+- 模式B本轮无训练/推理/pytest；仅AST/命名空间/V1基线hash/diff静态核查。未声称已在用户Windows实测修复。

@@ -241,14 +241,15 @@ class _SeqTorchModel(BaseModel):
                 state_y=state_target, state_val=state_target_val,
                 state_weights=state_sample_weight,
                 y_mean=self._y_mean, y_std=self._y_std), feature_names, device, self._net)
-            snapshot_path = Path(self.params['pretraining_snapshot_root']) / (key + '.pt')
+            from nilm.v3_runtime.models.snapshot_paths import io_path, prepare_write
+            snapshot_path = io_path(Path(self.params['pretraining_snapshot_root']) / (key + '.pt'))
             if snapshot_mode == 'read':
                 digest = restore(snapshot_path, key, self._net)
                 log.info('Shared pretraining snapshot read: %s; pretraining skipped', key)
                 self.pretraining_snapshot_ = dict(key=key, mode='read', state_hash=digest,
                                                   pretraining_skipped=True)
-            elif snapshot_path.exists():
-                raise ValueError('Snapshot already exists; use a new batch cache')
+            else:
+                snapshot_path = prepare_write(snapshot_path)
 
         for epoch in range(0 if snapshot_mode == 'read' else int(self.params["epochs"])):
             self._net.train()

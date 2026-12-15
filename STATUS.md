@@ -267,3 +267,8 @@
 - 残差仅部署可见条件，cap域±.1、Huber+.1anchor、energy0，只训练小MLP，冻结head/Encoder/state/reference；旧profile/V1/V2不改，无部署权重。计划/CLI拒绝错误角色与旧run resume。
 - 指南15节七文件pytest→D0 plan(最多6 fits/3次预训练)→运行→只读脚本analyze_v3_selected_development.py。新测试未执行，仅AST/隔离/V1 hash/diff静态核查；未训练/推理/pytest。
 - 下一步等待selected_residual_d0 ZIP/pytest/审计输出，核验内部角色、配对与上界、所选路径和外层结果；选off是有效拒绝，不按709/870改组/seed/限幅，不直接扩Q或部署。
+
+## [2026-09-10] 当前续接：selected D0 Windows快照路径故障修复
+- 用户off预训练完成后写.pt报Errno2，长路径为主要嫌疑（已有mkdir，不能断言仅缺目录）。新增V3 extended路径/文件句柄读、预训练前写probe，禁止覆盖与身份门禁保持；不改数据/倍率/模型。
+- 新路径测试待本地Windows；指南15.5给三文件pytest→短根D:\nv3sr新D0→只读审计。保留旧run、不resume，不接旧快照key。
+- 本轮仅静态检查，未pytest/训练/推理；下一步回收测试汇总与新D0包，仍失败需完整日志，不扩大D1。

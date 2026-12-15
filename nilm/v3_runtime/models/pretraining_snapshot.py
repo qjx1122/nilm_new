@@ -1,8 +1,8 @@
 """V3 research-only frozen pretraining exchange; tensor-only, fail-closed."""
 import hashlib
 import json
-from pathlib import Path
 import numpy as np
+from .snapshot_paths import io_path
 
 
 PREFIXES = ('proj.', 'pos', 'enc.', 'head.', 'state_head.')
@@ -49,7 +49,8 @@ def snapshot_key(params, arrays, feature_names, device, net):
 def restore(path, key, net):
     import torch
     # Never load whole Python models or untrusted pickle classes.
-    data = torch.load(path, map_location='cpu', weights_only=True)
+    with io_path(path).open('rb') as stream:
+        data = torch.load(stream, map_location='cpu', weights_only=True)
     if data['key'] != key or data['schema'] != 'v3_pretraining_snapshot/1':
         raise ValueError('Pretraining snapshot identity mismatch')
     weights = data['state']
@@ -65,7 +66,7 @@ def restore(path, key, net):
 
 def publish(path, key, net):
     import torch
-    path = Path(path)
+    path = io_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     weights = shared_state(net)
     digest = state_hash(weights)
@@ -77,6 +78,9 @@ def publish(path, key, net):
     except FileExistsError:
         raise ValueError('Snapshot already exists; use a new batch cache') from None
     except BaseException:
-        path.unlink(missing_ok=True)
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass  # preserve the original I/O/serialization exception
         raise
     return digest

@@ -622,3 +622,40 @@ python scripts/run_v3_group_oof.py --stage loo --power-profile conditional_resid
 if ($LASTEXITCODE -ne 0) { throw 'Selected D1 failed; stop' }
 ```
 selection组必须属于每个外层训练池，CLI会拒绝与任何外层开发组重合、重复或未知组；此显式选择模式不支持d2（所有组轮流外层时无法存在共同固定selection组），不支持resume/正式LOO/final或外部snapshot flags。缓存由流程内部创建，新源码不要强行复用旧key。仍research_only、无部署权重，rMAE≤.10/SAE≤.30/R²≥0和独立状态验收门槛不变。
+
+### 15.5 Windows快照写入FileNotFoundError（深层输出路径）
+用户实录在off预训练epoch24结束后，publish打开`...selection/frozen_pretraining/<64位key>.pt`报Errno2。该完整文件路径超过传统Windows MAX_PATH；publish原本已创建父目录，因此不能简单解释成“忘建目录”。长路径兼容为主要嫌疑，不能仅凭日志排除权限、磁盘或外部删目录。
+
+已修快照读写：Windows使用extended drive/UNC路径，torch.load通过Python文件句柄读取；write训练循环前先建目录并以同长度probe文件检验可写，失败提前停止，快照仍独占创建、不覆盖/不降级。此修复不统一转换全部CSV/ZIP路径，**本次重试同时使用短输出根**，不必改注册表。模型、seed、倍率、清洗、选组及门槛不改。
+
+保留失败run，不resume（新源码改变snapshot key）。在仓库根目录新PowerShell窗口：
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+conda activate nilm_v3
+if ($env:CONDA_DEFAULT_ENV -ne 'nilm_v3') { throw 'Wrong environment' }
+$env:PYTHONUTF8='1'
+$env:PYTHONIOENCODING='utf-8'
+$env:PYTHONNOUSERSITE='1'
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
+python -m pytest -q tests/test_v3_snapshot_paths.py tests/test_v3_pretraining_snapshot.py tests/test_v3_training_group_selection.py
+if ($LASTEXITCODE -ne 0) { throw 'Path/snapshot/selection tests failed; stop' }
+# 新路径测试包含Windows实际>260字符文件写读；应在本机Windows执行该用例。
+$G0 = '4200904707304'
+$DevGroups = @('4200008003791','4200904707304')
+$Site = Get-Content configs/v3_11_site_groups.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$AllGroups = @($Site.site_groups.PSObject.Properties.Value | Sort-Object -Unique)
+$Selection = @($AllGroups | Where-Object { $_ -notin $DevGroups } | Select-Object -First 2)
+if ($Selection.Count -ne 2) { throw 'Need two original internal groups' }
+# 只改变输出位置，输入数据仍为当前仓库data_v3；目录需本机可写。
+$Root = 'D:\nv3sr\' + (Get-Date -Format 'yyMMdd_HHmmss')
+python scripts/run_v3_group_oof.py --stage loo --power-profile conditional_residual --development d0 --dev-groups $G0 --training-selection-groups $Selection --data-root data_v3 --output-root $Root --confirm-sites --plan-only
+if ($LASTEXITCODE -ne 0) { throw 'Plan failed' }
+python scripts/run_v3_group_oof.py --stage loo --power-profile conditional_residual --development d0 --dev-groups $G0 --training-selection-groups $Selection --data-root data_v3 --output-root $Root --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'D0 failed; preserve output and return full training.log' }
+$Zips = @(Get-ChildItem -Path $Root -Filter '*.zip' -File)
+if ($Zips.Count -ne 1) { throw 'Expected one ZIP' }
+python scripts/analyze_v3_selected_development.py $Zips[0].FullName --out reports/PC_Company_selected_D0
+if ($LASTEXITCODE -ne 0) { throw 'Read-only evidence audit failed' }
+```
+回收pytest汇总、新ZIP/只读审计日志；若仍报路径错，回收完整异常及实际输出路径，不继续D1。缺列补0/无flash attention警告不是该堆栈的致命异常，不在本修复中擅自更改配置。代理未pytest/模型执行，仅静态核查。
