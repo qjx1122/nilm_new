@@ -1,0 +1,20 @@
+{
+  "cap": {
+    "reference_comparison_passed": true,
+    "folds": 2,
+    "rows": 147468,
+    "note": "Pretraining and reference consistency only; NOT power improvement or deployment acceptance"
+  },
+  "huber": {
+    "reference_comparison_passed": true,
+    "folds": 2,
+    "rows": 147468,
+    "note": "Pretraining and reference consistency only; NOT power improvement or deployment acceptance"
+  },
+  "joint": {
+    "reference_comparison_passed": true,
+    "folds": 2,
+    "rows": 147468,
+    "note": "Pretraining and reference consistency only; NOT power improvement or deployment acceptance"
+  }
+}

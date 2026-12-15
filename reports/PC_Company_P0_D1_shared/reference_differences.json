@@ -1,0 +1,134 @@
+[
+  {
+    "run": "cap",
+    "fold": "dev_hold_4200008003791",
+    "model": "ridge",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": null,
+    "state_changes": 0
+  },
+  {
+    "run": "cap",
+    "fold": "dev_hold_4200008003791",
+    "model": "transformer",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": 0.0,
+    "state_changes": 0
+  },
+  {
+    "run": "cap",
+    "fold": "dev_hold_4200904707304",
+    "model": "ridge",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": null,
+    "state_changes": 0
+  },
+  {
+    "run": "cap",
+    "fold": "dev_hold_4200904707304",
+    "model": "transformer",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": 0.0,
+    "state_changes": 0
+  },
+  {
+    "run": "huber",
+    "fold": "dev_hold_4200008003791",
+    "model": "ridge",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": null,
+    "state_changes": 0
+  },
+  {
+    "run": "huber",
+    "fold": "dev_hold_4200008003791",
+    "model": "transformer",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": 0.0,
+    "state_changes": 0
+  },
+  {
+    "run": "huber",
+    "fold": "dev_hold_4200904707304",
+    "model": "ridge",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": null,
+    "state_changes": 0
+  },
+  {
+    "run": "huber",
+    "fold": "dev_hold_4200904707304",
+    "model": "transformer",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": 0.0,
+    "state_changes": 0
+  },
+  {
+    "run": "joint",
+    "fold": "dev_hold_4200008003791",
+    "model": "ridge",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": null,
+    "state_changes": 0
+  },
+  {
+    "run": "joint",
+    "fold": "dev_hold_4200008003791",
+    "model": "transformer",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": 0.0,
+    "state_changes": 0
+  },
+  {
+    "run": "joint",
+    "fold": "dev_hold_4200904707304",
+    "model": "ridge",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": null,
+    "state_changes": 0
+  },
+  {
+    "run": "joint",
+    "fold": "dev_hold_4200904707304",
+    "model": "transformer",
+    "rows": 36867,
+    "identity_differences": [],
+    "reference_max_abs_w": 0.0,
+    "reference_mean_abs_w": 0.0,
+    "probability_max_abs": 0.0,
+    "state_changes": 0
+  }
+]

@@ -1,0 +1,62 @@
+{
+  "available": true,
+  "receipts": {
+    "off": {
+      "dev_hold_4200008003791": {
+        "key": "37c043c7f68c8c5900e0e1d7be170b2f496de6ec9b4d7c6275692d3e9adc060a",
+        "mode": "write",
+        "state_hash": "25ebd8c3ec17d5f4ec9feab2dea102c01c46b12a52b693dd85e654128cdba101",
+        "pretraining_skipped": false
+      },
+      "dev_hold_4200904707304": {
+        "key": "59fbaf0bf116c1440b18a2966a87bcae266124028363616fcf087ffe59ed9749",
+        "mode": "write",
+        "state_hash": "ec5d86a58e2eb73fd371d07c06bc08db8f8d10ec60355efbf89a4b04afb74470",
+        "pretraining_skipped": false
+      }
+    },
+    "cap": {
+      "dev_hold_4200008003791": {
+        "key": "37c043c7f68c8c5900e0e1d7be170b2f496de6ec9b4d7c6275692d3e9adc060a",
+        "mode": "read",
+        "state_hash": "25ebd8c3ec17d5f4ec9feab2dea102c01c46b12a52b693dd85e654128cdba101",
+        "pretraining_skipped": true
+      },
+      "dev_hold_4200904707304": {
+        "key": "59fbaf0bf116c1440b18a2966a87bcae266124028363616fcf087ffe59ed9749",
+        "mode": "read",
+        "state_hash": "ec5d86a58e2eb73fd371d07c06bc08db8f8d10ec60355efbf89a4b04afb74470",
+        "pretraining_skipped": true
+      }
+    },
+    "huber": {
+      "dev_hold_4200008003791": {
+        "key": "37c043c7f68c8c5900e0e1d7be170b2f496de6ec9b4d7c6275692d3e9adc060a",
+        "mode": "read",
+        "state_hash": "25ebd8c3ec17d5f4ec9feab2dea102c01c46b12a52b693dd85e654128cdba101",
+        "pretraining_skipped": true
+      },
+      "dev_hold_4200904707304": {
+        "key": "59fbaf0bf116c1440b18a2966a87bcae266124028363616fcf087ffe59ed9749",
+        "mode": "read",
+        "state_hash": "ec5d86a58e2eb73fd371d07c06bc08db8f8d10ec60355efbf89a4b04afb74470",
+        "pretraining_skipped": true
+      }
+    },
+    "joint": {
+      "dev_hold_4200008003791": {
+        "key": "37c043c7f68c8c5900e0e1d7be170b2f496de6ec9b4d7c6275692d3e9adc060a",
+        "mode": "read",
+        "state_hash": "25ebd8c3ec17d5f4ec9feab2dea102c01c46b12a52b693dd85e654128cdba101",
+        "pretraining_skipped": true
+      },
+      "dev_hold_4200904707304": {
+        "key": "59fbaf0bf116c1440b18a2966a87bcae266124028363616fcf087ffe59ed9749",
+        "mode": "read",
+        "state_hash": "ec5d86a58e2eb73fd371d07c06bc08db8f8d10ec60355efbf89a4b04afb74470",
+        "pretraining_skipped": true
+      }
+    }
+  },
+  "receipts_passed": true
+}

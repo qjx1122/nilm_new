@@ -20,6 +20,7 @@ def main():
     p.add_argument('--out', type=Path, default=Path('reports/PC_Company_P0_D1'))
     a = p.parse_args()
     pairs, references, objectives, epochs = {}, [], [], []
+    receipts = {}
     with tempfile.TemporaryDirectory() as temp:
         extracted = {}
         for name in ['off', 'cap', 'huber', 'joint']:
@@ -29,6 +30,8 @@ def main():
             extracted[name] = dest
             archives = list((a.root / name).glob('*.zip'))
             with zipfile.ZipFile(archives[0]) as z:
+                receipts[name] = {Path(n).parent.name: json.loads(z.read(n)) for n in z.namelist()
+                                  if n.endswith('transformer_pretraining_snapshot.json')}
                 for n in z.namelist():
                     rel = Path(n)
                     if rel.is_absolute() or '..' in rel.parts:
@@ -71,6 +74,21 @@ def main():
                             train_raw=tr['raw'], validation_raw=va['raw'], train_total=tr['total'], validation_total=va['total'],
                             gradients=g, total_gradient=tr['gradient_norm_total'], gradient_cosine=cos,
                             optimizer_steps=obj['optimizer_steps']))
+        snapshot_audit = dict(available=any(receipts.values()), receipts=receipts)
+        if snapshot_audit['available']:
+            expected = {p.name for p in (extracted['off'] / 'artifacts/folds').glob('dev_hold_*')}
+            for name, folds in receipts.items():
+                if set(folds) != expected:
+                    raise ValueError('Missing shared snapshot receipt: ' + name)
+                for tag, receipt in folds.items():
+                    if receipt['mode'] != ('write' if name == 'off' else 'read'):
+                        raise ValueError('Snapshot mode mismatch')
+                    if receipt['pretraining_skipped'] is not (name != 'off'):
+                        raise ValueError('Snapshot skip flag mismatch')
+                    for field in ['key', 'state_hash']:
+                        if receipt[field] != receipts['off'][tag][field]:
+                            raise ValueError('Snapshot receipt identity mismatch')
+            snapshot_audit['receipts_passed'] = True
         for name in ['cap', 'huber', 'joint']:
             try:
                 pairs[name] = compare(extracted['off'], extracted[name])
@@ -99,7 +117,8 @@ def main():
                         probability_max_abs=max(prob) if prob else None,
                         state_changes=sum(u['pred_state']!=v['pred_state'] for u,v in paired)))
     for file, value in [('paired_comparisons.json',pairs), ('reference_differences.json',references),
-                        ('selected_epochs.json',epochs), ('objectives_gradients.json',objectives)]:
+                        ('selected_epochs.json',epochs), ('objectives_gradients.json',objectives),
+                        ('snapshot_receipts.json',snapshot_audit)]:
         (a.out/file).write_text(json.dumps(value, indent=2, ensure_ascii=False), encoding='utf-8')
     combined = []
     for name in ['off','cap','huber','joint']:

@@ -255,3 +255,9 @@
 - 已pull确认bf42ac4；V3 development新增显式--pretraining-snapshot-root/--pretraining-snapshot-mode write|read，off写、候选强制读；缺失/损坏/身份不符拒绝，不放宽原配对。默认关闭，模型/参考/epoch0保护语义保持。
 - 新pretraining_snapshot.py、seq fit复用入口、ZIP回执、测试及指南14节完整执行包。仅静态AST/隔离/V1 hash/diff核查，未pytest/训练/推理；不能称测试通过或泛化已修复。
 - 下一步用户按14节六文件pytest→新批次shared D1（两次预训练）→三比较，回收p0_d1_shared四ZIP与日志；不混旧off、不上传快照权重，不扩大D2/Q/部署。
+
+## [2026-09-10] 当前续接：shared D1真实审计完成
+- 已FF pull3840fa9，分析p0_d1_shared四ZIP；118 SHA/656逐户指标/40宏汇总/目标及步数通过。8份snapshot回执同折key/hash一致，off write/候选read跳过预训练；三个两折配对全通过，reference差异全0。
+- cap两折回退与off相同；Huber870回退/709选3，joint870回退/709选5。开发仍四方案0/2功率合格，709 SAE289.59%→323.61%/325.13%，P0泛化无收益。
+- 新增分析脚本回执审计；明细reports/PC_Company_P0_D1_shared，专题追加REPORT_TEST.md。未加载.pt、未训练/推理/pytest，测试汇总尚未回收；用户上传两个.pt保留不清理，后续不需上传缓存。
+- 下一步建议训练池内留组选择协议/部署可见条件残差单因素研发（待用户授权实现），不重复原配方或按开发标签调参，不扩大D2/Q/部署。
