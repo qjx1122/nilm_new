@@ -130,15 +130,19 @@ def test_strict_pair_rejects_even_tiny_state_probability_change(tmp_path):
         verify_pair(tmp_path/'off',tmp_path/'on', strict_state=True)
 
 
-@pytest.mark.parametrize('extra', [[], ['--selection-epochs','1','3'],
-    ['--training-selection-groups','s1'],
-    ['--stage','final','--training-selection-groups','s1','--selection-epochs','1','3']])
-def test_independent_profile_rejects_missing_or_formal_context(extra):
+@pytest.mark.parametrize('extra,expected_error', [
+    ([], 'independent_encoder requires training-pool selection and fixed epochs'),
+    (['--selection-epochs','1','3'], 'selection epochs require --training-selection-groups'),
+    (['--training-selection-groups','s1'], 'independent_encoder requires training-pool selection and fixed epochs'),
+    (['--stage','final','--training-selection-groups','s1','--selection-epochs','1','3'],
+     'training group selection requires new bounded-power development LOO; no resume/no-adapters/external snapshot flags')])
+def test_independent_profile_rejects_missing_or_formal_context(extra,expected_error):
     root = Path(__file__).resolve().parents[1]
     result = subprocess.run([sys.executable,str(root/'scripts/run_v3_group_oof.py'),
         '--power-profile','independent_encoder', *extra], capture_output=True,text=True)
-    assert result.returncode != 0
-    assert 'requires' in result.stderr
+    # Require the intended argparse guard, not an unrelated import/data failure.
+    assert result.returncode == 2
+    assert 'error: '+expected_error in result.stderr
 
 
 def test_direct_pipeline_cannot_bypass_research_guard(tmp_path):

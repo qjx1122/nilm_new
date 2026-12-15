@@ -366,3 +366,8 @@
 - 接通CLI、development、held选择、snapshot复用、final refit、导出/账本和只读审计。训练前后全点reference SHA与原hash守卫，inner/outer off严格state配对；功率选择需救回失败户、保留原通过户、宏rMAE/SAE不增。研究入口底层也拒绝无fixed-selection上下文。
 - 新独立塔测试与旧checkpoint外层truth扰动/refit测试扩展；指南18节完整11文件pytest与短根D0 plan/run/audit。AST/V1 baseline hash/namespace/diff通过，旧latent ZIP只读复核238 SHA/原结论兼容。未运行pytest/训练/推理/权重加载，不声称新指标已提升。
 - 等待完整pytest/plan，再由用户运行selected_power_encoder_d0并回收ZIP。保护同底座状态不等于跨批历史部署模型身份相同；原状态默认/包不替换，研究包不部署，不扩Q。
+
+## [2026-09-10] 续接：独立功率测试require/requires断言修复
+- pull确认2cee9e1最新；用户11文件pytest实录1失败145通过，唯一失败因CLI负例实际文案require而测试期待requires。
+- 仅修tests/test_v3_independent_power_encoder.py：四个非法上下文绑定准确expected_error，要求返回码2和对应error文本，不修改生产CLI或放宽门禁。
+- AST/git diff --check静态核查，模式B未代跑pytest/训练/推理。请先单文件复测，再完整11文件后继续指南18.5；新功率提升仍待训练实录。

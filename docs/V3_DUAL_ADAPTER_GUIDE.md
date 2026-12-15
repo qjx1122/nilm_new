@@ -858,3 +858,15 @@ if ($LASTEXITCODE -ne 0) { throw 'Power/state evidence audit failed' }
 回收：pytest完整汇总、plan日志；若执行，再回收1个ZIP及审计日志到`output_tmp/PC-Company/v3_development/selected_power_encoder_d0/`，不上传.pt，不覆盖旧包。期望manifest/decision/objective均声明independent_power_encoder=true，ledger scope=power_tower_only、state_output_guard前后SHA相同，配对state/reference全相同；实际功率是否提升以held逐户及外层独立报告为准。off拒绝是有效结论。
 
 **“大幅提升”是目标，不是未训练代码能保证的结果。** 获选至少意味着训练池held门禁有实质新增通过户，仍须逐户rMAE≤.10/SAE≤.30/R²≥0与独立部署F1严格>.90验收；不把rank胜出或审计exit0当发布许可。
+
+### 18.6 CLI负例测试require/requires断言修复
+若2cee9e1显示1 failed / 145 passed，唯一失败为`test_independent_profile_rejects_missing_or_formal_context`且日志已包含`selection epochs require --training-selection-groups`：CLI已正确拒绝，错误在测试笼统要求`requires`。现仅修测试，按四种负例分别核对准确消息和argparse退出码2，生产模型/状态保护/门禁不变。
+
+沿用18.4环境变量，先执行：
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+python -m pytest -q tests/test_v3_independent_power_encoder.py
+if ($LASTEXITCODE -ne 0) { throw 'Independent power regression failed; stop and return full log' }
+```
+再重跑18.4完整11文件；确认全部通过且无核心Torch skip后再18.5。代理未执行pytest，不把145 passed当全套通过或功率提升实证。

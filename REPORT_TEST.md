@@ -2704,3 +2704,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Read-only generalization diagnosis failed' }
 - 已做AST、V1 baseline manifest逐文件LF归一hash、改动命名空间隔离、git diff --check。V1/V2未动；未pytest/训练/推理/加载权重，未取得“功率大幅提升”的证据。
 - 指南18节：先11文件完整pytest（确认无核心Torch skip）→短根D:\nv3pe新D0 plan→用户确认后单独运行→只读审计。固定原709外层和同8内部组，最多26fit/9预训练，off胜出25fit；新增Encoder反向/梯度审计更贵，不承诺旧耗时，不自动扩D1/Q。
 - 回收完整pytest/plan日志；运行后回收`selected_power_encoder_d0`一个ZIP及审计日志，无需.pt。若仍选off，接受新候选拒绝，不按外层成绩换epoch/seed/删组。若获选，先核验held救回和原通过户保留、状态全点不变，再报告外层；任何状态差异或逐户功率未达标均不发布。
+
+## [2026-09-10] independent_encoder CLI负例测试文案断言修复（待本地复测）
+- 用户2cee9e1完整11文件pytest实录：1 failed / 145 passed，77.58秒。仅test_independent_profile_rejects_missing_or_formal_context中selection-epochs缺training-selection-groups的负例失败。
+- 生产CLI已按设计拒绝，实际文案为`selection epochs require --training-selection-groups`；测试却要求包含`requires`。这是测试文案断言错误，不是模型训练、状态保护或参数门禁故障，无需改环境。
+- 仅改测试：四种非法上下文分别声明准确expected_error，要求argparse退出码严格为2且包含对应`error:`诊断；比原“非零+requires”更能排除导入失败等误通过。生产源码/配置、状态/功率门禁均不改。
+- 已pull确认2cee9e1最新，AST/diff静态检查；模式B未pytest/训练/推理。先单文件复测，再指南18.4完整11文件；全通过且无核心Torch skip后才执行18.5 plan/run。145 passed不能代替整套通过，也不能证明功率指标已提升。

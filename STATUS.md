@@ -324,3 +324,8 @@
 - 新训练全点reference输出SHA及原参数hash不变门禁，inner/outer off配对reference/probability严格逐值相同；新功率选择要求救回至少1held户、保留off通过户且宏rMAE/SAE不增。CLI/底层fold限制research，不进入final/部署。
 - 新测试与指南18节11文件pytest→同8组新短根D0 plan/run/audit，最多26fit/9预训练。仅AST/V1 hash/隔离/diff与旧ZIP只读兼容复算，未pytest/训练/推理；功率是否大幅提升必须等待新实录，不能据实现完成宣称达标。
 - 状态保护是同共享底座下功率训练不改变原输出，跨批重训不等历史状态包同一输出；旧状态包未覆盖、部署仍需独立验收。不扩Q，不按709/870标签调参。
+
+## [2026-09-10] 当前续接：独立功率CLI测试文案断言修复
+- 用户实录1 failed / 145 passed，唯一失败是require/requires字符串不匹配；非法CLI实际被正确拒绝。
+- 仅改测试为四负例逐项精确错误消息+argparse退出码2，生产模型/状态保护/门禁不改。AST/diff完成，模式B未pytest/模型执行。
+- 待本地单文件→完整11文件复测，全通过且无核心skip再指南18.5计划/运行；不把145 passed视为全部通过或功率提升证据。
