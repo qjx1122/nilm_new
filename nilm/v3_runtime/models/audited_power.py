@@ -68,6 +68,12 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
     energy_w = float(params.get('power_energy_weight', 0.)); floor = float(params.get('power_energy_floor', .01))
     if min(epochs, patience, bs) < 1 or length < 2 or not np.isfinite([lr, anchor_w, energy_w, floor]).all() or lr <= 0 or floor <= 0 or min(anchor_w, energy_w) < 0:
         raise ValueError('invalid audited optimization settings')
+    fixed_epoch = params.get('power_fixed_epoch')
+    if fixed_epoch is not None:
+        if type(fixed_epoch) is not int or not 1 <= fixed_epoch <= epochs or not params.get('power_conditional_residual'):
+            raise ValueError('fixed epoch requires bounded residual and an integer within adapter_epochs')
+        epochs = fixed_epoch
+        log.info('Predeclared residual budget=%d; fit-date validation is diagnostic, internal held groups select the budget', fixed_epoch)
     device = next(net.parameters()).device
     mean = torch.as_tensor([0.] if y_mean is None else y_mean, dtype=torch.float32, device=device)
     std = torch.as_tensor([1.] if y_std is None else y_std, dtype=torch.float32, device=device)
@@ -84,6 +90,8 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
     val_y = (power_val.detach().cpu().numpy() if hasattr(power_val, 'detach') else np.asarray(power_val)) if has_val else None
     if has_val and (val_y.ndim != 2 or val_y.shape[1] != 1 or len(val_y) != len(Xw_val) or not np.isfinite(val_y).all()):
         raise ValueError('invalid audited validation targets')
+    if fixed_epoch is not None and not has_val:
+        raise ValueError('fixed epoch still requires fit-user validation diagnostics')
     train_windows, train_window_weights = window_plan(power_context, length, required=energy_w > 0) if energy_w else (np.empty((0,length),int),np.empty(0,np.float32))
     val_windows, val_window_weights = window_plan(power_val_context, length) if energy_w and has_val else (np.empty((0,length),int),np.empty(0,np.float32))
     backbone = ('proj.', 'pos', 'enc.', 'reference_'); other = ('state_adapter.', 'state_head.')
@@ -239,7 +247,7 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
                 for k,v in terms.items():online[k]+=float(v.detach())*len(ix)
             step_seconds=time.perf_counter()-step_started
             audit=train_audit();rank,detail,val_objective=validation()
-            if rank < best:
+            if fixed_epoch is not None or rank < best:
                 best=rank;best_epoch=epoch+1;bad=0
                 snapshot={k:v.detach().clone() for k,v in net.state_dict().items() if k.startswith(prefixes)}
             else:bad+=1
@@ -250,7 +258,7 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
                 optimizer_steps=epoch_steps,optimization_seconds=step_seconds))
             log.info('P0 epoch %d full train objective=%.8g validation rank=%s best_epoch=%d',
                      epoch+1,audit['total'],rank,best_epoch)
-            if bad>=patience:break
+            if fixed_epoch is None and bad>=patience:break
     net.load_state_dict(snapshot,strict=False)
     final_train=train_audit();final_rank,final_detail,final_val=validation()
     if parameter_hash(net,backbone)!=before or parameter_hash(net,other)!=state_before:
@@ -268,6 +276,8 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
             energy_floor=floor,window_length=length,optimizer_steps=steps,
             audit='full dataset, user weights; raw/weighted gradients accumulated before L2 norm',
             validation_objective_weights='equal_user',gradient_audit_parameter_scope='power_residual_only' if residual_only else 'head + power_adapter',
+            fixed_epoch=fixed_epoch,
+            epoch_selection='predeclared_fixed_budget' if fixed_epoch is not None else 'fit_dates_constraint_rank',
             conditional_residual=residual_only, residual_limit=params.get('power_residual_limit') if residual_only else None),
         tasks=dict(state=dict(best_epoch=0,epoch0_validation=None,epoch0_rank=None,best_rank=None,history=[],reason='state_decision_frozen',
             fallback_to_epoch0=True,task_before=state_before,task_hash=state_before,
@@ -275,7 +285,7 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
             power=dict(best_epoch=best_epoch,epoch0_rank=list(initial_rank) if initial_rank is not None else None,
                 epoch0_validation=initial,epoch0_train_objective=epoch0_train,epoch0_validation_objective=epoch0_val,
                 best_rank=list(best) if best is not None else None,fallback_to_epoch0=best_epoch==0,
-                reason=reason or ('no_validation_gain' if best_epoch==0 else 'validation_improved'),history=history,
+                reason='predeclared_fixed_budget' if fixed_epoch is not None else reason or ('no_validation_gain' if best_epoch==0 else 'validation_improved'),history=history,
                 selected_train_objective=final_train,selected_validation_objective=final_val,
                 selected_rank=list(final_rank) if final_rank is not None else None,
                 task_before=power_before,task_hash=parameter_hash(net,prefixes),

@@ -2432,3 +2432,23 @@ python scripts/analyze_v3_p0_d1_results.py --root output_tmp/PC-Company/v3_devel
 python scripts/analyze_v3_selected_development.py output_tmp/PC-Company/v3_development/selected_residual_d0/loo_conditional_residual_dev_d0.zip --out reports/PC_Company_selected_D0
 ```
 本地nilm_v3已有NumPy/Pandas即可，无需训练。预期SHA/角色/配对/账本通过、selected=off；分析exit0不等于功率合格。产物：audit.json、outer_metrics.csv、inner_metrics.csv、adapter_epochs.csv。该增强只修改只读分析脚本，不改模型或选策；AST/diff静态检查完成，未执行pytest/模型。
+
+## [2026-09-10] 下一步实施：逐户日期诊断 + 训练池留组选择固定epoch候选
+
+### 已有实录进一步诊断（不是新训练）
+- 已先pull确认7284997最新；对旧selected_residual_d0包重新只读复算，新增validation_users.csv、validation_failure_summary.csv。64 SHA/旧schema角色/配对/选择与账本审计仍通过，未改写旧结论。
+- 留818内部fit：717/721/734/778六轮持续失败；717 SAE50.53%→61.47%、721 85.73%→91.27%、77863.72%→70.65%，734 rMAE11.72%→11.41%有所改善但仍失败。
+- 留778内部fit：712/717/721/734/753持续失败，828由epoch0通过变成六轮均失败（末轮SAE46.88%）；717 R² .03782→-.40362。这是多户日期验证退化，不应仅归因于一个异常用户或倍率错误。
+
+### 新模式及边界
+- 新CLI --selection-epochs 1 3只在已有conditional_residual + training-selection-groups研究流程显式启用；集合须正整数/唯一/递增且不超过adapter_epochs。未指定时旧日期rank早停与epoch0回退完全保留；V1/V2及旧profile不改。
+- 每内部held组off写共享预训练底座，epoch_1/epoch_3分别读取并从相同残差初始化独立训练到声明预算；固定候选保留日期验证全部逐户/目标/梯度诊断，但不因日期rank提前停止或回退，账本显式fixed_epoch/epoch_selection。不是用外层标签选中间epoch，也不加载旧run权重。
+- 训练池内部held指标在off及所有固定候选间做约束rank选择，严格改善才离开off；平局off优先，其次较短epoch。选择（包括epoch）先落盘，再全外层训练池重训底座/适配同一预算；外层开发标签仅诊断。schema v2与manifest都记录候选集合，运行后不可追加epoch。
+- 这是显式重新分配epoch选择职责：**不保证fixed候选在fit日期验证不退化**，改由内部未见组排名和off候选保护；冻结reference/state/Encoder/head、cap域±.1、原逐户门槛和research_only禁部署不变。不把两种协议混称，也不预设新候选有收益。
+- 内部两组、[1,3]最多8fit/3次预训练（off胜出7fit）；源码变化新批次新底座，不resume或拼接旧缓存。流程验证fixed预算、非零候选覆盖、快照/参考/输出边界；未完成预算直接报错。
+
+### 测试/用户执行命令（含实录路径）
+- 完整PowerShell执行包追加指南第16节：九文件pytest→同组短根D0 plan→fixed训练→只读审计；回收selected_checkpoint_d0新ZIP/pytest汇总/分析日志，不先扩D1/Q。
+- 新test_v3_checkpoint_selection.py覆盖候选排序/非法集合、旧模式在日期退化时回退而fixed确切完成预算、冻结参数、外层truth扰动不改变候选选择、最终refit预算同选中值、缺失候选/非法CLI。只编写未执行pytest。
+- 分析脚本兼容schema v1/v2，对v2验证manifest候选集合与预算、held配对、rank与外层结果；fixed ledger不误按“日期rank最小”断言。新增两份逐户诊断机器表，复算旧包成功；未运行新训练/推理/pytest，不提供虚构收益或通过数。
+- 本轮NumPy/Pandas仅用于旧产物复算；/.cache加入Git忽略，避免工具依赖进入提交。已做AST/命名空间/V1 baseline hash/diff核验。

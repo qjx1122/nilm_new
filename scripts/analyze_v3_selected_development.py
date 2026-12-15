@@ -11,7 +11,7 @@ import sys
 import tempfile
 import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from nilm.v3_runtime.pipeline.training_group_selection import choose_candidate, selection_plan, verify_pair
+from nilm.v3_runtime.pipeline.training_group_selection import choose_candidate, choose_checkpoint, checkpoint_candidates, selection_plan, verify_pair, verify_fixed_budget
 from nilm.v3_runtime.models.power_objective import user_power_score
 from analyze_v3_development_results import metrics, write_csv
 
@@ -25,6 +25,7 @@ def main():
     inner_records=[]
     epoch_records=[]
     fit_audits=[]
+    validation_records=[]
     with zipfile.ZipFile(a.archive) as z:
         def load(n): return json.loads(z.read(n))
         manifest=load('upload_manifest.json')
@@ -40,18 +41,27 @@ def main():
             if decision['outer_users']!=fold['development_users']:raise ValueError('Outer role mismatch')
             if decision['roles']!=[dict(group=g,fit_users=tr,selection_users=te) for tr,te,g in plan]:
                 raise ValueError('Selection role mismatch')
+            schedule=dm.get('selection_epochs')
+            candidates=checkpoint_candidates(schedule) if schedule else ['off','residual']
+            if decision['candidates']!=candidates or decision.get('selection_epochs')!=schedule:
+                raise ValueError('Candidate declaration differs from manifest')
             # Independently recompute the internal held-group scores and pair evidence.
-            recalculated = {'off': {}, 'residual': {}}
+            recalculated = {candidate:{} for candidate in candidates}
             for tr, te, group in plan:
                 stem = 'artifacts/folds/'+fold['tag']+'_selection/hold_'+group+'/'
                 with tempfile.TemporaryDirectory() as tmp:
-                    for candidate in ['off','residual']:
+                    for candidate in candidates:
                         dest=Path(tmp)/candidate
                         dest.mkdir()
                         for file in ['transformer_fit_identity.json','transformer_pretraining_snapshot.json','development_predictions.csv']:
                             (dest/file).write_bytes(z.read(stem+candidate+'/'+file))
-                    verify_pair(Path(tmp)/'off',Path(tmp)/'residual')
-                for candidate in ['off','residual']:
+                    for candidate in candidates[1:]:
+                        verify_pair(Path(tmp)/'off',Path(tmp)/candidate,decision['residual_limit'])
+                        if schedule:
+                            ledger='transformer_adapter_training.json'
+                            (Path(tmp)/candidate/ledger).write_bytes(z.read(stem+candidate+'/'+ledger))
+                            verify_fixed_budget(Path(tmp)/candidate,int(candidate.split('_')[1]))
+                for candidate in candidates:
                     import pandas as pd
                     frame=pd.read_csv(io.BytesIO(z.read(stem+candidate+'/development_predictions.csv')))
                     if not set(frame.user_key) <= set(tr+te): raise ValueError('Unexpected inner user')
@@ -70,11 +80,13 @@ def main():
                         if not math.isclose(value,decision['per_user'][candidate][user][key],rel_tol=1e-8,abs_tol=1e-8):
                             raise ValueError('Selection metric recomputation mismatch')
             # Decision ranks use the unchanged default constraints in the explicit profile.
-            selected,ranks=choose_candidate(decision['per_user'],{})
+            selected,ranks=choose_checkpoint(decision['per_user'],decision.get('constraints',{}),schedule) if schedule else choose_candidate(decision['per_user'],{})
+            if schedule and decision['selected_epoch']!=(0 if selected=='off' else int(selected.split('_')[1])):
+                raise ValueError('Selected epoch differs from selected candidate')
             if decision['selected']!=selected or decision['ranks']!={k:list(v) for k,v in ranks.items()}:
                 raise ValueError('Decision rank mismatch')
             held={u for _,te,_ in plan for u in te}
-            for candidate in ['off','residual']:
+            for candidate in candidates:
                 if set(decision['per_user'][candidate])!=held:raise ValueError('Selection user coverage mismatch')
             decisions[fold['tag']]=decision
             if z.read(prefix+'development_predictions.csv') != z.read('artifacts/folds/'+fold['tag']+'_selection/outer_fit/'+selected+'/development_predictions.csv'):
@@ -103,8 +115,26 @@ def main():
             if not all(t['backbone_unchanged'] and t['other_task_unchanged'] for t in ledger['tasks'].values()):
                 raise ValueError('Task isolation failed')
             if task['fallback_to_epoch0'] and task['task_before']!=task['task_hash']: raise ValueError('Rollback hash mismatch')
-            if task['best_rank']!=min([task['epoch0_rank']]+[h['validation_rank'] for h in task['history']]):
+            fixed=objective.get('fixed_epoch')
+            if fixed is not None:
+                if fixed not in dm.get('selection_epochs',[]) or task['best_epoch']!=fixed or len(task['history'])!=fixed or task['fallback_to_epoch0']:
+                    raise ValueError('Fixed epoch differs from declared budget')
+                if task['best_rank']!=task['history'][-1]['validation_rank']:
+                    raise ValueError('Fixed checkpoint rank mismatch')
+            elif task['best_rank']!=min([task['epoch0_rank']]+[h['validation_rank'] for h in task['history']]):
                 raise ValueError('Epoch selection rank mismatch')
+            base_users=task['epoch0_validation']['per_user']
+            views=[('epoch0',base_users),('selected',task['selected_validation_objective']['per_user'])]
+            views += [(str(h['epoch']),h['validation']['per_user']) for h in task['history']]
+            for epoch,users in views:
+                for user,v in users.items():
+                    base=base_users[user]
+                    failed=lambda m: m['relative_mae']>.1 or m['sae']>.3 or m['r2']<0
+                    validation_records.append(dict(ledger=name,epoch=epoch,user_key=user,
+                        relative_mae=v['relative_mae'],sae=v['sae'],r2=v['r2'],
+                        failed=failed(v),epoch0_failed=failed(base),
+                        delta_relative_mae=v['relative_mae']-base['relative_mae'],
+                        delta_sae=v['sae']-base['sae'],delta_r2=v['r2']-base['r2']))
             snapshots=[task['epoch0_train_objective'],task['epoch0_validation_objective'],task['selected_train_objective'],task['selected_validation_objective']]
             for h in task['history']:
                 if h['optimizer_steps']!=expected: raise ValueError('Per-epoch step mismatch')
@@ -133,6 +163,18 @@ def main():
     write_csv(a.out/'outer_metrics.csv',records)
     if inner_records: write_csv(a.out/'inner_metrics.csv',inner_records)
     if epoch_records: write_csv(a.out/'adapter_epochs.csv',epoch_records)
+    if validation_records:
+        write_csv(a.out/'validation_users.csv',validation_records)
+        summary=[]
+        for ledger in sorted({r['ledger'] for r in validation_records}):
+            for user in sorted({r['user_key'] for r in validation_records if r['ledger']==ledger}):
+                items=[r for r in validation_records if r['ledger']==ledger and r['user_key']==user]
+                base=next(r for r in items if r['epoch']=='epoch0')
+                epochs=[r for r in items if r['epoch'].isdigit()]
+                summary.append(dict(ledger=ledger,user_key=user,epoch0_failed=base['failed'],
+                    failed_epochs=sum(r['failed'] for r in epochs),evaluated_epochs=len(epochs),
+                    max_sae=max(r['sae'] for r in epochs),min_r2=min(r['r2'] for r in epochs)))
+        write_csv(a.out/'validation_failure_summary.csv',summary)
     print(json.dumps(audit,indent=2,ensure_ascii=False))
 
 

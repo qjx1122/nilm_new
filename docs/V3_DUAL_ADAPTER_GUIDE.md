@@ -659,3 +659,60 @@ python scripts/analyze_v3_selected_development.py $Zips[0].FullName --out report
 if ($LASTEXITCODE -ne 0) { throw 'Read-only evidence audit failed' }
 ```
 回收pytest汇总、新ZIP/只读审计日志；若仍报路径错，回收完整异常及实际输出路径，不继续D1。缺列补0/无flash attention警告不是该堆栈的致命异常，不在本修复中擅自更改配置。代理未pytest/模型执行，仅静态核查。
+
+## 16. 固定epoch候选由训练池留组选择（显式新协议，先D0）
+
+### 16.1 为什么改变、改变了什么
+selected D0的两个内部残差均先被fit日期验证回退为epoch0，留组选择只比较了零残差。新增`--selection-epochs 1 3`预注册模式：内部每个组比较off、epoch_1、epoch_3；所有候选共享对应off底座，分别从相同初始化/同seed优化到指定步数预算。不是从旧模型/外层成绩中挑checkpoint，不上传权重，不把内部held标签用于梯度、预训练或输入条件。
+
+**新模式有意改变epoch选择职责，必须显式启用**：日期validation_model保留完整逐户目标/约束审计，但对fixed候选只诊断、不提前终止或回退；内部held组约束排名负责在off和固定非零候选之间选择。若没有候选严格胜过off仍选off；相同rank先off，再较短epoch。冻结选择后，外层全训练池重训底座，按所选固定预算适配，外层709/870只做诊断，不能用于改选或追加epoch。
+
+不加`--selection-epochs`仍执行第15节原日期rank回退；safe/cap/Huber/joint默认行为不变。新模式没有保留“每个fit日期验证必不退化”的保证，而是将该职责改为训练池未见组选择+off候选保护；两者不能混称。状态/reference/Encoder/head冻结、±.1cap边界、原逐户门槛、研究不放行全部保持。不要将fixed模式自行改成部署路径。
+
+每个内部候选固定训练e轮，独立从共享快照开始，不续接另一个候选，账本记录fixed_epoch/epoch_selection及全部日期验证轨迹。内部2组、epochs=[1,3]时：最多8次fit（2×3+2）、3次预训练；若最终off则7次fit。方案选择包括epoch本身，多个held标签反复试配方仍会过拟合，当前两个开发组也不是盲测。
+
+### 16.2 本地验证测试
+仓库根目录PowerShell，代理未代跑pytest/模型：
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+conda activate nilm_v3
+if ($env:CONDA_DEFAULT_ENV -ne 'nilm_v3') { throw 'Wrong environment' }
+$env:PYTHONUTF8='1'
+$env:PYTHONIOENCODING='utf-8'
+$env:PYTHONNOUSERSITE='1'
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
+python -m pytest -q tests/test_v3_snapshot_paths.py tests/test_v3_pretraining_snapshot.py tests/test_v3_training_group_selection.py tests/test_v3_checkpoint_selection.py tests/test_v3_audited_power.py tests/test_v3_power_development.py tests/test_v3_adapters_isolation.py tests/test_v3_group_oof.py tests/test_v3_power_optimization.py
+if ($LASTEXITCODE -ne 0) { throw 'V3 fixed-budget tests failed; stop and return full log' }
+```
+新增用例覆盖epoch集合合法性、off/较短epoch平局优先、日期排名人为变差时fixed仍完成声明预算而旧模式回退、内部候选齐全、外层truth扰动不改变所选epoch、最终refit预算一致及非法CLI前置拒绝。源码/fixture变化须先测试，不能据静态检查认定Windows已通过。
+
+### 16.3 固定原组的小D0计划与运行（短根、新批次）
+```powershell
+$G0 = '4200904707304'
+$DevGroups = @('4200008003791','4200904707304')
+$Site = Get-Content configs/v3_11_site_groups.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$AllGroups = @($Site.site_groups.PSObject.Properties.Value | Sort-Object -Unique)
+$Selection = @($AllGroups | Where-Object { $_ -notin $DevGroups } | Select-Object -First 2)
+if ($Selection.Count -ne 2) { throw 'Need the two original internal groups' }
+$Epochs = @(1,3)
+$Root = 'D:\nv3ck\' + (Get-Date -Format 'yyMMdd_HHmmss')
+Write-Host "Fixed selection groups=$Selection epochs=$Epochs"
+python scripts/run_v3_group_oof.py --stage check --power-profile conditional_residual --data-root data_v3 --confirm-sites
+if ($LASTEXITCODE -ne 0) { throw 'Check failed' }
+python scripts/run_v3_group_oof.py --stage loo --power-profile conditional_residual --development d0 --dev-groups $G0 --training-selection-groups $Selection --selection-epochs $Epochs --data-root data_v3 --output-root $Root --confirm-sites --plan-only
+if ($LASTEXITCODE -ne 0) { throw 'Plan failed' }
+```
+核对内部组仍818/778、最大fit8、外层709没有进入内部fit或held；确认后：
+```powershell
+python scripts/run_v3_group_oof.py --stage loo --power-profile conditional_residual --development d0 --dev-groups $G0 --training-selection-groups $Selection --selection-epochs $Epochs --data-root data_v3 --output-root $Root --confirm-sites --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'Fixed-epoch D0 failed; preserve log and stop' }
+$Zips = @(Get-ChildItem -Path $Root -Filter '*.zip' -File)
+if ($Zips.Count -ne 1) { throw 'Expected one ZIP' }
+python scripts/analyze_v3_selected_development.py $Zips[0].FullName --out reports/PC_Company_selected_checkpoint_D0
+if ($LASTEXITCODE -ne 0) { throw 'Checkpoint selection audit failed' }
+```
+
+预期：manifest/decision均声明selection_epochs=[1,3]，schema v2，内部四个非零候选均确实selected_epoch=e/history长度=e、scope=power_residual_only；配对、snapshot、边界和freeze检查通过。日期rank不一定改善且不是选中规则；若off胜出，不追加epoch/换seed迫使残差胜出。外层若选epoch_3，最终训练预算必须也是3，不能用外层日期/开发成绩再挑一次。
+
+回收pytest完整汇总、一个新ZIP、只读分析日志，放`output_tmp/PC-Company/v3_development/selected_checkpoint_d0/`，不覆盖selected_residual_d0、不上传.pt。新增分析输出validation_users.csv与validation_failure_summary.csv记录epoch0/历轮/selected逐户退化及稳定失败频次；它们是日期验证诊断，不用于事后改外层模型。旧包也可用更新后的分析脚本重算诊断。审计exit0不等功率合格；不自动扩D1/Q/部署。

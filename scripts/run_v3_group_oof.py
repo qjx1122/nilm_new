@@ -55,6 +55,7 @@ def main():
     parser.add_argument('--pretraining-snapshot-root', type=Path, help='Private local shared pretraining cache; research only')
     parser.add_argument('--pretraining-snapshot-mode', choices=['write','read'], help='off writes once; candidates must read, never retrain on miss')
     parser.add_argument('--training-selection-groups', nargs='+', default=[], help='Predeclared groups ONLY from every outer training pool; selects off vs bounded residual')
+    parser.add_argument('--selection-epochs', nargs='+', type=int, default=[], help='Predeclared fixed residual budgets, selected ONLY on internal training-pool held groups')
     parser.add_argument('--no-adapters',action='store_true',help='V3-private architecture ablation, same OOF protocol')
     parser.add_argument('--baseline',action='store_true',help='Same outer site groups, legacy in-user policy selection, no inner refits')
     parser.add_argument('--ridge-smoke',action='store_true',help='Infrastructure experiment ONLY, excludes Transformer')
@@ -64,6 +65,14 @@ def main():
     args=parser.parse_args()
     if args.package:
         print(package(args.package.resolve(), args.include_oof));return 0
+    if args.selection_epochs:
+        from nilm.v3_runtime.pipeline.training_group_selection import checkpoint_candidates
+        try:
+            checkpoint_candidates(args.selection_epochs)
+        except ValueError as exc:
+            parser.error(str(exc))
+        if not args.training_selection_groups:
+            parser.error('selection epochs require --training-selection-groups')
     if args.training_selection_groups:
         if args.power_profile != 'conditional_residual' or not args.development or args.stage != 'loo' or args.resume or args.no_adapters or args.pretraining_snapshot_mode or args.pretraining_snapshot_root:
             parser.error('training group selection requires new conditional_residual development LOO; no resume/no-adapters/external snapshot flags')
@@ -84,6 +93,10 @@ def main():
         parser.error('power profiles require nested group OOF, not --baseline')
     profile_file = 'base_v3_group_oof.yaml' if args.power_profile == 'legacy' else f'base_v3_power_{args.power_profile}.yaml'
     base=yaml.safe_load((ROOT/'configs'/profile_file).read_text(encoding='utf-8'))
+    if args.selection_epochs:
+        p = next(s['params'] for s in base['models'] if s['name']=='transformer')
+        if max(args.selection_epochs) > int(p.get('adapter_epochs', 30)):
+            parser.error('selection epochs exceed adapter_epochs')
     from nilm.v3_runtime.common.isolation import verify_data, claim_output
     verify_data(args.data_root)
     if args.stage != "check" and not args.plan_only:claim_output(args.output_root)
@@ -125,7 +138,7 @@ def main():
                     selection_plan(tr, te, site['site_groups'], args.training_selection_groups)
             except ValueError as exc:
                 parser.error(str(exc))
-            print('Training-pool selection fit sets (maximum):', len(dev_folds)*(2*len(args.training_selection_groups)+2))
+            print('Training-pool selection fit sets (maximum):', len(dev_folds)*(len(args.training_selection_groups)*(1+len(args.selection_epochs or [0]))+2))
             print('Candidate choice uses internal held groups only; outer labels are diagnostic, NOT selection.')
         print('RESEARCH ONLY; no deployment qualification. Expected fit sets:', len(dev_folds))
     print('confirmed active groups:',len(set(site['site_groups'].values())),'users:',len(site['users']))
@@ -155,6 +168,8 @@ def main():
         base['pooled']['power_development'] = dict(mode=args.development, held_groups=args.dev_groups, reserved_groups=args.reserved_groups)
         if args.training_selection_groups:
             base['pooled']['power_development']['training_selection_groups'] = args.training_selection_groups
+            if args.selection_epochs:
+                base['pooled']['power_development']['selection_epochs'] = args.selection_epochs
     if args.ridge_smoke:base['models']=[m for m in base['models'] if m['name']=='ridge']
     if args.resume:
         previous=yaml.safe_load((run/'runtime_base.yaml').read_text(encoding='utf-8'))

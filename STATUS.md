@@ -282,3 +282,9 @@
 - 内部818/778残差均6轮回退0，完整CSV同各自off；rank平局严格选择off，实际5fit/3次预训练，outer residual未执行。最终709预测与旧shared off相同，TF rMAE11.75%/SAE289.59%/R²-15.47，功率失败。
 - 两层选择机制有实录，非零残差跨组收益尚未被检验；首个瓶颈是fit日期验证先拒绝非零候选。下一步先回收pytest/诊断验证失败户，不禁用回退、换seed或按709选epoch；不机械扩Q/部署。
 - 增强只读scripts/analyze_v3_selected_development.py，4份结果在reports/PC_Company_selected_D0，专题追加REPORT_TEST.md。NumPy/Pandas仅安装于忽略.cache供复算，未改模型/环境依赖声明。
+
+## [2026-09-10] 当前续接：固定epoch留组选择已实现（待本地验证）
+- pull确认7284997；旧D0逐户日期诊断已补：留818的717/721/734/778持续失败；留778的712/717/721/734/753持续失败且828新增失败。只读重算旧包审计通过。
+- 新显式--selection-epochs 1 3：内部off/epoch1/epoch3共享底座，fixed预算日期仅诊断，由训练池held组rank选路径和epoch，平局off/较短epoch；先冻结选择再outer refit同预算。原默认日期回退保留，不改V1/V2或状态/边界门禁。
+- 指南16节九文件pytest→短根D0(max8fit/3预训练)→schema v2只读审计。新增测试未执行，未新训练/推理/pytest；旧包复算/静态检查完成。
+- 等待selected_checkpoint_d0 ZIP/完整pytest/审计日志，不追加epoch追成绩，不用709/870标签选策、不直接扩大Q或部署。新模式不保证fit日期验证不退化，边界已明确落盘。

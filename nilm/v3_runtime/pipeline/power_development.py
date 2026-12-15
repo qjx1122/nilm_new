@@ -72,6 +72,8 @@ def run_development(pre, users, cfg, out, trainer, version):
         if s['name'] == 'transformer' and (not s['params'].get('freeze_state_decision') or
                                           s['params'].get('state_gate_enabled')):
             raise ValueError('power development requires frozen reference and no state gate')
+    if dev.get('selection_epochs') and not dev.get('training_selection_groups'):
+        raise ValueError('fixed epoch selection requires explicit training-pool held groups')
     if dev.get('training_selection_groups'):
         from .training_group_selection import selection_plan
         for tr, te, tag in folds:
@@ -87,8 +89,10 @@ def run_development(pre, users, cfg, out, trainer, version):
         manifest.update(automatic_model_selection=True,
             selection_scope='training_pool_groups_only',
             training_selection_groups=dev['training_selection_groups'],
-            fit_sets_upper_bound=len(folds)*(2*len(dev['training_selection_groups'])+2),
+            fit_sets_upper_bound=len(folds)*(len(dev['training_selection_groups'])*(1+len(dev.get('selection_epochs') or [0]))+2),
             pretraining_fit_sets=len(folds)*(len(dev['training_selection_groups'])+1))
+    if dev.get('selection_epochs'):
+        manifest['selection_epochs'] = dev['selection_epochs']
     (out/'development_manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     # Guard root as well as per-fold artifacts; deliberately no model pickle export.
     (out/'meta.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')

@@ -27,6 +27,30 @@ def choose_candidate(scores, constraints):
     return ('residual' if ranks['residual'] < ranks['off'] else 'off'), ranks
 
 
+
+def checkpoint_candidates(epochs):
+    if not epochs or any(type(e) is not int or e < 1 for e in epochs) or list(epochs) != sorted(set(epochs)):
+        raise ValueError('selection epochs must be positive, unique and increasing')
+    return ['off'] + ['epoch_'+str(e) for e in epochs]
+
+
+def choose_checkpoint(scores, constraints, epochs):
+    names = checkpoint_candidates(epochs)
+    if set(scores) != set(names):
+        raise ValueError('checkpoint candidate coverage mismatch')
+    ranks = {name: constraint_rank(scores[name], constraints)[0] for name in names}
+    # Stable order gives off priority, then the smallest epoch, on exact rank ties.
+    return min(names, key=lambda name: ranks[name]), ranks
+
+
+def verify_fixed_budget(run, epoch):
+    ledger = json.loads((run/'transformer_adapter_training.json').read_text())
+    task = ledger['tasks']['power']
+    if (ledger['objective'].get('fixed_epoch') != epoch or task['best_epoch'] != epoch
+            or len(task['history']) != epoch or task['fallback_to_epoch0']):
+        raise ValueError('fixed checkpoint budget/identity mismatch')
+
+
 def verify_pair(off, residual, limit=.1):
     for file in ['transformer_fit_identity.json']:
         if json.loads((off/file).read_text()) != json.loads((residual/file).read_text()):
@@ -60,7 +84,7 @@ def verify_pair(off, residual, limit=.1):
 
 
 def run_selected_fold(pre, train_users, outer_users, cfg, out, tag, trainer, version):
-    """Inner held groups choose only off/residual. Epochs still use fit-user date validation."""
+    """Inner held groups select a path or predeclared fixed budget; never outer labels."""
     out = Path(out)
     pooled = cfg['pooled']
     settings = next(s['params'] for s in cfg['models'] if s['name'] == 'transformer')
@@ -68,12 +92,16 @@ def run_selected_fold(pre, train_users, outer_users, cfg, out, tag, trainer, ver
         raise ValueError('selection requires audited bounded residual with energy disabled')
     groups = pooled['power_development']['training_selection_groups']
     plan = selection_plan(train_users, outer_users, pooled['site_groups'], groups)
+    schedule = pooled['power_development'].get('selection_epochs')
+    names = checkpoint_candidates(schedule) if schedule else ['off', 'residual']
+    if schedule and max(schedule) > int(settings.get('adapter_epochs', 30)):
+        raise ValueError('selection epoch exceeds adapter_epochs')
     folder = out/(tag+'_selection')
     if folder.exists():
         raise ValueError('selection folder exists; start a new run')
     folder.mkdir(parents=True)
     cache = folder/'frozen_pretraining'
-    scores = {'off': {}, 'residual': {}}
+    scores = {name: {} for name in names}
     roles = []
 
     def fit(tr, te, name, root, fit_tag):
@@ -81,40 +109,52 @@ def run_selected_fold(pre, train_users, outer_users, cfg, out, tag, trainer, ver
         local['pooled']['fold_cache_root'] = str(root)
         for spec in local['models']:
             if spec['name'] == 'transformer':
+                spec['params'].pop('power_fixed_epoch', None)
+                if schedule and name != 'off':
+                    spec['params']['power_fixed_epoch'] = int(name.split('_')[1])
                 spec['params'].update(adapters_enabled=name != 'off',
                     pretraining_snapshot_root=str(cache.resolve()),
                     pretraining_snapshot_mode='write' if name == 'off' else 'read')
         # Inner refits receive NO outer user's preprocessed features or labels.
         trainer({u: pre[u] for u in tr+te}, tr, te, local, root, fit_tag, version)
+        if schedule and name != 'off':
+            verify_fixed_budget(root/fit_tag, int(name.split('_')[1]))
         return root/fit_tag
 
     for tr, held, group in plan:
         root = folder/('hold_'+group)
         baseline = fit(tr, held, 'off', root, 'off')
-        residual = fit(tr, held, 'residual', root, 'residual')
-        verify_pair(baseline, residual, settings.get('power_residual_limit', .1))
+        for name in names[1:]:
+            residual = fit(tr, held, name, root, name)
+            verify_pair(baseline, residual, settings.get('power_residual_limit', .1))
         roles.append(dict(group=group, fit_users=tr, selection_users=held))
-        for name, run in [('off', baseline), ('residual', residual)]:
+        for name in names:
+            run = root/name
             frame = pd.read_csv(run/'development_predictions.csv')
             part = frame[(frame.model == 'transformer') & (frame.split == 'development')]
             if set(part.user_key) != set(held):
                 raise ValueError('selection evidence does not match held group')
             scores[name].update(user_power_score(part.truth/part.cap, part.raw_power/part.cap, part.user_key))
-    chosen, ranks = choose_candidate(scores, pooled.get('power_constraints', pooled.get('group_oof', {})))
+    constraints = pooled.get('power_constraints', pooled.get('group_oof', {}))
+    chosen, ranks = choose_checkpoint(scores, constraints, schedule) if schedule else choose_candidate(scores, constraints)
     # Freeze the choice BEFORE evaluating the outer development group.
-    decision = dict(schema='v3_training_group_selection/1', selected=chosen,
-        candidates=['off','residual'], roles=roles, per_user=scores,
+    decision = dict(schema='v3_training_group_selection/2' if schedule else 'v3_training_group_selection/1', selected=chosen,
+        candidates=names, roles=roles, per_user=scores,
         ranks={k:list(v) for k,v in ranks.items()},
         residual_limit=settings.get('power_residual_limit', .1),
         selection_labels='outer_training_pool_held_groups_only',
-        epoch_selection='fit_users_validation_model_dates', outer_users=outer_users,
+        epoch_selection='training_pool_groups_fixed_budget' if schedule else 'fit_users_validation_model_dates', outer_users=outer_users,
         note='research_only; outer development labels are not consulted for selection')
+    if schedule:
+        decision.update(constraints={k:float(constraints.get(k,v)) for k,v in [('accept_max_relative_mae',.1),('accept_max_sae',.3),('accept_min_r2',0.)]}, selection_epochs=schedule, selected_epoch=0 if chosen=='off' else int(chosen.split('_')[1]),
+            fit_date_validation='diagnostic_only_for_fixed_candidates; no epoch rollback',
+            fallback='off retained unless internal group rank strictly improves')
     (folder/'training_group_selection.json').write_text(json.dumps(decision, indent=2), encoding='utf-8')
     final_root = folder/'outer_fit'
     baseline = fit(train_users, outer_users, 'off', final_root, 'off')
     selected = baseline
-    if chosen == 'residual':
-        selected = fit(train_users, outer_users, 'residual', final_root, 'residual')
+    if chosen != 'off':
+        selected = fit(train_users, outer_users, chosen, final_root, chosen)
         verify_pair(baseline, selected, settings.get('power_residual_limit', .1))
     shutil.copytree(selected, out/tag)
     (out/tag/'training_group_selection.json').write_text(json.dumps(decision, indent=2), encoding='utf-8')

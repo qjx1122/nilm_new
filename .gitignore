@@ -16,3 +16,6 @@ outputs/
 data_v3/
 outputs_v3/
 .venv-v3/
+
+# Local analysis dependency cache (never experiment evidence)
+/.cache/
