@@ -55,6 +55,8 @@ def main():
     parser.add_argument('--pretraining-snapshot-root', type=Path, help='Private local shared pretraining cache; research only')
     parser.add_argument('--pretraining-snapshot-mode', choices=['write','read'], help='off writes once; candidates must read, never retrain on miss')
     parser.add_argument('--training-selection-groups', nargs='+', default=[], help='Predeclared groups ONLY from every outer training pool; selects off vs bounded residual')
+    parser.add_argument('--residual-condition', choices=['full','latent_only'], default=None,
+                        help='Research-only condition ablation; latent_only masks raw/base shortcuts, fixed budgets required')
     parser.add_argument('--selection-epochs', nargs='+', type=int, default=[], help='Predeclared fixed residual budgets, selected ONLY on internal training-pool held groups')
     parser.add_argument('--no-adapters',action='store_true',help='V3-private architecture ablation, same OOF protocol')
     parser.add_argument('--baseline',action='store_true',help='Same outer site groups, legacy in-user policy selection, no inner refits')
@@ -65,6 +67,11 @@ def main():
     args=parser.parse_args()
     if args.package:
         print(package(args.package.resolve(), args.include_oof));return 0
+    if args.residual_condition is not None:
+        if (args.power_profile != 'conditional_residual' or not args.training_selection_groups
+                or not args.selection_epochs or not args.development or args.stage != 'loo'
+                or args.resume or args.no_adapters or args.baseline or args.ridge_smoke):
+            parser.error('residual condition requires new fixed-budget conditional_residual selection development LOO')
     if args.selection_epochs:
         from nilm.v3_runtime.pipeline.training_group_selection import checkpoint_candidates
         try:
@@ -97,6 +104,8 @@ def main():
         p = next(s['params'] for s in base['models'] if s['name']=='transformer')
         if max(args.selection_epochs) > int(p.get('adapter_epochs', 30)):
             parser.error('selection epochs exceed adapter_epochs')
+    if args.residual_condition is not None:
+        next(s['params'] for s in base['models'] if s['name']=='transformer')['power_residual_condition'] = args.residual_condition
     from nilm.v3_runtime.common.isolation import verify_data, claim_output
     verify_data(args.data_root)
     if args.stage != "check" and not args.plan_only:claim_output(args.output_root)
@@ -140,6 +149,7 @@ def main():
                 parser.error(str(exc))
             print('Training-pool selection fit sets (maximum):', len(dev_folds)*(len(args.training_selection_groups)*(1+len(args.selection_epochs or [0]))+2))
             print('Candidate choice uses internal held groups only; outer labels are diagnostic, NOT selection.')
+        print('Residual condition:', next(s['params'] for s in base['models'] if s['name']=='transformer').get('power_residual_condition', 'full'))
         print('RESEARCH ONLY; no deployment qualification. Expected fit sets:', len(dev_folds))
     print('confirmed active groups:',len(set(site['site_groups'].values())),'users:',len(site['users']))
     print('Expected LOO fit sets:',len(dev_folds) if args.development else len(folds) if args.baseline else sum(len(set(site['site_groups'][u] for u in tr))+1 for tr,te,g in folds))

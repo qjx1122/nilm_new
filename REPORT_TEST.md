@@ -2511,3 +2511,13 @@ python scripts/analyze_v3_selected_development.py output_tmp/PC-Company/v3_devel
 python scripts/analyze_v3_selected_development.py output_tmp/PC-Company/v3_development/selected_checkpoint_d0/loo_conditional_residual_dev_d0.zip --out reports/PC_Company_selected_checkpoint_D0
 ```
 输出audit.json、outer_metrics.csv、inner_metrics.csv、adapter_epochs.csv、candidate_pairs.csv、validation_users.csv、validation_failure_summary.csv；另补历史底座对照JSON。分析成功不代表功率通过。本轮仅安装在.cache的NumPy/Pandas用于复算，未加载权重、未新训练/推理/pytest；增强只读脚本的候选变化表，模型和选策未改。
+
+## [2026-09-10] 后续实施：冻结latent条件mask与多组预注册（模式B，待本地验证）
+
+- 先pull远端，c05526b已为最新。接受selected_checkpoint D0的off严格胜出结论，不把上轮失败解释成日期回退或限幅饱和，不追加epoch/改seed。
+- 本轮只改变残差条件信息：新增显式`--residual-condition latent_only`，将原`[h,x_last,base]`后两路置零，MLP形状/参数量/初始化方式保持，训练目标、±.1cap及epoch1/3不变。假设为减少部署可见但跨组不稳定的捷径依赖，尚无实录支持，不宣称优化有效。
+- CLI仅允许fixed-budget训练池选择development LOO，默认full/旧profile保持。runtime、manifest、decision及训练账本记录条件；只读分析器核对声明，旧包缺失按full兼容。训练器额外核验网络条件与配置一致，防止账本误标。
+- 指南17节预注册外层仍709，内部held扩大为排除原709/870组后的全部8组，712/828同组不拆。最多26fit/9预训练，off胜出25fit；源码变化必须新根新快照，不接旧run。只检验新候选vs本批off，不把旧两组结果与新多组结果差异说成mask因果收益；不自动扩外层D1/Q/部署。
+- 新测试覆盖mask输入/容量/零初始/冻结梯度/reference/边界/非法CLI；fixed/default回退测试扩为两条件。模式B未pytest/训练/推理，未加载权重。仅AST和git diff --check；等待本地完整十文件pytest（确认无Torch skip）、plan日志，再决定执行新D0。
+- 指南提供完整PowerShell测试→plan→单独运行→只读审计命令，回收selected_latent_d0一个ZIP及日志，不需.pt。审计exit0不等功率合格，逐户功率和独立部署F1门槛不降。V1/V2、既有输入包/报告及无关文件未更改。
+- 补充只读兼容复核：用更新分析器重算既有selected_checkpoint_d0 ZIP，82项SHA、角色/预算/配对/冻结/rank/指标通过，仍选off；输出仅.cache/latent_compat_audit（不入Git）。这不是新条件训练或pytest结果。

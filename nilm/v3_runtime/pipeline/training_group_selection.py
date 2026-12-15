@@ -145,6 +145,7 @@ def run_selected_fold(pre, train_users, outer_users, cfg, out, tag, trainer, ver
         selection_labels='outer_training_pool_held_groups_only',
         epoch_selection='training_pool_groups_fixed_budget' if schedule else 'fit_users_validation_model_dates', outer_users=outer_users,
         note='research_only; outer development labels are not consulted for selection')
+    decision['residual_condition'] = settings.get('power_residual_condition', 'full')
     if schedule:
         decision.update(constraints={k:float(constraints.get(k,v)) for k,v in [('accept_max_relative_mae',.1),('accept_max_sae',.3),('accept_min_r2',0.)]}, selection_epochs=schedule, selected_epoch=0 if chosen=='off' else int(chosen.split('_')[1]),
             fit_date_validation='diagnostic_only_for_fixed_candidates; no epoch rollback',

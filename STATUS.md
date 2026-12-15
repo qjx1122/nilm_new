@@ -294,3 +294,8 @@
 - held818 epoch1/3均劣于off，held778 epoch3改善但epoch1退化；整体rank off严格最佳而非平局，选择off。外层709CSV同旧off，功率仍失败，outer非零候选未执行。
 - 跨批留778底座权重hash与旧批不同，但本批候选各自与off配对；不跨批直接比固定协议收益。修正幅度未达.1界，无饱和证据，不盲目放宽限制/追加epoch。
 - 增强只读分析candidate_pairs.csv，8份结果在reports/PC_Company_selected_checkpoint_D0；专题追加REPORT_TEST.md。下一步接受当前候选拒绝，若继续先预注册表征/目标与多组覆盖方案，不自动扩Q/部署，pytest汇总仍待回收。
+
+## [2026-09-10] 当前续接：latent条件单因素实现交付（待本地验证）
+- pull确认c05526b最新；新增显式--residual-condition latent_only，只mask raw/base条件、保留冻结latent，维度/容量/初始化/损失/限幅/epoch1/3保持，默认full不变。
+- 仅fixed-budget训练池选择development LOO可启用；runtime/manifest/decision/ledger记录条件并审计一致。指南17节十文件pytest→8内部组plan→单独D0，最多26fit/9预训练，外层仍709，不自动扩D1/Q/部署。
+- 模式B未pytest/训练/推理；只AST/diff静态检查，测试待本地。等待完整测试/plan日志；若执行回收selected_latent_d0一个ZIP。不将多组协议变化与mask效果混为因果收益，不按外层标签调epoch/seed/组。

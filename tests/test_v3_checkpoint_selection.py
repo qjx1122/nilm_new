@@ -17,8 +17,9 @@ def test_checkpoint_rank_ties_prefer_off_then_shorter_budget():
     with pytest.raises(ValueError): choose_checkpoint({'off':good},{},[1])
 
 
+@pytest.mark.parametrize('mode', ['full','latent_only'])
 @pytest.mark.parametrize('fixed', [None,3])
-def test_fixed_budget_does_not_silently_date_rollback_but_default_still_does(monkeypatch,fixed):
+def test_fixed_budget_does_not_silently_date_rollback_but_default_still_does(monkeypatch,fixed,mode):
     torch=pytest.importorskip('torch')
     from nilm.v3_runtime.models.seq_models import TransformerDisaggregator
     from nilm.v3_runtime.models.audited_power import finetune_audited_power
@@ -26,7 +27,7 @@ def test_fixed_budget_does_not_silently_date_rollback_but_default_still_does(mon
     import nilm.v3_runtime.models.audited_power as audited
     model=TransformerDisaggregator(d_model=8,nhead=2,num_layers=1,dim_feedforward=16,
         dropout=0.,window=4,adapters_enabled=True,state_head_enabled=True,
-        freeze_state_decision=True,power_conditional_residual=True)
+        freeze_state_decision=True,power_conditional_residual=True,power_residual_condition=mode)
     net=model._build_net(3,1)
     net.eval()
     prefixes=('proj.','pos','enc.','head.','reference_','state_head.')
@@ -40,12 +41,13 @@ def test_fixed_budget_does_not_silently_date_rollback_but_default_still_does(mon
     context=dict(users=['a']*8,index=pd.date_range('2026-01-01',periods=8,freq='15min'))
     params=dict(freeze_state_decision=True,power_validation='user_constraints',power_loss='normalized_huber',
         power_conditional_residual=True,adapter_epochs=3,adapter_patience=1,batch_size=4,
-        power_anchor_weight=.1)
+        power_anchor_weight=.1,power_residual_condition=mode)
     if fixed is not None: params['power_fixed_epoch']=fixed
     x=np.ones((8,4,3),np.float32)
     ledger=finetune_audited_power(net,params,x,np.ones((8,1),np.float32),np.ones(8,np.float32),
         torch.ones(8),torch.ones(8),Xw_val=x,power_val=torch.ones(8,1),state_val=torch.ones(8),
         power_context=context,power_val_context=context)
+    assert ledger['objective']['residual_condition']==mode
     task=ledger['tasks']['power']
     assert parameter_hash(net,prefixes)==before
     if fixed is None:

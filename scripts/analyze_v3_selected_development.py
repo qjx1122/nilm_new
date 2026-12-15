@@ -42,6 +42,8 @@ def main():
             if decision['outer_users']!=fold['development_users']:raise ValueError('Outer role mismatch')
             if decision['roles']!=[dict(group=g,fit_users=tr,selection_users=te) for tr,te,g in plan]:
                 raise ValueError('Selection role mismatch')
+            if decision.get('residual_condition', 'full') != dm.get('residual_condition', 'full'):
+                raise ValueError('Residual condition declaration mismatch')
             schedule=dm.get('selection_epochs')
             candidates=checkpoint_candidates(schedule) if schedule else ['off','residual']
             if decision['candidates']!=candidates or decision.get('selection_epochs')!=schedule:
@@ -124,6 +126,8 @@ def main():
             ledger=load(name)
             task=ledger['tasks']['power']
             objective=ledger['objective']
+            if objective.get('residual_condition', 'full') != dm.get('residual_condition', 'full'):
+                raise ValueError('Residual condition ledger mismatch')
             expected=math.ceil(objective['train_samples']/objective['batch_size'])
             if objective['optimizer_steps']!=expected*len(task['history']): raise ValueError('Optimizer step mismatch')
             if ledger['backbone_before']!=ledger['backbone_after']: raise ValueError('Frozen backbone changed')

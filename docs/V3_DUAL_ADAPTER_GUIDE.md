@@ -716,3 +716,59 @@ if ($LASTEXITCODE -ne 0) { throw 'Checkpoint selection audit failed' }
 预期：manifest/decision均声明selection_epochs=[1,3]，schema v2，内部四个非零候选均确实selected_epoch=e/history长度=e、scope=power_residual_only；配对、snapshot、边界和freeze检查通过。日期rank不一定改善且不是选中规则；若off胜出，不追加epoch/换seed迫使残差胜出。外层若选epoch_3，最终训练预算必须也是3，不能用外层日期/开发成绩再挑一次。
 
 回收pytest完整汇总、一个新ZIP、只读分析日志，放`output_tmp/PC-Company/v3_development/selected_checkpoint_d0/`，不覆盖selected_residual_d0、不上传.pt。新增分析输出validation_users.csv与validation_failure_summary.csv记录epoch0/历轮/selected逐户退化及稳定失败频次；它们是日期验证诊断，不用于事后改外层模型。旧包也可用更新后的分析脚本重算诊断。审计exit0不等功率合格；不自动扩D1/Q/部署。
+
+## 17. 条件表征单因素研发：latent_only（显式启用，非部署）
+
+### 17.1 预注册假设与边界
+上一批fixed候选真实完成预算但off严格胜出，无限幅饱和证据。接受该拒绝，不加epoch、不改seed/损失/限幅。新假设：原条件中的末时刻原始特征与base预测捷径可能带来跨组不稳定；**只屏蔽这两路，保留冻结Encoder最后时刻表征**，观察训练池held多组是否能严格胜off。该假设尚未被实录证实，不保证提高功率指标。
+
+新增`--residual-condition latent_only`，原`full`为默认：
+- full=`[detach(h),detach(x_last),detach(base)]`；latent_only=`[detach(h),zeros_like(x_last),zeros_like(base)]`。
+- 使用零mask而非缩小MLP，维度、参数量、初始化RNG保持一致，只改变条件可用信息。Encoder/head/state/reference冻结，零初始化输出、±.1cap、Huber/.1anchor/energy0、epoch=[1,3]保持。
+- CLI显式条件只允许新fixed-budget训练池选择development LOO；禁止final/正式LOO/resume/no-adapters。runtime配置、manifest、decision及候选ledger记录条件，分析器检查一致性，旧包缺字段视为full。
+- 本轮不再只覆盖818/778：预声明将原两个开发组（709/870对应组）之外**全部8个训练池组**用于内部held，包含712/828的同组整体留出。外层仍只有原709组；870仍在训练池但不作为内部held，此约定避免按已见外层成绩选组。并未把870从训练中排除，不称其为保留盲测。
+- 选择仍按逐户约束rank（不是按组平均，也不剔除失败户）。多组覆盖是评估协议扩展，不能把新旧批次差异直接归因为条件mask因果收益。当前只检验新候选是否胜过**本批共享底座off**；若需full与latent因果比较，须另行预注册同组/同底座配对实验，不拿历史两个held组包直接对比。
+- 8组、3候选：最多26 fit / 9次预训练，off胜出25 fit；不是完整嵌套Q。不自动运行D1/D2/Q或部署，开发标签只诊断，off拒绝仍为有效结果。
+
+### 17.2 本地测试（先全部通过）
+在仓库根目录PowerShell执行；代理未代跑pytest/训练/推理：
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+conda activate nilm_v3
+if ($env:CONDA_DEFAULT_ENV -ne 'nilm_v3') { throw 'Wrong environment' }
+$env:PYTHONUTF8='1'
+$env:PYTHONIOENCODING='utf-8'
+$env:PYTHONNOUSERSITE='1'
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
+python -m pytest -q tests/test_v3_residual_condition.py tests/test_v3_snapshot_paths.py tests/test_v3_pretraining_snapshot.py tests/test_v3_training_group_selection.py tests/test_v3_checkpoint_selection.py tests/test_v3_audited_power.py tests/test_v3_power_development.py tests/test_v3_adapters_isolation.py tests/test_v3_group_oof.py tests/test_v3_power_optimization.py
+if ($LASTEXITCODE -ne 0) { throw 'V3 tests failed; stop and return complete log' }
+```
+检查没有Torch skip，回收完整通过/失败/skip汇总；新测试覆盖mask输入、同参数量/零初始化、冻结参数梯度与reference、边界、非法条件、CLI前置拒绝；fixed/default预算回退测试覆盖full/latent_only两种。通过只代表实现回归，不代表功率达标。
+
+### 17.3 新短根D0计划（先核对，不续旧run）
+```powershell
+$G0 = '4200904707304'
+$DevGroups = @('4200008003791','4200904707304')
+$Site = Get-Content configs/v3_11_site_groups.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$AllGroups = @($Site.site_groups.PSObject.Properties.Value | Sort-Object -Unique)
+$Selection = @($AllGroups | Where-Object { $_ -notin $DevGroups })
+if ($Selection.Count -ne 8) { throw 'Unexpected site map; do not silently change protocol' }
+$Epochs = @(1,3)
+$Root = 'D:\nv3lc\' + (Get-Date -Format 'yyMMdd_HHmmss')
+$PlanArgs = @('--stage','loo','--power-profile','conditional_residual','--development','d0','--dev-groups',$G0,'--training-selection-groups') + $Selection + @('--selection-epochs') + $Epochs + @('--residual-condition','latent_only','--data-root','data_v3','--output-root',$Root,'--confirm-sites')
+Write-Host "Predeclared condition=latent_only held=$Selection epochs=$Epochs root=$Root"
+python scripts/run_v3_group_oof.py @PlanArgs --plan-only
+if ($LASTEXITCODE -ne 0) { throw 'Plan failed' }
+```
+核对：latent_only、8个内部held组、最大26 fit，709不进入任何内部fit/held，712/828不拆组。确认本机预算可承受后**再单独运行**：
+```powershell
+python scripts/run_v3_group_oof.py @PlanArgs --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'Run failed; preserve output/log and stop' }
+$Zips = @(Get-ChildItem -Path $Root -Filter '*.zip' -File)
+if ($Zips.Count -ne 1) { throw 'Expected one new ZIP' }
+python scripts/analyze_v3_selected_development.py $Zips[0].FullName --out reports/PC_Company_selected_latent_D0
+if ($LASTEXITCODE -ne 0) { throw 'Read-only evidence audit failed' }
+```
+
+先回收pytest汇总和plan日志；若运行，回收一个ZIP、审计日志到`output_tmp/PC-Company/v3_development/selected_latent_d0/`，不上传.pt、不覆盖历史包。审核SHA/角色/预算/条件声明/共享底座/reference/边界/冻结、全部held逐户结果及rank、外层结果。日期指标只是诊断，选中非零也不保证所有日期不退化。审计exit0不等功率或部署通过；逐户rMAE≤.10/SAE≤.30/R²≥0与独立部署F1严格>.90不变。

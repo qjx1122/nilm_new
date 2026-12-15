@@ -573,6 +573,9 @@ class TransformerDisaggregator(_SeqTorchModel):
                     if not np.isfinite(limit) or limit <= 0:
                         raise ValueError('residual limit must be finite and positive')
                     self.residual_limit = limit
+                    self.residual_condition = p.get('power_residual_condition', 'full')
+                    if self.residual_condition not in {'full', 'latent_only'}:
+                        raise ValueError('unknown power_residual_condition')
                     with torch.random.fork_rng(devices=[]):
                         self.power_residual = nn.Sequential(nn.Linear(d+n_feat+n_out, 16), nn.GELU(), nn.Linear(16, n_out))
                         nn.init.zeros_(self.power_residual[-1].weight)
@@ -597,7 +600,12 @@ class TransformerDisaggregator(_SeqTorchModel):
                 h = self.enc(h)[:, -1]
                 if getattr(self, 'conditional_residual', False) and self.adapters_active:
                     base = self.head(h)
-                    condition = torch.cat([h.detach(), x[:, -1].detach(), base.detach()], dim=1)
+                    # Keep architecture/RNG/capacity identical; ablate only shortcut inputs.
+                    raw_condition, base_condition = x[:, -1].detach(), base.detach()
+                    if self.residual_condition == 'latent_only':
+                        raw_condition = torch.zeros_like(raw_condition)
+                        base_condition = torch.zeros_like(base_condition)
+                    condition = torch.cat([h.detach(), raw_condition, base_condition], dim=1)
                     residual = self.residual_limit * torch.tanh(self.power_residual(condition))
                     power = base + residual / self.power_residual_scale
                     return power, self.state_head(h).squeeze(-1)

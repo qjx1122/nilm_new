@@ -98,6 +98,8 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
     residual_only = bool(params.get('power_conditional_residual', False))
     if residual_only and not hasattr(net, 'power_residual'):
         raise ValueError('conditional residual network is missing')
+    if residual_only and getattr(net, 'residual_condition', 'full') != params.get('power_residual_condition', 'full'):
+        raise ValueError('residual condition network/config mismatch')
     if residual_only:
         backbone = backbone + ('head.', 'power_adapter.', 'power_residual_scale')
     prefixes = ('power_residual.',) if residual_only else ('power_adapter.', 'head.')
@@ -278,6 +280,7 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
             validation_objective_weights='equal_user',gradient_audit_parameter_scope='power_residual_only' if residual_only else 'head + power_adapter',
             fixed_epoch=fixed_epoch,
             epoch_selection='predeclared_fixed_budget' if fixed_epoch is not None else 'fit_dates_constraint_rank',
+            residual_condition=params.get('power_residual_condition', 'full') if residual_only else None,
             conditional_residual=residual_only, residual_limit=params.get('power_residual_limit') if residual_only else None),
         tasks=dict(state=dict(best_epoch=0,epoch0_validation=None,epoch0_rank=None,best_rank=None,history=[],reason='state_decision_frozen',
             fallback_to_epoch0=True,task_before=state_before,task_hash=state_before,
