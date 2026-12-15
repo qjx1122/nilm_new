@@ -391,3 +391,9 @@
 ## [2026-09-10] 续接：自检通过、正式命令误用旧管道
 - pull确认cb7e74a最新；回收用户UTF-8中文正常与包装器2测试通过。正式prepare未调用包装器，沿用旧Tee-Object造成错解。
 - 判读末尾为torch flash-attention UserWarning被PowerShell渲染为NativeCommandError，缺最终退出码，不能宣布训练失败/成功。文档§19.2补单阶段显式包装与勿并发/重plan。仅文档更新，不改冻结source，不执行训练/pytest。
+
+## [2026-09-10] 续接：G0/G1基础实测审计与停止精调
+- pull至9b100cb，读取用户v3_foundation六文件；14+42本地测试通过、三阶段exit0，编码已正常。
+- 新增analyze_v3_foundation_evidence.py，只读ZIP核验与重算；系统Python缺numpy且受PEP668管理，改用忽略的.venv安装numpy/pandas运行分析，无模型加载、训练、推理或pytest。72清单SHA/70源码仅换行差异/8组9户29203行/指标与状态策略trace一致。
+- B1宏rMAE -27.38%、SAE -9.83%，仍4/9且丢721/778，只有3/8组双误差不增，预注册失败；不改门槛不调参不部署。状态不变但721/753未达F1>.90，且无standalone回放。
+- 721/778/818主要真开机幅值高估，单硬门控不具充分机理依据；B2须另预注册cross-fit与预算。REPORT_TEST/STATUS更新，审计小表保存在reports/PC_Company_foundation，原output_tmp未更改。

@@ -349,3 +349,8 @@
 ## [2026-09-10] 最新回收：编码自检及包装器2项测试通过
 - 用户正式prepare仍使用旧Tee-Object管道，乱码不构成包装器失败；已进入CUDA Transformer，flash attention UserWarning本身不等于训练失败，待最终退出码/完整日志。
 - 指南§19.2补充判读；无模型/冻结源码改动，无本轮沙盒测试执行。
+
+## [2026-09-10] 最新：G0/G1实录已收，B1基础未通过
+- pull至9b100cb读取v3_foundation：本地14+42测试通过，prepare/run/audit exit0；只读审计8组9户29203行、72清单SHA和70源码LF/CRLF一致，指标/策略trace重算通过。
+- B1宏rMAE .080988→.058817（-27.38%），宏SAE .379924→.342571（-9.83%），功率仍4/9；救回712/753、丢失721/778，双误差不增3/8组，foundation_passed=false。不精调/不部署。
+- 原状态trace保持但721 F1 .17104、753 .89154未过>.90，standalone部署未回放。报告详见REPORT_TEST末节、reports/PC_Company_foundation；新增只读ZIP分析脚本，无训练/推理/pytest执行。下一步先诊断/预注册，B2不自动启动。
