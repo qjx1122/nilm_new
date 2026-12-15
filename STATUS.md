@@ -229,3 +229,9 @@
 - 实际留出709而非旧870；79项manifest SHA全部通过，四包身份/reference配对通过，逐点重算指标/账本代数/每轮104步核验通过。归档dirty=true如实记录，不等于完整源码独立重放。
 - cap回退epoch0且全CSV同off；Huber/joint验证合格6→7/10，但开发709全部失败，rMAE .117496→.131619/.132226，SAE 2.895890→3.236089/3.251323。joint能量目标有效、梯度冲突显著，不能称能量项太小或已解决泛化。
 - 下一步等待用户决定是否固定配方做预注册少量多组D1诊断；暂不扩100-fit/部署，不按709标签选lambda/epoch/阈值。状态裸参考不等部署验收。保留两PDF、无关reports、stash与所有输入ZIP。
+
+## [2026-09-10] 当前续接：D1 safe两组实录审计完成
+- 默认角色/模式B，已拉远端f84d5db；本包为dev1_on safe（不是Huber/joint D1），留870/709，每折10训练户/9组。只读分析，未训练/推理/pytest。
+- 28项SHA、164逐户指标/10宏汇总复算、用户组隔离、回退hash/rank核验通过；两折均6轮回退epoch0。完整预测CSV分别与旧dev0_on及p0_off完全一致，无同轮D1 off身份配对包。
+- TF开发870 SAE48.78%低估，709 SAE289.59%高估，0/2户功率合格；不能据宏rMAE9.13%称成功。当前safe不支持扩大Q/部署，也没有新增Huber/joint多组证据。
+- 详见REPORT_TEST.md末节与reports/PC_Company_D1；复核入口scripts/analyze_v3_d1_results.py。下一步待用户决定固定组的P0 profile D1配对或预注册条件残差研究，不按已见开发标签调参。无关PDF/reports及stash保留。

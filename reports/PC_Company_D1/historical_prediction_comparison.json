@@ -1,0 +1,14 @@
+{
+  "dev_hold_4200008003791": {
+    "reference_archive": "dev0_on",
+    "available": true,
+    "full_prediction_csv_identical": true,
+    "d1_sha256": "052589fce72f67bfcf7829f3debbc84c7f4d4d4211ec0ef320ac58e692ee56bb"
+  },
+  "dev_hold_4200904707304": {
+    "reference_archive": "p0_off",
+    "available": true,
+    "full_prediction_csv_identical": true,
+    "d1_sha256": "f3ef2cb0274b7fdadf35435d23eae274507ffd54ca2d87302a933e9799fd6667"
+  }
+}

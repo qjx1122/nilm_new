@@ -2163,3 +2163,55 @@ A0=safe off（已有）；A1=safe on（已回退）；A2=cap_mse；A3=尺度可�
 python scripts/analyze_v3_p0_results.py --root output_tmp/PC-Company/v3_development --out reports/PC_Company_P0
 ```
 预期四包各唯一ZIP、SHA/指标/身份/账本断言通过并生成上述8份JSON/CSV；失败立即停止，不据缺失产物估算结果。本轮已实际完成这一只读命令。若用户复核有差异，回收命令完整日志及同名输入ZIP，不需重训。
+
+## [2026-09-10] PC-Company D1 safe两组诊断（用户实录）
+
+### 任务与实验身份
+- 已先拉远端最新f84d5db；新增实录为`output_tmp/PC-Company/v3_development/dev1_on/20261215_102352_loo_safe_dev_d1.zip`。默认资深电力算法专家角色，模式B，只读产物，不训练/推理/pytest。
+- **本包power_profile=safe、development=d1，不是cap_mse/norm_huber/joint_energy多组对照。** 两折依次留出870（4200008003791）、709（4200904707304），每折训练10户/9组；训练/开发用户及组无交叉。712与828同组，不能按11户当11独立组。
+- 来源commit=07e6538、dirty=true；运行完成、exit=0、research_only、passed=false，耗时132.36秒。passed=false不能解读为进程失败，也不能据运行完成认定部署合格。
+
+### 完整性与复核
+- 28项上传清单SHA256全部匹配；每折73734条、总147468条预测。逐折保留fold键重算164行逐户指标、10行用户-折等权宏汇总，容差1e-8通过。
+- 各折backbone前后hash一致，任务隔离标志通过；功率回退前后任务hash一致，最佳rank确为epoch0/历轮字典序最小值。无pkl权重，只能核验记录/输出，不能独立重放模型或验证完整训练过程。
+- 没有同轮dev1_off包，不声称完成同轮off/on身份配对。另与既有历史包核验：870折**完整预测CSV**与dev0_on一致；709折完整CSV与p0_off一致，涵盖两模型与全部分区。此为逐点输出复现证据，不等于跨版本全源码/环境身份一致证明。
+
+### 逐户开发功率（门槛rMAE≤10%、SAE≤30%、R²≥0）
+|留出户|模型|MAE W|rMAE|SAE|R²|预测/真实电量比|结论|
+|---|---|---:|---:|---:|---:|---:|---|
+|870|Transformer|136.379|6.518%|48.783%|.53335|.51217|SAE失败|
+|709|Transformer|97.425|11.750%|289.589%|-15.47171|3.89589|三项失败|
+|870|Ridge|219.853|10.508%|20.931%|.50136|1.20931|rMAE失败|
+|709|Ridge|37.064|4.470%|95.389%|-1.74263|1.95389|SAE/R²失败|
+
+- 两模型均0/2开发户全部功率条件通过，不能事后按开发户分别挑Ridge/TF作为部署路由。
+- TF开发宏rMAE9.134%虽然低于10%，宏SAE169.186%、宏R²-7.469；逐户仍0/2。870低估与709高估不能相互抵消成合格结论。
+- 870有效点真实228.56875kWh、TF117.06652kWh；709真实32.12735kWh、TF125.16462kWh。均为有效15min点积分，不补算缺失时段。
+
+### 适配/验证与回退
+|留出组|epoch0失败验证户|epoch0最差约束比|epoch0宏rMAE|epoch0宏SAE|训练轮数|所选epoch|
+|---|---:|---:|---:|---:|---:|---:|
+|870|5/10|2.093601|5.06694%|37.55485%|6|0|
+|709|4/10|2.103679|4.26300%|27.78243%|6|0|
+
+- 两折safe适配均无排名改善，均回退；这不是“适配没运行”，而是既定保护拒绝了历轮权重。
+- TF训练20/20用户-折功率合格，validation_model11/20、calibration13/20、policy14/20；这里训练/验证用户跨折重复，不能称20个独立用户。验证及开发均不能支持功率全户达标。
+- 当前safe账本没有P0新增全量分项目标/梯度审计，energy_window_count=0；不能把前轮joint梯度结论当作本轮safe的直接测量，也不能在此核验同step能量更新。
+
+### 失败结构与状态参考
+- 870高段（≥.3cap，1117点）真实均731.13W、预测327.68W，MAE403.45W；中段（.1–.3cap）450.56→272.24W。低幅值on段则74.43→156.44W，故不是简单所有点统一低倍率。
+- 709低幅值on段2050点真实57.41W、预测211.18W；off段1714点真实1.73W、预测31.83W。偏差既含关机功率抬升，也含明显on段幅值高估。
+- TF固定参考状态：870 F1=.877152、Recall=.998008、FPR=.179940；709 F1=.780640、Recall=1、FPR=.695449。均不能认定达到逐户>0.90要求；这些是研究reference诊断，不是部署后处理验收，也不沿用旧final配置失效结论。
+
+### 决策与下一步
+1. 本轮D1成功复现两个留出场景的失败形态，safe适配没有功率收益，不建议直接扩D2或100-fit Q，更不能部署。
+2. 由于仅safe包，本轮**不能判断Huber/joint跨组是否稳定**。若目标是验证前轮P0收益，需固定预先指定的相同dev-groups、数据与seed，按指南第12节已有profile机制做off/cap/huber/joint同组D1配对；不要把safe D1当joint D1，亦不要用709/870结果挑epoch或增大lambda。
+3. 当前两个组均已反复查看，是研发诊断而非新增盲测。后续方案/系数应由训练池约定的验证机制决定，保留其它组/独立数据作最终评估。统一倍率上调不能同时解决870高段低估与709低幅值高估。
+4. 若用户暂不继续目标函数对照，则可转入预注册的部署可见条件残差/表征研究；这是候选研究方向，不是本轮已实现或已证明有效的方案。V1/V2不改、原逐户门槛不降。
+
+### 用户执行命令（含实录路径）与交付
+本轮输入ZIP见本节首项；原本地执行命令保存在ZIP的run_summary.json，明确power_profile=safe。无需重复训练，仓库根目录可用标准库复核：
+```powershell
+python scripts/analyze_v3_d1_results.py --root output_tmp/PC-Company/v3_development/dev1_on --out reports/PC_Company_D1
+```
+预期打印`Audit passed: 28 SHA entries; 164 metric rows`，生成audit.json、adapter_ledgers.json、historical_prediction_comparison.json及per_user_metrics/aggregate/epochs/development_bands/development_daily五个CSV；历史包缺失时明确available=false，不伪造对照。本轮已实际执行通过。回收差异时请提供命令日志与对应ZIP，无需重新训练。未运行pytest/模型，仅产物分析与AST/diff静态检查。
