@@ -2215,3 +2215,9 @@ python scripts/analyze_v3_p0_results.py --root output_tmp/PC-Company/v3_developm
 python scripts/analyze_v3_d1_results.py --root output_tmp/PC-Company/v3_development/dev1_on --out reports/PC_Company_D1
 ```
 预期打印`Audit passed: 28 SHA entries; 164 metric rows`，生成audit.json、adapter_ledgers.json、historical_prediction_comparison.json及per_user_metrics/aggregate/epochs/development_bands/development_daily五个CSV；历史包缺失时明确available=false，不伪造对照。本轮已实际执行通过。回收差异时请提供命令日志与对应ZIP，无需重新训练。未运行pytest/模型，仅产物分析与AST/diff静态检查。
+
+## [2026-09-10] D1后续验证命令交付
+- 已pull确认5bd1bfe最新；按用户要求给出下一步执行包，未改模型/配置、未训练/推理/pytest。
+- 用户执行命令：docs/V3_DUAL_ADAPTER_GUIDE.md第13节，完整PowerShell环境/五文件测试/四计划/串行off-cap-huber-joint D1及三个reference比较。
+- 固定原870/709 group ID，默认参数和seed不变，共8次预训练；新时间戳批次根，不resume/覆盖旧包；不再safe、不扩D2/Q。两组已见结果，是诊断而非独立盲测。
+- 回收四方案D1 ZIP、三个compare日志、pytest汇总；期望配对身份通过，epoch0/selected/梯度/步数账本齐全，不预设合格或收益。新批次需fold-aware四方案分析，旧固定D0/safe脚本不可直接当完整审计。异常立即停并回收日志，不按开发标签调系数。

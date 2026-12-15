@@ -384,3 +384,72 @@ if ($LASTEXITCODE -ne 0) { throw 'P0 joint energy execution failed' }
 预期：新账本字段齐全且有限；epoch0 anchor接近0；系数为0的weighted项为0；joint每epoch步数=ceil(N_train/batch_size)，无多一轮energy step。若最佳epoch0，selected训练/验证目标应回到epoch0（允许浮点误差）；所有reference参数/概率/决策保持。**不预设功率收益，验证未改善必须回退。**
 
 回收off/cap/huber/joint ZIP、配对比较输出、五份pytest汇总。优先看validation_model rank/失败户/能量偏差与高段，不根据870开发指标挑中间epoch。候选有效后才D1/D2/Q，方法同第11节；最终逐户门槛不变。本次修改源码，旧run不要强行resume，使用新输出根。
+
+## 13. D1下一步：P0四方案同组配对（safe D1之后）
+
+目的：核验P0各目标在原870/709两组上的行为；不是新增盲测、不预设收益，不启动D2/Q。使用现有默认超参数/seed，不按这两户标签改系数。四方案各两折，共8次预训练；未实现共享预训练缓存。逐项串行执行，审计增加耗时，不能按旧safe耗时保证完成时间。输入数据/配置与源码在四轮间保持不变；不用旧run resume。
+
+### 13.1 环境、测试与四份计划（PowerShell，仓库根目录）
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed; do not reset local work' }
+conda activate nilm_v3
+if ($env:CONDA_DEFAULT_ENV -ne 'nilm_v3') { throw 'Wrong environment' }
+$env:PYTHONUTF8='1'
+$env:PYTHONIOENCODING='utf-8'
+$env:PYTHONNOUSERSITE='1'
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
+python -m pytest -q tests/test_v3_adapters_isolation.py tests/test_v3_group_oof.py tests/test_v3_power_optimization.py tests/test_v3_power_development.py tests/test_v3_audited_power.py
+if ($LASTEXITCODE -ne 0) { throw 'V3 tests failed; stop' }
+
+# 固定原safe D1两组；这是group ID，不是用户编号。
+$Groups = @('4200008003791', '4200904707304')
+$Profiles = @('cap_mse', 'cap_mse', 'norm_huber', 'joint_energy')
+$Names = @('off', 'cap', 'huber', 'joint')
+# 新批次根目录，避免误取旧产物；后续各段在同一PowerShell窗口执行。
+$Batch = Join-Path 'outputs_v3' ('p0_d1_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+New-Item -ItemType Directory -Path $Batch -ErrorAction Stop | Out-Null
+Set-Content -Path (Join-Path $Batch 'protocol.txt') -Value 'D1 groups=4200008003791,4200904707304; off/cap/huber/joint; default hyperparameters; research only'
+git rev-parse HEAD | Set-Content -Path (Join-Path $Batch 'git_commit.txt')
+for ($i=0; $i -lt 4; $i++) {
+    python scripts/run_v3_group_oof.py --stage check --power-profile $Profiles[$i] --data-root data_v3 --confirm-sites
+    if ($LASTEXITCODE -ne 0) { throw "Check failed: $($Names[$i])" }
+    $Extra = @()
+    if ($i -eq 0) { $Extra = @('--no-adapters') }
+    python scripts/run_v3_group_oof.py --stage loo --power-profile $Profiles[$i] --development d1 --dev-groups $Groups --data-root data_v3 --output-root (Join-Path $Batch $Names[$i]) --confirm-sites --plan-only @Extra
+    if ($LASTEXITCODE -ne 0) { throw "Plan failed: $($Names[$i])" }
+}
+Write-Host "Batch directory: $Batch"
+```
+
+先确认四个plan均为相同两折，单折训练10户/9组、开发1户；712与828同组。这里与原实录一致，不额外增加reserved-groups；若要改变保留协议，必须四方案统一重定计划，不在中途变更。
+
+### 13.2 串行训练与配对检查
+以下循环逐轮运行，off成功后才运行候选；任一训练或比较失败立即停。不要同时在另一终端改源码、输入或启动同GPU训练。
+```powershell
+$Runs = @{}
+for ($i=0; $i -lt 4; $i++) {
+    $Root = Join-Path $Batch $Names[$i]
+    $Extra = @()
+    if ($i -eq 0) { $Extra = @('--no-adapters') }
+    python scripts/run_v3_group_oof.py --stage loo --power-profile $Profiles[$i] --development d1 --dev-groups $Groups --data-root data_v3 --output-root $Root --confirm-sites --include-oof @Extra
+    if ($LASTEXITCODE -ne 0) { throw "Execution failed: $($Names[$i]); stop and return logs" }
+    # 此批次每个root只有一个新run，避免按时间猜目录。
+    $Candidates = @(Get-ChildItem -Path $Root -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'artifacts/folds/development_manifest.json') })
+    if ($Candidates.Count -ne 1) { throw "Expected one completed run under $Root" }
+    $Runs[$Names[$i]] = $Candidates[0].FullName
+    if ($i -gt 0) {
+        python scripts/compare_v3_development.py $Runs['off'] $Runs[$Names[$i]] 2>&1 | Tee-Object -FilePath (Join-Path $Batch ("compare_" + $Names[$i] + '.log'))
+        if ($LASTEXITCODE -ne 0) { throw "Reference pairing failed: $($Names[$i]); do not interpret gains" }
+    }
+}
+Write-Host "Completed research batch: $Batch"
+Get-ChildItem -Path $Batch -Recurse -Filter '*.zip' | Select-Object FullName,Length
+```
+
+预期：每方案manifest均mode=d1、相同两组；off无适配账本，cap/huber/joint保留epoch0/历轮/selected审计；joint同step无额外energy更新；三个compare均reference_comparison_passed=true。运行成功不等于passed=true；research_only仍不放行部署。若回退epoch0，也应原样回收，不挑别的epoch或改组重跑。
+
+### 13.3 回收与判读
+回收四个新run生成的ZIP（三个候选不可漏）、compare_cap/huber/joint.log和pytest汇总。可将四ZIP分别放到`output_tmp/PC-Company/v3_development/p0_d1_off`、`p0_d1_cap`、`p0_d1_huber`、`p0_d1_joint`目录，每目录仅该批一个ZIP。不要覆盖既有p0_* D0或dev1_on包。
+
+下一轮按fold分别核验reference/输入身份、验证rank与逐户约束、开发功率/方向/分段、目标与梯度/步数。只读D0脚本analyze_v3_p0_results.py及safe D1脚本analyze_v3_d1_results.py目前都有固定输入约定，**不要直接拿它们读取这批四方案D1并当完整配对分析**；回收后用fold-aware四方案审计。逐户功率门槛rMAE≤.10、SAE≤.30、R²≥0不变；状态reference不等部署F1，不能按开发户选模型/阈值。代理本轮只核对CLI/文档，未执行pytest/训练/推理。

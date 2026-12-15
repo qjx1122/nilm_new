@@ -235,3 +235,8 @@
 - 28项SHA、164逐户指标/10宏汇总复算、用户组隔离、回退hash/rank核验通过；两折均6轮回退epoch0。完整预测CSV分别与旧dev0_on及p0_off完全一致，无同轮D1 off身份配对包。
 - TF开发870 SAE48.78%低估，709 SAE289.59%高估，0/2户功率合格；不能据宏rMAE9.13%称成功。当前safe不支持扩大Q/部署，也没有新增Huber/joint多组证据。
 - 详见REPORT_TEST.md末节与reports/PC_Company_D1；复核入口scripts/analyze_v3_d1_results.py。下一步待用户决定固定组的P0 profile D1配对或预注册条件残差研究，不按已见开发标签调参。无关PDF/reports及stash保留。
+
+## [2026-09-10] 当前续接：D1 P0四方案验证命令已交付
+- pull确认5bd1bfe最新；指南第13节新增完整模式B PowerShell执行包，固定870/709两组off/cap/huber/joint（8次预训练），新批次根、失败即停、三个reference比较。
+- 当前等待用户本地五文件pytest及四D1 ZIP/比较日志；本轮未训练/推理/pytest。暂不safe重复/D2/Q，不变更参数，不把两个已见开发组称盲测。
+- 下一步收到p0_d1_{off,cap,huber,joint}需fold-aware四方案产物分析，不直接套固定D0或safe D1输入脚本。
