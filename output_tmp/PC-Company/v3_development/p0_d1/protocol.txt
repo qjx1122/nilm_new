@@ -1,0 +1,1 @@
+D1 groups=4200008003791,4200904707304; off/cap/huber/joint; default hyperparameters; research only
