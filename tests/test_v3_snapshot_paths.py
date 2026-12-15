@@ -53,3 +53,20 @@ def test_windows_long_path_write_read_before_training(tmp_path):
         stream.write(b'snapshot path smoke test')
     with mod.io_path(path).open('rb') as stream:
         assert stream.read()==b'snapshot path smoke test'
+
+
+def test_snapshot_key_path_binding_without_loading_model_dependencies():
+    """Catch missing Path binding even when Torch/NumPy tests cannot run."""
+    import ast
+    source=Path('nilm/v3_runtime/models/pretraining_snapshot.py')
+    tree=ast.parse(source.read_text(encoding='utf-8'))
+    imports=[node for node in tree.body if isinstance(node,ast.ImportFrom)
+             and node.module=='pathlib']
+    namespace={'__file__':str(source.resolve())}
+    for node in imports:
+        exec(compile(ast.Module(body=[node],type_ignores=[]),str(source),'exec'),namespace)
+    function=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='snapshot_key')
+    assignment=next(node for node in function.body if isinstance(node,ast.Assign)
+                    and any(isinstance(t,ast.Name) and t.id=='root' for t in node.targets))
+    exec(compile(ast.Module(body=[assignment],type_ignores=[]),str(source),'exec'),namespace)
+    assert namespace['root']==source.resolve().parents[1]

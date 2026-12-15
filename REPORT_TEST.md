@@ -2368,3 +2368,10 @@ python scripts/analyze_v3_p0_d1_results.py --root output_tmp/PC-Company/v3_devel
 - 新tests/test_v3_snapshot_paths.py覆盖drive/UNC/已有前缀、预检父目录/不留probe/不删现有文件，以及Windows实际>260字符路径读写；未执行pytest。旧模型/随机种子/数据语义不改。
 - 用户执行命令见指南15.5：三个相关测试先行，固定原组，新短根D:\nv3sr\<timestamp>重跑D0；不resume失败run，不复用旧源码key。仅快照层处理扩展路径，其他深层CSV/ZIP仍推荐短根避免二次路径问题。回收测试汇总/新ZIP/审计日志，失败停并提供全堆栈。
 - 模式B本轮无训练/推理/pytest；仅AST/命名空间/V1基线hash/diff静态核查。未声称已在用户Windows实测修复。
+
+## [2026-09-10] 9adc345回归修复：snapshot_key漏导入Path
+- 用户Windows实测三个相关文件：3 failed/20 passed，三个失败均是pretraining_snapshot.snapshot_key的NameError: Path is not defined；不是Torch版本/输入数据/超长路径的新异常。
+- 根因：上轮改publish使用io_path时误删模块级from pathlib import Path，但snapshot_key仍用Path(__file__)枚举源码。已恢复该导入，不改变key算法、长路径处理、训练目标或门禁。
+- 在test_v3_snapshot_paths.py新增不加载Torch/NumPy模型依赖的回归用例：抽取并执行实际pathlib导入及snapshot_key根目录表达式，防止仅AST语法检查漏过缺失绑定。原三失败测试继续保留，不绕过。
+- 用户执行命令：更新后重跑python -m pytest -q tests/test_v3_snapshot_paths.py tests/test_v3_pretraining_snapshot.py tests/test_v3_training_group_selection.py；全部通过后再执行指南15.5短根新D0。现有20 passed不能代表被NameError阻断的后续断言通过。回收完整pytest汇总；测试失败先停不训练。
+- 模式B本轮仅AST与Path导入绑定静态检查及diff核验，未pytest/训练/推理。此为本人上轮引入的代码回归，不要求用户改环境或重核倍率。
