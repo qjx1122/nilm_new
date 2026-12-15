@@ -1,0 +1,1099 @@
+
+=== UTF-8 command: ['python', '-u', 'scripts/run_v3_power_foundation.py', '--stage', 'prepare', '--root', 'outputs_v3/pf01', '--allow-reference-refits'] ===
+2026-12-15 18:55:40,616 | INFO | nilm_v3.data_io.discovery | 扫描 D:\Work\testPython\NILM_Test2026\workspace-ai-nilm-win\nilm_new\data_v3\trains（train）：108 个目录，合法 108
+2026-12-15 18:55:40,847 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:40,849 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:40,852 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:40,907 | INFO | nilm_v3.pipeline.pooled_task | [800080270712_4206880368269] 丢弃无效分路通道 ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p8', 'p9']（仅保留 ['p7']）
+2026-12-15 18:55:40,922 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 4992（分路覆盖率 88.14%，Jaccard 83.87%）
+2026-12-15 18:55:40,926 | INFO | nilm_v3.pipeline.pooled_task | [800080270712_4206880368269] 时间过滤 stage=train include=[['2025-07-10', '2026-07-15']] exclude=[] before={'n_points': 4992, 'start': '2026-07-01T00:00:00', 'end': '2026-08-24T23:45:00'} after={'n_points': 1440, 'start': '2026-07-01T00:00:00', 'end': '2026-07-15T23:45:00'}
+2026-12-15 18:55:41,025 | INFO | nilm_v3.pipeline.pooled_task | [800080270712_4206880368269] PT/CT 校正 pt=100 ct=160（综合 1.6e+04，功率转 kW）
+2026-12-15 18:55:41,105 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 5 行
+2026-12-15 18:55:41,172 | INFO | nilm_v3.pipeline.pooled_task | [800080270712_4206880368269] 预处理输出 stage=train coverage={'n_points': 1435, 'start': '2026-07-01T01:15:00', 'end': '2026-07-15T23:45:00'}
+2026-12-15 18:55:41,409 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:41,410 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:41,412 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:41,474 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 6766（分路覆盖率 99.27%，Jaccard 93.97%）
+2026-12-15 18:55:41,484 | INFO | nilm_v3.pipeline.pooled_task | [800080270717_4206605257290] 时间过滤 stage=train include=[['2025-07-10', '2026-06-30']] exclude=[] before={'n_points': 6766, 'start': '2026-05-21T00:00:00', 'end': '2026-08-03T11:15:00'} after={'n_points': 3840, 'start': '2026-05-21T00:00:00', 'end': '2026-06-29T23:45:00'}
+2026-12-15 18:55:41,816 | INFO | nilm_v3.pipeline.pooled_task | [800080270717_4206605257290] PT/CT 校正 pt=100 ct=80（综合 8000，功率转 kW）
+2026-12-15 18:55:41,910 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 5 行
+2026-12-15 18:55:42,131 | INFO | nilm_v3.pipeline.pooled_task | [800080270717_4206605257290] 预处理输出 stage=train coverage={'n_points': 3835, 'start': '2026-05-21T01:15:00', 'end': '2026-06-29T23:45:00'}
+2026-12-15 18:55:42,332 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:42,333 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:42,335 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:42,385 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 6766（分路覆盖率 99.27%，Jaccard 93.97%）
+2026-12-15 18:55:42,389 | INFO | nilm_v3.pipeline.pooled_task | [800080270721_4206626113953] 时间过滤 stage=train include=[['2025-07-10', '2026-06-30']] exclude=[] before={'n_points': 6766, 'start': '2026-05-21T00:00:00', 'end': '2026-08-03T11:15:00'} after={'n_points': 3840, 'start': '2026-05-21T00:00:00', 'end': '2026-06-29T23:45:00'}
+2026-12-15 18:55:42,395 | WARNING | nilm_v3.pipeline.pooled_task | [800080270721_4206626113953] 剔除无效天 15 天
+2026-12-15 18:55:42,580 | INFO | nilm_v3.pipeline.pooled_task | [800080270721_4206626113953] PT/CT 校正 pt=100 ct=120（综合 1.2e+04，功率转 kW）
+2026-12-15 18:55:42,703 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 7 行
+2026-12-15 18:55:42,854 | INFO | nilm_v3.pipeline.pooled_task | [800080270721_4206626113953] 预处理输出 stage=train coverage={'n_points': 2393, 'start': '2026-05-21T01:15:00', 'end': '2026-06-14T23:45:00'}
+2026-12-15 18:55:43,039 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:43,040 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:43,042 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:43,082 | WARNING | nilm_v3.preprocess.clean | 清洗后仍有 46 个 NaN（长缺口，将在样本构建时剔除，§10）
+2026-12-15 18:55:43,082 | INFO | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] 丢弃无效分路通道 ['p3', 'p4']（仅保留 ['p1', 'p2']）
+2026-12-15 18:55:43,096 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 6048（分路覆盖率 100.00%，Jaccard 94.03%）
+2026-12-15 18:55:43,100 | INFO | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] 时间过滤 stage=train include=[['2025-07-10', '2026-07-23']] exclude=[] before={'n_points': 6048, 'start': '2026-06-12T00:00:00', 'end': '2026-08-17T23:45:00'} after={'n_points': 3936, 'start': '2026-06-12T00:00:00', 'end': '2026-07-23T23:45:00'}
+2026-12-15 18:55:43,106 | WARNING | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] 剔除无效天 15 天
+2026-12-15 18:55:43,308 | WARNING | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] day_gate 剔除非双达标天 1 天
+2026-12-15 18:55:43,311 | INFO | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] PT/CT 校正 pt=100 ct=80（综合 8000，功率转 kW）
+2026-12-15 18:55:43,404 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 5 行
+2026-12-15 18:55:43,520 | INFO | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] 预处理输出 stage=train coverage={'n_points': 2395, 'start': '2026-06-12T01:15:00', 'end': '2026-07-22T23:45:00'}
+2026-12-15 18:55:43,734 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:43,736 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:43,737 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:43,808 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 7456（分路覆盖率 99.57%，Jaccard 94.72%）
+2026-12-15 18:55:43,822 | INFO | nilm_v3.pipeline.pooled_task | [800080270753_4206666832809] 时间过滤 stage=train include=[['2025-07-10', '2026-07-15']] exclude=[] before={'n_points': 7456, 'start': '2026-05-21T00:00:00', 'end': '2026-08-10T15:45:00'} after={'n_points': 5280, 'start': '2026-05-21T00:00:00', 'end': '2026-07-15T23:45:00'}
+2026-12-15 18:55:43,837 | WARNING | nilm_v3.pipeline.pooled_task | [800080270753_4206666832809] 剔除无效天 15 天
+2026-12-15 18:55:44,372 | INFO | nilm_v3.pipeline.pooled_task | [800080270753_4206666832809] PT/CT 校正 pt=100 ct=100（综合 1e+04，功率转 kW）
+2026-12-15 18:55:44,504 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 11 行
+2026-12-15 18:55:44,857 | INFO | nilm_v3.pipeline.pooled_task | [800080270753_4206666832809] 预处理输出 stage=train coverage={'n_points': 3829, 'start': '2026-05-21T01:15:00', 'end': '2026-07-15T23:45:00'}
+2026-12-15 18:55:45,071 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:45,072 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:45,074 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:45,114 | INFO | nilm_v3.pipeline.pooled_task | [800080270778_4200903422131] 丢弃无效分路通道 ['p1']（仅保留 ['p2']）
+2026-12-15 18:55:45,128 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 6766（分路覆盖率 99.27%，Jaccard 93.97%）
+2026-12-15 18:55:45,133 | INFO | nilm_v3.pipeline.pooled_task | [800080270778_4200903422131] 时间过滤 stage=train include=[['2026-05-21', '2026-06-08'], ['2026-07-01', '2026-07-08']] exclude=[] before={'n_points': 6766, 'start': '2026-05-21T00:00:00', 'end': '2026-08-03T11:15:00'} after={'n_points': 2592, 'start': '2026-05-21T00:00:00', 'end': '2026-07-08T23:45:00'}
+2026-12-15 18:55:45,316 | INFO | nilm_v3.pipeline.pooled_task | [800080270778_4200903422131] PT/CT 校正 pt=100 ct=160（综合 1.6e+04，功率转 kW）
+2026-12-15 18:55:45,385 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 11 行
+2026-12-15 18:55:45,553 | INFO | nilm_v3.pipeline.pooled_task | [800080270778_4200903422131] 预处理输出 stage=train coverage={'n_points': 2581, 'start': '2026-05-21T01:15:00', 'end': '2026-07-08T23:45:00'}
+2026-12-15 18:55:45,946 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:45,947 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:45,949 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:46,018 | INFO | nilm_v3.pipeline.pooled_task | [800080270815_4206668913762] 丢弃无效分路通道 ['p1']（仅保留 ['p2']）
+2026-12-15 18:55:46,042 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 9024（分路覆盖率 100.00%，Jaccard 95.92%）
+2026-12-15 18:55:46,055 | INFO | nilm_v3.pipeline.pooled_task | [800080270815_4206668913762] 时间过滤 stage=train include=[['2026-06-01', '2026-07-15']] exclude=[] before={'n_points': 9024, 'start': '2026-05-12T00:00:00', 'end': '2026-08-17T23:45:00'} after={'n_points': 4224, 'start': '2026-06-01T00:00:00', 'end': '2026-07-15T23:45:00'}
+2026-12-15 18:55:46,434 | INFO | nilm_v3.pipeline.pooled_task | [800080270815_4206668913762] PT/CT 校正 pt=100 ct=80（综合 8000，功率转 kW）
+2026-12-15 18:55:46,580 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 13 行
+2026-12-15 18:55:46,767 | INFO | nilm_v3.pipeline.pooled_task | [800080270815_4206668913762] 预处理输出 stage=train coverage={'n_points': 4211, 'start': '2026-06-01T01:15:00', 'end': '2026-07-15T23:45:00'}
+2026-12-15 18:55:47,019 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:47,020 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:47,022 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:47,099 | WARNING | nilm_v3.preprocess.clean | 清洗后仍有 8178 个 NaN（长缺口，将在样本构建时剔除，§10）
+2026-12-15 18:55:47,100 | INFO | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] 丢弃无效分路通道 ['p2']（仅保留 ['p1']）
+2026-12-15 18:55:47,117 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 8160（分路覆盖率 100.00%，Jaccard 95.51%）
+2026-12-15 18:55:47,121 | INFO | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] 时间过滤 stage=train include=[['2025-07-10', '2026-07-23']] exclude=[] before={'n_points': 8160, 'start': '2026-05-21T00:00:00', 'end': '2026-08-17T23:45:00'} after={'n_points': 6048, 'start': '2026-05-21T00:00:00', 'end': '2026-07-23T23:45:00'}
+2026-12-15 18:55:47,129 | WARNING | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] 剔除无效天 3 天
+2026-12-15 18:55:47,580 | WARNING | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] day_gate 剔除非双达标天 1 天
+2026-12-15 18:55:47,586 | INFO | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] PT/CT 校正 pt=100 ct=120（综合 1.2e+04，功率转 kW）
+2026-12-15 18:55:47,701 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 15 行
+2026-12-15 18:55:47,975 | INFO | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] 预处理输出 stage=train coverage={'n_points': 5649, 'start': '2026-05-21T01:15:00', 'end': '2026-07-22T23:45:00'}
+2026-12-15 18:55:48,180 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:48,181 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:48,184 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-15 18:55:48,266 | INFO | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] 丢弃无效分路通道 ['p1', 'p2', 'p5', 'p6', 'p7', 'p8', 'p9']（仅保留 ['p3', 'p4']）
+2026-12-15 18:55:48,304 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 6720（分路覆盖率 90.91%，Jaccard 86.42%）
+2026-12-15 18:55:48,315 | INFO | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] 时间过滤 stage=train include=[['2026-06-24', '2026-08-03']] exclude=[] before={'n_points': 6720, 'start': '2026-06-12T00:00:00', 'end': '2026-08-24T23:45:00'} after={'n_points': 3552, 'start': '2026-06-24T00:00:00', 'end': '2026-08-03T23:45:00'}
+2026-12-15 18:55:48,333 | WARNING | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] 剔除无效天 6 天
+2026-12-15 18:55:48,589 | WARNING | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] day_gate 剔除非双达标天 1 天
+2026-12-15 18:55:48,592 | INFO | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] PT/CT 校正 pt=100 ct=160（综合 1.6e+04，功率转 kW）
+2026-12-15 18:55:48,685 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 5 行
+2026-12-15 18:55:48,884 | INFO | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] 预处理输出 stage=train coverage={'n_points': 2875, 'start': '2026-07-01T01:15:00', 'end': '2026-08-03T23:45:00'}
+2026-12-15 18:55:50,261 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200903422131] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 18:55:53,226 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:55:53,375 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：17 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:55:53,443 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+D:\Anaconda\envs\nilm_v3\Lib\site-packages\torch\nn\functional.py:5504: UserWarning: 1Torch was not compiled with flash attention. (Triggered internally at ..\aten\src\ATen\native\transformers\cuda\sdp_utils.cpp:455.)
+  attn_output = scaled_dot_product_attention(q, k, v, attn_mask, dropout_p, is_causal)
+2026-12-15 18:56:23,296 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 26（best val_loss=0.202958）
+2026-12-15 18:56:45,781 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:56:45,783 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:56:45,845 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:56:45,846 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:56:46,772 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206605257290] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 18:56:47,314 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:56:47,322 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：20 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:56:47,397 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:57:37,905 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 50（best val_loss=0.095757）
+2026-12-15 18:57:48,419 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:57:48,421 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:57:48,527 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:57:48,529 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:57:49,630 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206626113953] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 18:57:50,050 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:57:50,058 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：19 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:57:50,126 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:58:14,563 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 22（best val_loss=0.227081）
+2026-12-15 18:58:38,003 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:58:38,004 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:58:38,057 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:58:38,058 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:58:39,052 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206666832809] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 18:58:39,690 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:58:39,698 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：17 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:58:39,761 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:59:27,788 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 47（best val_loss=0.136113）
+2026-12-15 18:59:41,533 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:59:41,535 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:59:41,643 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:59:41,645 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:59:43,075 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206668913762] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 18:59:43,743 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 18:59:43,752 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：16 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 18:59:43,814 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:01:22,406 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 96（best val_loss=0.109032）
+2026-12-15 19:01:31,370 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:01:31,372 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:01:31,460 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:01:31,462 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:01:32,811 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206814826241] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:01:33,214 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:01:33,223 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：19 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:01:33,312 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:01:58,014 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 22（best val_loss=0.165641）
+2026-12-15 19:02:20,475 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:02:20,476 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:02:20,542 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:02:20,543 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:02:21,349 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206880368269] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:02:21,984 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:02:21,991 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：18 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:02:22,052 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:03:11,046 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 48（best val_loss=0.053753）
+2026-12-15 19:03:26,377 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:03:26,379 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:03:26,480 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:03:26,483 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:03:36,632 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200008006073] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:03:39,046 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200008006073] ridge train pooled_macro F1=0.8231 R2=0.8101
+2026-12-15 19:03:39,102 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200008006073] ridge val pooled_macro F1=0.7693 R2=0.6981
+2026-12-15 19:03:40,898 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200008006073] ridge test pooled_macro F1=0.9230 R2=-1.5272
+2026-12-15 19:03:40,993 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:03:41,004 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：21 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:03:41,108 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:12,342 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 25（best val_loss=0.185378）
+2026-12-15 19:04:22,804 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:22,805 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:26,551 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:26,552 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:26,635 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:26,637 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:26,824 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:26,826 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:27,150 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:27,151 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:27,246 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:27,247 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:27,288 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:27,289 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:27,437 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:27,438 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:27,487 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:27,488 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:27,754 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:27,755 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:27,823 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:27,825 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:28,071 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:28,072 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:28,123 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:28,124 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:28,250 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:28,251 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:28,332 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:28,333 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:28,540 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:28,541 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:28,608 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:28,611 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:28,913 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:28,914 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:28,974 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:28,975 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:29,027 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:29,028 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:29,624 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:29,626 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：21 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:30,127 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:30,130 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：21 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:30,771 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200008006073] transformer train pooled_macro F1=0.9437 R2=0.8969
+2026-12-15 19:04:30,774 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:30,777 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:30,891 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:30,893 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:31,065 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200008006073] transformer val pooled_macro F1=0.9136 R2=0.7892
+2026-12-15 19:04:31,066 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:31,068 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:31,201 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:31,203 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:33,438 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200008006073] transformer test pooled_macro F1=0.9456 R2=0.1266
+2026-12-15 19:04:35,463 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200008006073] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:04:36,688 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:04:36,706 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：17 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:04:36,811 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:05:05,774 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 26（best val_loss=0.202958）
+2026-12-15 19:05:27,697 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:05:27,698 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:05:27,832 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:05:27,835 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:05:29,614 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206605257290] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:05:30,373 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:05:30,383 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：24 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:05:30,457 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:05:56,687 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 22（best val_loss=0.226439）
+2026-12-15 19:06:19,912 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:06:19,914 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:06:20,011 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:06:20,012 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:06:21,514 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206626113953] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:06:21,954 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:06:21,963 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：23 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:06:22,049 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:06:55,806 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 27（best val_loss=0.218938）
+2026-12-15 19:07:06,486 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:07:06,487 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:07:06,540 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:07:06,541 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:07:07,642 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206666832809] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:07:08,354 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:07:08,375 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：21 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:07:08,498 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:07:38,240 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 24（best val_loss=0.210620）
+2026-12-15 19:07:53,254 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:07:53,256 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:07:53,336 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:07:53,337 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:07:54,494 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206668913762] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:07:55,162 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:07:55,169 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：20 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:07:55,242 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:08:21,540 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 23（best val_loss=0.219548）
+2026-12-15 19:08:45,391 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:08:45,392 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:08:45,483 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:08:45,485 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:08:47,007 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206814826241] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:08:47,481 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:08:47,497 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：23 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:08:47,585 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:09:38,945 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 41（best val_loss=0.160740）
+2026-12-15 19:09:47,373 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:09:47,374 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:09:47,443 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:09:47,447 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:09:48,466 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206880368269] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:09:49,179 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:09:49,186 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：22 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:09:49,258 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:11:12,450 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 73（best val_loss=0.082746）
+2026-12-15 19:11:22,130 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:11:22,131 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:11:22,244 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:11:22,245 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:11:33,461 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200903422131] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:11:36,077 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200903422131] ridge train pooled_macro F1=0.8230 R2=0.7799
+2026-12-15 19:11:36,161 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200903422131] ridge val pooled_macro F1=0.7754 R2=0.6647
+2026-12-15 19:11:36,910 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200903422131] ridge test pooled_macro F1=0.9162 R2=0.5001
+2026-12-15 19:11:37,039 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:11:37,048 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：25 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:11:37,133 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:13,495 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 26（best val_loss=0.239392）
+2026-12-15 19:12:30,531 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:30,533 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:34,343 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:34,344 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:34,440 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:34,441 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:34,551 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:34,552 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:34,820 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:34,822 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:34,918 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:34,919 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:34,959 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:34,960 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:35,060 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:35,062 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:35,108 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:35,109 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:35,363 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:35,364 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:35,430 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:35,431 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:35,747 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:35,751 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:35,833 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:35,834 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:36,095 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:36,096 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:36,195 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:36,196 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:36,539 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:36,540 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:36,604 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:36,605 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:36,917 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:36,918 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:37,031 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:37,032 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:37,089 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:37,090 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:37,775 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:37,778 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：25 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:38,346 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:38,349 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：25 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:39,142 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200903422131] transformer train pooled_macro F1=0.9686 R2=0.8649
+2026-12-15 19:12:39,143 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:39,144 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:39,262 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:39,265 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:39,471 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200903422131] transformer val pooled_macro F1=0.9299 R2=0.7752
+2026-12-15 19:12:39,471 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:39,473 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:39,530 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:39,531 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:40,471 | INFO | nilm_v3.pipeline.pooled_task | [hold_4200903422131] transformer test pooled_macro F1=0.9096 R2=0.7979
+2026-12-15 19:12:42,128 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200008006073] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:12:42,925 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:12:42,934 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：20 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:12:43,022 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:13:21,898 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 38（best val_loss=0.124809）
+2026-12-15 19:13:42,692 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:13:42,694 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:13:42,814 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:13:42,815 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:13:44,458 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200903422131] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:13:44,933 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:13:44,954 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：24 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:13:45,056 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:14:10,943 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 22（best val_loss=0.226439）
+2026-12-15 19:14:34,138 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:14:34,141 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:14:34,229 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:14:34,232 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:14:35,481 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206626113953] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:14:35,935 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:14:35,943 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：26 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:14:36,059 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:15:10,459 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 28（best val_loss=0.225567）
+2026-12-15 19:15:19,356 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:15:19,357 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:15:19,417 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:15:19,421 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:15:20,454 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206666832809] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:15:21,216 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:15:21,225 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：24 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:15:21,297 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:16:04,206 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 39（best val_loss=0.174037）
+2026-12-15 19:16:32,232 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:16:32,233 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:16:32,314 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:16:32,315 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:16:33,433 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206668913762] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:16:34,027 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:16:34,036 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：23 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:16:34,104 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:16:58,414 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 22（best val_loss=0.285216）
+2026-12-15 19:17:07,762 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:17:07,763 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:17:07,859 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:17:07,860 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:17:09,055 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206814826241] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:17:09,466 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:17:09,474 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：26 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:17:09,545 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:17:58,417 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 41（best val_loss=0.175849）
+2026-12-15 19:18:06,385 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:18:06,386 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:18:06,446 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:18:06,448 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:18:07,639 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206880368269] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:18:08,286 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:18:08,294 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：25 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:18:08,362 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:19:30,998 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 75（best val_loss=0.085261）
+2026-12-15 19:19:38,970 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:19:38,972 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:19:39,076 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:19:39,077 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:19:49,174 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206605257290] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:19:51,669 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206605257290] ridge train pooled_macro F1=0.8155 R2=0.7288
+2026-12-15 19:19:51,728 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206605257290] ridge val pooled_macro F1=0.7572 R2=0.6651
+2026-12-15 19:19:52,761 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206605257290] ridge test pooled_macro F1=0.8870 R2=0.4619
+2026-12-15 19:19:52,829 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:19:52,839 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：28 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:19:52,919 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：12 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:23,659 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 68（best val_loss=0.161405）
+2026-12-15 19:21:34,071 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:34,072 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:37,745 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:37,748 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:37,830 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:37,832 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:38,014 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:38,015 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:38,140 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:38,141 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:38,306 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:38,307 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:38,396 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:38,397 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:38,578 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:38,579 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:38,728 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:38,729 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:39,030 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:39,031 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:39,117 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:39,118 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:39,284 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:39,286 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:39,424 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:39,425 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:39,635 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:39,636 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:39,807 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:39,809 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:40,339 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:40,340 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:40,409 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:40,410 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:40,682 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:40,683 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:40,806 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:40,809 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:40,896 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:40,899 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:41,450 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:41,453 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：28 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:42,031 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:42,038 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：28 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:42,746 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206605257290] transformer train pooled_macro F1=0.9610 R2=0.9564
+2026-12-15 19:21:42,747 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:42,749 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：12 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:42,876 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:42,877 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：12 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:43,063 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206605257290] transformer val pooled_macro F1=0.8949 R2=0.8256
+2026-12-15 19:21:43,064 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:43,065 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:43,154 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:43,156 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:44,595 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206605257290] transformer test pooled_macro F1=0.9506 R2=0.7825
+2026-12-15 19:21:46,384 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200008006073] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:21:47,447 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:21:47,455 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：19 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:21:47,540 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:22:12,524 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 22（best val_loss=0.227081）
+2026-12-15 19:22:36,592 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:22:36,594 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:22:36,740 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:22:36,742 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:22:38,546 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200903422131] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:22:39,148 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:22:39,157 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：23 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:22:39,269 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:23:13,925 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 27（best val_loss=0.218938）
+2026-12-15 19:23:24,371 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:23:24,373 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:23:24,429 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:23:24,431 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:23:25,389 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206605257290] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:23:26,004 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:23:26,012 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：26 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:23:26,111 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:24:00,379 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 28（best val_loss=0.225567）
+2026-12-15 19:24:09,499 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:24:09,500 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:24:09,591 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:24:09,594 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:24:10,890 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206666832809] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:24:11,715 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:24:11,723 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：23 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:24:11,871 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:24:56,749 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 37（best val_loss=0.212096）
+2026-12-15 19:25:05,314 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:25:05,316 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:25:05,397 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:25:05,399 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:25:06,779 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206668913762] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:25:07,448 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:25:07,457 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：22 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:25:07,533 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:25:38,977 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 27（best val_loss=0.297891）
+2026-12-15 19:25:51,479 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:25:51,480 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:25:51,572 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:25:51,573 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:25:52,865 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206814826241] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:25:53,402 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:25:53,411 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：25 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:25:53,508 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:26:35,989 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 33（best val_loss=0.155420）
+2026-12-15 19:26:44,524 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:26:44,525 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:26:44,579 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:26:44,580 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:26:45,499 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206880368269] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:26:46,241 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:26:46,260 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：24 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:26:46,342 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:27:33,397 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 41（best val_loss=0.075435）
+2026-12-15 19:27:41,870 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:27:41,872 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:27:41,987 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:27:41,988 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:27:52,564 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206626113953] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:27:54,883 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206626113953] ridge train pooled_macro F1=0.7997 R2=0.7705
+2026-12-15 19:27:54,946 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206626113953] ridge val pooled_macro F1=0.7384 R2=0.5985
+2026-12-15 19:27:55,553 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206626113953] ridge test pooled_macro F1=0.9103 R2=0.8066
+2026-12-15 19:27:55,636 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:27:55,644 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：27 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:27:55,729 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：12 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:24,503 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 21（best val_loss=0.287102）
+2026-12-15 19:28:44,319 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:44,320 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:47,812 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:47,814 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:47,904 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:47,905 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:48,035 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:48,037 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:48,253 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:48,254 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:48,368 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:48,369 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:48,408 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:48,409 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:48,607 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:48,609 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:48,690 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:48,691 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:48,958 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:48,959 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:49,004 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:49,005 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:49,094 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:49,096 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:49,165 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:49,166 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:49,344 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:49,345 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:49,437 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:49,438 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:49,671 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:49,672 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:49,720 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:49,721 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:50,036 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:50,038 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:50,103 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:50,104 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:50,157 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:50,158 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:50,789 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:50,792 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：27 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:51,340 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:51,343 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：27 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:52,044 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206626113953] transformer train pooled_macro F1=0.9266 R2=0.7106
+2026-12-15 19:28:52,045 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:52,047 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：12 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:52,156 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:52,157 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：12 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:52,336 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206626113953] transformer val pooled_macro F1=0.8875 R2=0.6847
+2026-12-15 19:28:52,337 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:52,338 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:52,387 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:52,388 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:53,158 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206626113953] transformer test pooled_macro F1=0.9712 R2=0.8836
+2026-12-15 19:28:54,928 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200008006073] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:28:55,780 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:28:55,789 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：17 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:28:55,853 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:30:05,547 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 68（best val_loss=0.128295）
+2026-12-15 19:30:12,387 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:30:12,389 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:30:12,507 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:30:12,509 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:30:14,049 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200903422131] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:30:14,485 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:30:14,493 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：21 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:30:14,603 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:30:42,970 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 24（best val_loss=0.210620）
+2026-12-15 19:30:57,559 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:30:57,560 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:30:57,630 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:30:57,633 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:30:58,811 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206605257290] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:30:59,646 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:30:59,654 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：24 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:30:59,729 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:31:43,568 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 39（best val_loss=0.174037）
+2026-12-15 19:32:11,262 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:32:11,264 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:32:11,348 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:32:11,350 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:32:12,467 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206626113953] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:32:12,857 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:32:12,866 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：23 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:32:12,959 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:32:56,941 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 37（best val_loss=0.212096）
+2026-12-15 19:33:05,524 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:33:05,526 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:33:05,578 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:33:05,580 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:33:06,483 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206668913762] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:33:07,262 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:33:07,275 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：20 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:33:07,414 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:33:32,906 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 23（best val_loss=0.254472）
+2026-12-15 19:33:43,955 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:33:43,957 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:33:44,073 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:33:44,075 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:33:45,414 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206814826241] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:33:46,056 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:33:46,064 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：23 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:33:46,156 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:34:56,116 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 59（best val_loss=0.198516）
+2026-12-15 19:35:05,081 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:35:05,082 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:35:05,134 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:35:05,135 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:35:06,045 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206880368269] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:35:06,661 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:35:06,669 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：22 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:35:06,736 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:35:59,714 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 49（best val_loss=0.094799）
+2026-12-15 19:36:07,678 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:36:07,682 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:36:07,790 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:36:07,791 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:36:19,168 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206666832809] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:36:22,012 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206666832809] ridge train pooled_macro F1=0.8210 R2=0.7509
+2026-12-15 19:36:22,066 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206666832809] ridge val pooled_macro F1=0.7551 R2=0.6458
+2026-12-15 19:36:23,316 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206666832809] ridge test pooled_macro F1=0.6567 R2=0.5975
+2026-12-15 19:36:23,381 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:36:23,389 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：25 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:36:23,493 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:05,417 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 32（best val_loss=0.156491）
+2026-12-15 19:37:14,162 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:14,163 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:17,450 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:17,451 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:17,511 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:17,514 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:17,779 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:17,781 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:17,958 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:17,959 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:18,060 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:18,061 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:18,156 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:18,158 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:18,375 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:18,376 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:18,462 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:18,463 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:18,663 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:18,665 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:18,776 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:18,777 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:19,018 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:19,019 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:19,175 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:19,176 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:19,385 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:19,387 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:19,587 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:19,588 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:19,968 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:19,969 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:20,066 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:20,068 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:20,352 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:20,353 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:20,454 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:20,455 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:20,537 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:20,541 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:21,214 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:21,217 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：25 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:21,796 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:21,802 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：25 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:22,551 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206666832809] transformer train pooled_macro F1=0.9417 R2=0.9084
+2026-12-15 19:37:22,552 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:22,553 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:22,665 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:22,666 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:22,846 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206666832809] transformer val pooled_macro F1=0.9002 R2=0.8107
+2026-12-15 19:37:22,847 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:22,848 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:22,926 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:22,928 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:24,079 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206666832809] transformer test pooled_macro F1=0.8767 R2=-0.1243
+2026-12-15 19:37:26,020 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200008006073] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:37:26,916 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:37:26,924 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：16 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:37:26,988 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:39:05,694 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 96（best val_loss=0.109032）
+2026-12-15 19:39:14,942 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:39:14,944 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:39:15,088 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:39:15,089 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:39:16,915 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200903422131] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:39:17,396 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:39:17,405 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：20 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:39:17,494 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:39:44,268 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 23（best val_loss=0.219548）
+2026-12-15 19:40:07,485 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:40:07,487 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:40:07,545 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:40:07,547 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:40:08,607 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206605257290] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:40:09,191 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:40:09,199 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：23 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:40:09,308 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:40:34,614 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 22（best val_loss=0.285216）
+2026-12-15 19:40:44,151 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:40:44,153 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:40:44,248 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:40:44,249 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:40:45,735 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206626113953] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:40:46,321 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:40:46,329 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：22 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:40:46,421 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:41:18,468 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 27（best val_loss=0.297891）
+2026-12-15 19:41:31,189 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:41:31,190 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:41:31,252 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:41:31,253 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:41:32,170 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206666832809] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:41:32,907 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:41:32,914 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：20 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:41:32,993 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:41:59,222 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 23（best val_loss=0.254472）
+2026-12-15 19:42:10,547 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:42:10,548 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:42:10,638 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:42:10,642 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:42:11,872 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206814826241] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:42:12,386 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:42:12,396 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：22 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:42:12,483 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:42:39,150 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 22（best val_loss=0.151388）
+2026-12-15 19:42:58,357 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:42:58,359 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:42:58,420 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:42:58,422 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:42:59,334 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206880368269] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:43:00,056 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:43:00,066 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：21 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:43:00,134 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:43:49,313 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 45（best val_loss=0.072318）
+2026-12-15 19:43:59,707 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:43:59,709 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:43:59,800 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:43:59,802 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:44:10,824 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206668913762] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:44:13,205 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206668913762] ridge train pooled_macro F1=0.8166 R2=0.7495
+2026-12-15 19:44:13,260 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206668913762] ridge val pooled_macro F1=0.7415 R2=0.6330
+2026-12-15 19:44:14,726 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206668913762] ridge test pooled_macro F1=0.8037 R2=0.7997
+2026-12-15 19:44:14,789 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:44:14,798 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：24 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:44:14,898 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:44:45,704 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 23（best val_loss=0.226434）
+2026-12-15 19:45:05,158 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:05,159 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:08,880 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:08,881 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:08,970 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:08,971 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:09,146 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:09,147 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:09,398 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:09,399 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:09,524 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:09,525 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:09,575 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:09,578 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:09,738 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:09,739 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:09,780 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:09,781 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:10,094 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:10,095 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:10,172 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:10,173 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:10,445 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:10,447 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:10,494 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:10,495 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:10,596 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:10,598 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:10,719 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:10,722 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:11,050 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:11,051 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:11,101 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:11,102 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:11,366 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:11,367 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:11,443 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:11,444 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:11,497 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:11,498 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:12,177 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:12,180 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：24 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:12,689 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:12,692 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：24 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:13,335 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206668913762] transformer train pooled_macro F1=0.9501 R2=0.8475
+2026-12-15 19:45:13,336 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:13,338 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:13,440 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:13,442 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:13,623 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206668913762] transformer val pooled_macro F1=0.9245 R2=0.7933
+2026-12-15 19:45:13,624 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:13,625 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:13,735 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:13,737 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:15,131 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206668913762] transformer test pooled_macro F1=0.9080 R2=0.7882
+2026-12-15 19:45:17,061 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200008006073] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:45:18,084 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:45:18,092 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：19 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:18,160 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:45:43,025 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 22（best val_loss=0.165641）
+2026-12-15 19:46:05,468 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:46:05,470 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:46:05,614 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:46:05,617 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:46:07,274 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200903422131] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:46:07,721 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:46:07,729 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：23 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:46:07,807 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:47:00,424 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 41（best val_loss=0.160740）
+2026-12-15 19:47:08,863 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:47:08,864 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:47:08,927 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:47:08,929 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:47:10,049 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206605257290] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:47:10,729 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:47:10,750 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：26 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:47:10,866 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:48:01,312 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 41（best val_loss=0.175849）
+2026-12-15 19:48:09,225 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:48:09,226 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:48:09,309 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:48:09,311 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:48:10,548 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206626113953] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:48:11,017 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:48:11,025 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：25 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:48:11,109 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:48:52,457 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 33（best val_loss=0.155420）
+2026-12-15 19:49:00,862 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:49:00,863 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:49:00,916 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:49:00,918 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:49:01,942 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206666832809] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:49:02,648 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:49:02,657 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：23 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:49:02,731 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:50:13,730 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 59（best val_loss=0.198516）
+2026-12-15 19:50:23,266 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:50:23,268 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:50:23,359 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:50:23,360 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:50:24,520 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206668913762] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:50:25,194 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:50:25,202 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：22 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:50:25,294 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:50:52,200 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 22（best val_loss=0.151388）
+2026-12-15 19:51:11,962 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:51:11,963 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:51:12,085 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:51:12,087 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:51:13,503 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206880368269] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:51:14,347 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:51:14,358 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：24 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:51:14,436 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:51:48,711 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 29（best val_loss=0.109341）
+2026-12-15 19:51:56,546 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:51:56,547 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:51:56,637 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:51:56,638 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:52:07,549 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206814826241] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:52:10,186 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206814826241] ridge train pooled_macro F1=0.8306 R2=0.8030
+2026-12-15 19:52:10,244 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206814826241] ridge val pooled_macro F1=0.7844 R2=0.7441
+2026-12-15 19:52:10,959 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206814826241] ridge test pooled_macro F1=0.9363 R2=0.2284
+2026-12-15 19:52:11,028 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:52:11,037 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：27 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:52:11,181 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：12 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:07,654 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 41（best val_loss=0.131659）
+2026-12-15 19:53:17,180 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:17,182 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:21,019 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:21,021 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:21,109 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:21,110 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:21,262 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:21,264 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:21,455 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:21,456 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:21,569 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:21,570 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:21,677 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:21,680 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:21,816 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:21,817 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:21,976 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:21,978 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:22,268 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:22,270 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:22,359 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:22,360 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:22,468 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:22,469 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:22,624 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:22,626 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:22,853 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:22,854 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:23,018 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:23,020 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:23,264 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:23,265 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:23,346 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:23,347 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:23,645 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:23,646 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:23,731 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:23,732 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:23,791 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:23,792 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:24,419 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:24,422 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：27 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:25,050 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:25,054 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：27 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:25,806 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206814826241] transformer train pooled_macro F1=0.9720 R2=0.9384
+2026-12-15 19:53:25,807 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:25,809 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：12 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:25,942 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:25,946 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：12 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:26,171 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206814826241] transformer val pooled_macro F1=0.9377 R2=0.8087
+2026-12-15 19:53:26,172 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:26,173 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:26,223 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:26,225 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:26,956 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206814826241] transformer test pooled_macro F1=0.9422 R2=0.1460
+2026-12-15 19:53:28,642 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200008006073] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:53:29,571 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:53:29,579 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：18 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:53:29,663 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:54:17,793 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 48（best val_loss=0.053753）
+2026-12-15 19:54:32,857 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:54:32,859 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:54:33,001 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:54:33,003 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:54:34,395 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4200903422131] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:54:34,974 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:54:34,982 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：22 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:54:35,053 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:55:42,318 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 59（best val_loss=0.085978）
+2026-12-15 19:55:50,636 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:55:50,637 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:55:50,694 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:55:50,695 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:55:51,642 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206605257290] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:55:52,271 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:55:52,278 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：25 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:55:52,345 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:57:13,124 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 75（best val_loss=0.085261）
+2026-12-15 19:57:21,105 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:57:21,106 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:57:21,221 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:57:21,223 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:57:22,393 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206626113953] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:57:22,912 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:57:22,920 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：24 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:57:22,994 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:58:10,454 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 41（best val_loss=0.075435）
+2026-12-15 19:58:18,828 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:58:18,829 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:58:18,889 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:58:18,890 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:58:19,860 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206666832809] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:58:20,469 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:58:20,477 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：22 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:58:20,572 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:59:13,552 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 49（best val_loss=0.094799）
+2026-12-15 19:59:21,513 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:59:21,515 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:59:21,596 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:59:21,597 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:59:22,852 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206668913762] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 19:59:23,520 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 19:59:23,531 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：21 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 19:59:23,617 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：9 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:00:11,379 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 45（best val_loss=0.072318）
+2026-12-15 20:00:21,327 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:00:21,328 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:00:21,434 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:00:21,435 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：6 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:00:22,782 | INFO | nilm_v3.pipeline.pooled_task | [inner_hold_4206814826241] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 20:00:23,266 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:00:23,274 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：24 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:00:23,382 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：10 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:01:00,662 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 32（best val_loss=0.108886）
+2026-12-15 20:01:08,436 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:01:08,437 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:01:08,495 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:01:08,496 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:01:18,138 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206880368269] pbus_mode=auto 不再训练 raw/scaled 候选模型，使用 fallback=raw
+2026-12-15 20:01:20,597 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206880368269] ridge train pooled_macro F1=0.8367 R2=0.8030
+2026-12-15 20:01:20,649 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206880368269] ridge val pooled_macro F1=0.7705 R2=0.6974
+2026-12-15 20:01:21,852 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206880368269] ridge test pooled_macro F1=0.6959 R2=-0.0991
+2026-12-15 20:01:21,913 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:01:21,922 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：26 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:01:22,026 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:11,936 | INFO | nilm_v3.models.seq | [transformer] 早停于 epoch 39（best val_loss=0.096316）
+2026-12-15 20:02:37,812 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:37,815 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：7 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:41,148 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:41,149 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:41,328 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:41,329 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:41,423 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:41,424 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:41,525 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:41,528 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:41,661 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:41,662 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：2 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:41,757 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:41,758 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:41,951 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:41,952 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:42,097 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:42,098 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:42,403 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:42,405 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：4 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:42,516 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:42,518 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:42,619 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:42,621 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：5 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:42,778 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:42,779 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:42,966 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:42,967 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：8 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:43,126 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:43,127 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：1 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:43,406 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:43,408 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：7 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:43,492 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:43,493 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：7 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:43,557 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:43,558 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：7 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:44,179 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:44,182 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：26 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:44,681 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:44,685 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：26 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:45,321 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206880368269] transformer train pooled_macro F1=0.9787 R2=0.9417
+2026-12-15 20:02:45,322 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:45,324 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:45,438 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:45,440 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：11 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:45,627 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206880368269] transformer val pooled_macro F1=0.9490 R2=0.8284
+2026-12-15 20:02:45,628 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:45,629 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:45,739 | INFO | nilm_v3.models.seq | 检测到 GPU（CUDA）: NVIDIA GeForce RTX 3080，深度模型将使用 GPU 训练/推理
+2026-12-15 20:02:45,743 | INFO | nilm_v3.models.seq | [transformer] 滑窗按时间连续段构造：3 段（步长 0 days 00:15:00，间断处不跨段）
+2026-12-15 20:02:47,296 | INFO | nilm_v3.pipeline.pooled_task | [hold_4206880368269] transformer test pooled_macro F1=0.9590 R2=0.6018
+G0 references prepared; NOT foundation acceptance. Next run fits only B1/Ridge.
+=== exit code: 0 ===

@@ -1,0 +1,116 @@
+
+=== UTF-8 command: ['python', '-u', 'scripts/run_v3_power_foundation.py', '--stage', 'run', '--root', 'outputs_v3/pf01'] ===
+{
+  "schema": "v3_power_foundation/1",
+  "checks": {
+    "eight_groups": true,
+    "rmae_reduced_20pct": true,
+    "sae_reduced_20pct": false,
+    "rescue_two_users": true,
+    "retain_baseline_passes": false,
+    "six_groups_nonworsening": false,
+    "worst_r2_nonworsening": true,
+    "no_worse_ridge_rmae": true,
+    "no_worse_ridge_sae": true,
+    "no_fewer_ridge_passes": true
+  },
+  "foundation_passed": false,
+  "nonworsening_groups": 3,
+  "thresholds": {
+    "relative_error_reduction": 0.2,
+    "rescued_users": 2,
+    "nonworsening_groups": 6,
+    "group_count": 8
+  },
+  "power_release_status": "research_only",
+  "deployment_qualified": false,
+  "state_by_user": {
+    "800080270712_4206880368269": {
+      "tp": 760,
+      "fp": 35,
+      "fn": 12,
+      "tn": 628,
+      "f1": 0.9700063816209317,
+      "recall": 0.9844559585492227,
+      "fpr": 0.05279034690799397
+    },
+    "800080270717_4206605257290": {
+      "tp": 1892,
+      "fp": 9,
+      "fn": 235,
+      "tn": 1699,
+      "f1": 0.9394240317775571,
+      "recall": 0.8895157498824635,
+      "fpr": 0.005269320843091335
+    },
+    "800080270721_4206626113953": {
+      "tp": 75,
+      "fp": 0,
+      "fn": 727,
+      "tn": 1591,
+      "f1": 0.17103762827822122,
+      "recall": 0.09351620947630923,
+      "fpr": 0.0
+    },
+    "800080270734_4206814826241": {
+      "tp": 1071,
+      "fp": 99,
+      "fn": 4,
+      "tn": 1221,
+      "f1": 0.9541202672605791,
+      "recall": 0.9962790697674418,
+      "fpr": 0.075
+    },
+    "800080270753_4206666832809": {
+      "tp": 1796,
+      "fp": 437,
+      "fn": 0,
+      "tn": 1596,
+      "f1": 0.891536361379995,
+      "recall": 1.0,
+      "fpr": 0.21495327102803738
+    },
+    "800080270778_4200903422131": {
+      "tp": 1063,
+      "fp": 0,
+      "fn": 222,
+      "tn": 1296,
+      "f1": 0.9054514480408858,
+      "recall": 0.8272373540856031,
+      "fpr": 0.0
+    },
+    "800080270815_4206668913762": {
+      "tp": 1662,
+      "fp": 111,
+      "fn": 141,
+      "tn": 2297,
+      "f1": 0.9295302013422819,
+      "recall": 0.9217970049916805,
+      "fpr": 0.04609634551495016
+    },
+    "800080270818_4200008006073": {
+      "tp": 2783,
+      "fp": 29,
+      "fn": 185,
+      "tn": 2652,
+      "f1": 0.9629757785467128,
+      "recall": 0.9376684636118598,
+      "fpr": 0.01081685938082805
+    },
+    "800080270828_4206880368269": {
+      "tp": 1394,
+      "fp": 63,
+      "fn": 91,
+      "tn": 1327,
+      "f1": 0.947654656696125,
+      "recall": 0.9387205387205387,
+      "fpr": 0.045323741007194246
+    }
+  },
+  "state_scope": "unchanged original formal-fold policy trace; standalone deployment not replayed",
+  "execution_completed": true,
+  "state_trace_unchanged": true,
+  "standalone_deployment_state_replayed": false,
+  "note": "Foundation acceptance is development evidence, not deployment. No B2 or tuning."
+}
+=== exit code: 0 ===
