@@ -43,6 +43,23 @@ def choose_checkpoint(scores, constraints, epochs):
     return min(names, key=lambda name: ranks[name]), ranks
 
 
+def choose_independent_checkpoint(scores, constraints, epochs):
+    # A new Encoder must rescue at least one held user, retain all OFF passes,
+    # and not worsen either macro error. Never trade known passing users away.
+    _, ranks = choose_checkpoint(scores, constraints, epochs)
+    users = set(scores['off'])
+    if any(set(values) != users for values in scores.values()):
+        raise ValueError('independent checkpoint user coverage mismatch')
+    passing = lambda values: {u for u, v in values.items() if constraint_rank({u:v}, constraints)[1]}
+    baseline_pass = passing(scores['off'])
+    eligible = ['off']
+    for name in checkpoint_candidates(epochs)[1:]:
+        if (baseline_pass <= passing(scores[name]) and ranks[name][0] < ranks['off'][0]
+                and ranks[name][2] <= ranks['off'][2] and ranks[name][3] <= ranks['off'][3]):
+            eligible.append(name)
+    return min(eligible, key=lambda name: ranks[name]), ranks
+
+
 def verify_fixed_budget(run, epoch):
     ledger = json.loads((run/'transformer_adapter_training.json').read_text())
     task = ledger['tasks']['power']
@@ -51,7 +68,7 @@ def verify_fixed_budget(run, epoch):
         raise ValueError('fixed checkpoint budget/identity mismatch')
 
 
-def verify_pair(off, residual, limit=.1):
+def verify_pair(off, residual, limit=.1, strict_state=False):
     for file in ['transformer_fit_identity.json']:
         if json.loads((off/file).read_text()) != json.loads((residual/file).read_text()):
             raise ValueError('selection candidate pretraining identity mismatch')
@@ -77,6 +94,8 @@ def verify_pair(off, residual, limit=.1):
         if k == 'raw_power':
             continue
         if k in {'reference_power', 'probability'}:
+            if strict_state and not np.array_equal(x[k].to_numpy(), y[k].to_numpy(), equal_nan=True):
+                raise ValueError('independent power encoder changed state/reference outputs: '+k)
             if not np.allclose(x[k], y[k], rtol=1e-7, atol=1e-7, equal_nan=True):
                 raise ValueError('selection reference mismatch: '+k)
         elif not x[k].equals(y[k]):
@@ -93,6 +112,8 @@ def run_selected_fold(pre, train_users, outer_users, cfg, out, tag, trainer, ver
     groups = pooled['power_development']['training_selection_groups']
     plan = selection_plan(train_users, outer_users, pooled['site_groups'], groups)
     schedule = pooled['power_development'].get('selection_epochs')
+    if settings.get('power_independent_encoder') and not schedule:
+        raise ValueError('independent power encoder requires predeclared fixed budgets')
     names = checkpoint_candidates(schedule) if schedule else ['off', 'residual']
     if schedule and max(schedule) > int(settings.get('adapter_epochs', 30)):
         raise ValueError('selection epoch exceeds adapter_epochs')
@@ -126,7 +147,7 @@ def run_selected_fold(pre, train_users, outer_users, cfg, out, tag, trainer, ver
         baseline = fit(tr, held, 'off', root, 'off')
         for name in names[1:]:
             residual = fit(tr, held, name, root, name)
-            verify_pair(baseline, residual, settings.get('power_residual_limit', .1))
+            verify_pair(baseline, residual, settings.get('power_residual_limit', .1), strict_state=bool(settings.get('power_independent_encoder')))
         roles.append(dict(group=group, fit_users=tr, selection_users=held))
         for name in names:
             run = root/name
@@ -136,7 +157,10 @@ def run_selected_fold(pre, train_users, outer_users, cfg, out, tag, trainer, ver
                 raise ValueError('selection evidence does not match held group')
             scores[name].update(user_power_score(part.truth/part.cap, part.raw_power/part.cap, part.user_key))
     constraints = pooled.get('power_constraints', pooled.get('group_oof', {}))
-    chosen, ranks = choose_checkpoint(scores, constraints, schedule) if schedule else choose_candidate(scores, constraints)
+    if settings.get('power_independent_encoder'):
+        chosen, ranks = choose_independent_checkpoint(scores, constraints, schedule)
+    else:
+        chosen, ranks = choose_checkpoint(scores, constraints, schedule) if schedule else choose_candidate(scores, constraints)
     # Freeze the choice BEFORE evaluating the outer development group.
     decision = dict(schema='v3_training_group_selection/2' if schedule else 'v3_training_group_selection/1', selected=chosen,
         candidates=names, roles=roles, per_user=scores,
@@ -145,6 +169,9 @@ def run_selected_fold(pre, train_users, outer_users, cfg, out, tag, trainer, ver
         selection_labels='outer_training_pool_held_groups_only',
         epoch_selection='training_pool_groups_fixed_budget' if schedule else 'fit_users_validation_model_dates', outer_users=outer_users,
         note='research_only; outer development labels are not consulted for selection')
+    if settings.get('power_independent_encoder'):
+        decision['power_selection_guard'] = 'rescue_held_user_retain_off_passes_macro_errors_nonincreasing'
+    decision['independent_power_encoder'] = bool(settings.get('power_independent_encoder', False))
     decision['residual_condition'] = settings.get('power_residual_condition', 'full')
     if schedule:
         decision.update(constraints={k:float(constraints.get(k,v)) for k,v in [('accept_max_relative_mae',.1),('accept_max_sae',.3),('accept_min_r2',0.)]}, selection_epochs=schedule, selected_epoch=0 if chosen=='off' else int(chosen.split('_')[1]),
@@ -156,6 +183,6 @@ def run_selected_fold(pre, train_users, outer_users, cfg, out, tag, trainer, ver
     selected = baseline
     if chosen != 'off':
         selected = fit(train_users, outer_users, chosen, final_root, chosen)
-        verify_pair(baseline, selected, settings.get('power_residual_limit', .1))
+        verify_pair(baseline, selected, settings.get('power_residual_limit', .1), strict_state=bool(settings.get('power_independent_encoder')))
     shutil.copytree(selected, out/tag)
     (out/tag/'training_group_selection.json').write_text(json.dumps(decision, indent=2), encoding='utf-8')

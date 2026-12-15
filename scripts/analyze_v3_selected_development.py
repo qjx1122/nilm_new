@@ -11,7 +11,7 @@ import sys
 import tempfile
 import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from nilm.v3_runtime.pipeline.training_group_selection import choose_candidate, choose_checkpoint, checkpoint_candidates, selection_plan, verify_pair, verify_fixed_budget
+from nilm.v3_runtime.pipeline.training_group_selection import choose_candidate, choose_checkpoint, choose_independent_checkpoint, checkpoint_candidates, selection_plan, verify_pair, verify_fixed_budget
 from nilm.v3_runtime.models.power_objective import user_power_score
 from analyze_v3_development_results import metrics, write_csv
 
@@ -42,6 +42,8 @@ def main():
             if decision['outer_users']!=fold['development_users']:raise ValueError('Outer role mismatch')
             if decision['roles']!=[dict(group=g,fit_users=tr,selection_users=te) for tr,te,g in plan]:
                 raise ValueError('Selection role mismatch')
+            if decision.get('independent_power_encoder', False) != dm.get('independent_power_encoder', False):
+                raise ValueError('Independent power encoder declaration mismatch')
             if decision.get('residual_condition', 'full') != dm.get('residual_condition', 'full'):
                 raise ValueError('Residual condition declaration mismatch')
             schedule=dm.get('selection_epochs')
@@ -59,7 +61,7 @@ def main():
                         for file in ['transformer_fit_identity.json','transformer_pretraining_snapshot.json','development_predictions.csv']:
                             (dest/file).write_bytes(z.read(stem+candidate+'/'+file))
                     for candidate in candidates[1:]:
-                        verify_pair(Path(tmp)/'off',Path(tmp)/candidate,decision['residual_limit'])
+                        verify_pair(Path(tmp)/'off',Path(tmp)/candidate,decision['residual_limit'], strict_state=dm.get('independent_power_encoder', False))
                         import pandas as pd
                         base=pd.read_csv(Path(tmp)/'off/development_predictions.csv')
                         trial=pd.read_csv(Path(tmp)/candidate/'development_predictions.csv')
@@ -97,7 +99,12 @@ def main():
                         if not math.isclose(value,decision['per_user'][candidate][user][key],rel_tol=1e-8,abs_tol=1e-8):
                             raise ValueError('Selection metric recomputation mismatch')
             # Decision ranks use the unchanged default constraints in the explicit profile.
-            selected,ranks=choose_checkpoint(decision['per_user'],decision.get('constraints',{}),schedule) if schedule else choose_candidate(decision['per_user'],{})
+            if dm.get('independent_power_encoder', False):
+                if decision.get('power_selection_guard') != 'rescue_held_user_retain_off_passes_macro_errors_nonincreasing':
+                    raise ValueError('Independent power selection guard missing')
+                selected,ranks=choose_independent_checkpoint(decision['per_user'],decision.get('constraints',{}),schedule)
+            else:
+                selected,ranks=choose_checkpoint(decision['per_user'],decision.get('constraints',{}),schedule) if schedule else choose_candidate(decision['per_user'],{})
             if schedule and decision['selected_epoch']!=(0 if selected=='off' else int(selected.split('_')[1])):
                 raise ValueError('Selected epoch differs from selected candidate')
             if decision['selected']!=selected or decision['ranks']!={k:list(v) for k,v in ranks.items()}:
@@ -105,6 +112,15 @@ def main():
             held={u for _,te,_ in plan for u in te}
             for candidate in candidates:
                 if set(decision['per_user'][candidate])!=held:raise ValueError('Selection user coverage mismatch')
+            if dm.get('independent_power_encoder', False) and selected != 'off':
+                outer_stem='artifacts/folds/'+fold['tag']+'_selection/outer_fit/'
+                with tempfile.TemporaryDirectory() as tmp:
+                    for name in ['off', selected]:
+                        dest=Path(tmp)/name
+                        dest.mkdir()
+                        for file in ['transformer_fit_identity.json','transformer_pretraining_snapshot.json','development_predictions.csv']:
+                            (dest/file).write_bytes(z.read(outer_stem+name+'/'+file))
+                    verify_pair(Path(tmp)/'off',Path(tmp)/selected,decision['residual_limit'],strict_state=True)
             decisions[fold['tag']]=decision
             if z.read(prefix+'development_predictions.csv') != z.read('artifacts/folds/'+fold['tag']+'_selection/outer_fit/'+selected+'/development_predictions.csv'):
                 raise ValueError('Final export differs from selected outer fit')
@@ -126,6 +142,13 @@ def main():
             ledger=load(name)
             task=ledger['tasks']['power']
             objective=ledger['objective']
+            if objective.get('independent_power_encoder', False) != dm.get('independent_power_encoder', False):
+                raise ValueError('Independent power encoder ledger mismatch')
+            if dm.get('independent_power_encoder', False):
+                guard=ledger.get('state_output_guard', {})
+                if (objective.get('gradient_audit_parameter_scope') != 'power_tower_only'
+                        or not guard.get('passed') or not guard.get('before') or guard.get('before') != guard.get('after')):
+                    raise ValueError('Independent power encoder state protection evidence failed')
             if objective.get('residual_condition', 'full') != dm.get('residual_condition', 'full'):
                 raise ValueError('Residual condition ledger mismatch')
             expected=math.ceil(objective['train_samples']/objective['batch_size'])

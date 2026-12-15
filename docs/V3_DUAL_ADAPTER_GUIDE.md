@@ -785,3 +785,76 @@ python -m pytest -q tests/test_v3_residual_condition.py
 if ($LASTEXITCODE -ne 0) { throw 'Condition test failed; stop and return full log' }
 ```
 再重跑17.2完整十文件；全部通过且无核心Torch skip后，才继续17.3。代理未代跑复测，不把132 passed视为全部通过；若失败仍在同处，回收完整堆栈及Torch版本后诊断，不直接改容差。
+
+## 18. 独立功率Encoder：保护状态的表示层改造（研究入口，先测试）
+
+### 18.1 根因与本次范围
+此前81/81训练户-折功率通过，但内部未见组4/9，多个失败户以开机幅值错为主；底座按同户日期MSE+BCE早停，后续仅冻结底座调小MLP不能消除底座域依赖。目标是允许功率表示独立学习，而不是继续加epoch/松限幅。
+
+本次新增显式profile `independent_encoder`，旧配置/default/state决策不改：
+- 原`proj/pos/enc/head/state_head/reference_*`整体冻结；**深拷贝**独立`power_tower`（proj/pos/enc/head），仅功率tower获得梯度。不是复制Python引用，也不是解冻原Encoder。
+- 在off预训练或snapshot读取**完成后**，将原底座参数同步到tower；初始化不消耗额外RNG，防止改变原状态预训练序列。tower不参与原预训练/状态BCE。
+- 输出为`base + .1*tanh((tower-base)*y_std/.1)/y_std`（z域），即cap域±.1有界修正。新容量来自可训练Encoder，不是放宽信任域。初始tower与base一致；训练后可学习独立功率时序表示。Huber、anchor.1、energy0、预算[1,3]保持，不同时改目标/特征/种子。
+- 本次**没有**把data87塞入共享特征矩阵：改变状态输入维度/Scaler/预训练会违反本轮状态保护目的。该输入缺口仍待后续设计功率专属side-input后独立验证，不能称本次已经解决。
+- 没有改动原24h补窗/日期切分；其上下文偏移已诊断但不与新Encoder叠加改动。完整根因证据在REPORT_TEST相邻两节。
+
+### 18.2 状态不破坏的四层证据
+1. 结构：原Encoder/head/state/reference冻结，功率tower与原参数不共享storage；state概率和reference power仍走原路径；不改阈值/路由/后处理。
+2. 训练：原参数hash前后完全相同；全训练点+fit日期验证点reference power/logit输出SHA前后完全相同（不是少量probe）；失配直接报错。
+3. 配对：每内部组off写共享底座，candidate强制读；全部train/validation/held导出中的reference_power、probability要求**逐值严格相同**，pred_state及其余context也必须相同，不以容差容忍新profile状态漂移。outer若选非零，也与outer off作相同核验。
+4. 入口/发布：只允许fixed-budget训练池选择development，CLI和底层fold均阻止绕过进入正式/final路径；研究产物没有部署资格。完整部署状态效果仍须原部署路径独立验收，reference相同不是部署F1已达标的替代证明。
+
+保护范围是**同一共享底座、同一输入/Scaler下新功率训练不改变状态**。新批次重新预训练的off可能因运行随机性不同于历史“状态良好包”，不能声称跨批状态分数逐字不变；当前旧状态配置和默认入口保持，原包不被覆盖，未将新包替换线上状态。
+
+### 18.3 新profile更严格的功率选择门禁
+仍只在外层训练池held组选择，外层真值仅诊断。新profile除了原约束rank，还要求：
+- off已通过的held户全部保留通过；
+- 至少救回1个原失败户（失败户数严格减少）；
+- held逐户宏rMAE与宏SAE均不增加。
+
+符合条件的预算中再按原rank选，平局优先短预算；无候选符合则选off。旧profile选择规则不变。该门禁防止把“仅最坏比略好、仍无新增合格户”宣称大幅提升；它不保证所有连续指标逐户不变，也不意味着外层或部署已合格。若off本已全通过，本研究profile不因微小排名变化替换off。
+
+### 18.4 本地回归（模式B，代理未pytest/模型执行）
+仓库根PowerShell：
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+conda activate nilm_v3
+if ($env:CONDA_DEFAULT_ENV -ne 'nilm_v3') { throw 'Wrong environment' }
+$env:PYTHONUTF8='1'
+$env:PYTHONIOENCODING='utf-8'
+$env:PYTHONNOUSERSITE='1'
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
+python -m pytest -q tests/test_v3_independent_power_encoder.py tests/test_v3_residual_condition.py tests/test_v3_snapshot_paths.py tests/test_v3_pretraining_snapshot.py tests/test_v3_training_group_selection.py tests/test_v3_checkpoint_selection.py tests/test_v3_audited_power.py tests/test_v3_power_development.py tests/test_v3_adapters_isolation.py tests/test_v3_group_oof.py tests/test_v3_power_optimization.py
+if ($LASTEXITCODE -ne 0) { throw 'Isolated power/state regression failed; stop and return complete log' }
+```
+新测试覆盖：共享底座RNG/hash不变、深拷贝无别名、预训练后同步初始化、梯度确实到power Encoder且不进原Encoder、完整snapshot write/read+fixed fit集成、全点state/reference相同、冻结hash/输出SHA、实际Encoder更新、限幅、序列化回载、strict配对拒绝微小状态漂移、正式入口拒绝、选择救回/保留门禁。外层truth扰动不改选择与同预算refit回归扩为新旧两架构。确认核心Torch未skip；静态AST不代替这些运行测试。
+
+### 18.5 新短根、同8内部组D0计划（不接旧run/缓存）
+```powershell
+$G0 = '4200904707304'
+$DevGroups = @('4200008003791','4200904707304')
+$Site = Get-Content configs/v3_11_site_groups.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$AllGroups = @($Site.site_groups.PSObject.Properties.Value | Sort-Object -Unique)
+$Selection = @($AllGroups | Where-Object { $_ -notin $DevGroups })
+if ($Selection.Count -ne 8) { throw 'Unexpected site map; stop' }
+$Epochs = @(1,3)
+$Root = 'D:\nv3pe\' + (Get-Date -Format 'yyMMdd_HHmmss')
+$PlanArgs = @('--stage','loo','--power-profile','independent_encoder','--development','d0','--dev-groups',$G0,'--training-selection-groups') + $Selection + @('--selection-epochs') + $Epochs + @('--data-root','data_v3','--output-root',$Root,'--confirm-sites')
+python scripts/run_v3_group_oof.py @PlanArgs --plan-only
+if ($LASTEXITCODE -ne 0) { throw 'Independent power plan failed' }
+```
+核对Independent power Encoder=True、8内部held组、最大26fit、9次预训练。off胜出25fit。仍是同外层D0，不是扩D1/Q；新增Encoder反向与全量梯度审计更贵，不承诺沿用旧947秒耗时，先确认机器预算。不得追加epoch/换seed/删失败组追结果。
+
+确认测试/计划通过后单独执行：
+```powershell
+python scripts/run_v3_group_oof.py @PlanArgs --include-oof
+if ($LASTEXITCODE -ne 0) { throw 'Independent power D0 failed; preserve log and stop' }
+$Zips = @(Get-ChildItem -Path $Root -Filter '*.zip' -File)
+if ($Zips.Count -ne 1) { throw 'Expected one new ZIP' }
+python scripts/analyze_v3_selected_development.py $Zips[0].FullName --out reports/PC_Company_selected_power_encoder_D0
+if ($LASTEXITCODE -ne 0) { throw 'Power/state evidence audit failed' }
+```
+回收：pytest完整汇总、plan日志；若执行，再回收1个ZIP及审计日志到`output_tmp/PC-Company/v3_development/selected_power_encoder_d0/`，不上传.pt，不覆盖旧包。期望manifest/decision/objective均声明independent_power_encoder=true，ledger scope=power_tower_only、state_output_guard前后SHA相同，配对state/reference全相同；实际功率是否提升以held逐户及外层独立报告为准。off拒绝是有效结论。
+
+**“大幅提升”是目标，不是未训练代码能保证的结果。** 获选至少意味着训练池held门禁有实质新增通过户，仍须逐户rMAE≤.10/SAE≤.30/R²≥0与独立部署F1严格>.90验收；不把rank胜出或审计exit0当发布许可。

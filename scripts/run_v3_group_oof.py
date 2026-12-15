@@ -45,7 +45,7 @@ def main():
     parser.add_argument('--confirm-sites',action='store_true',help='Explicit operator attestation AFTER physical-site/bus verification')
     parser.add_argument('--data-root',type=Path,default=ROOT/'data_v3')
     parser.add_argument('--output-root',type=Path,default=ROOT/'outputs_v3/group_oof')
-    parser.add_argument('--power-profile', choices=['legacy','epoch0','safe','robust','energy','cap_mse','norm_huber','joint_energy','conditional_residual'], default='legacy',
+    parser.add_argument('--power-profile', choices=['legacy','epoch0','safe','robust','energy','cap_mse','norm_huber','joint_energy','conditional_residual','independent_encoder'], default='legacy',
                         help='Explicit V3-only power ablation; see V3_DUAL_ADAPTER_GUIDE')
     parser.add_argument('--include-oof', action='store_true', help='Include potentially large pointwise OOF caches in ZIP')
     parser.add_argument('--plan-only', action='store_true', help='Validate inputs and display fit plan without training/output creation')
@@ -80,10 +80,12 @@ def main():
             parser.error(str(exc))
         if not args.training_selection_groups:
             parser.error('selection epochs require --training-selection-groups')
+    if args.power_profile == 'independent_encoder' and (not args.selection_epochs or not args.training_selection_groups):
+        parser.error('independent_encoder requires training-pool selection and fixed epochs')
     if args.training_selection_groups:
-        if args.power_profile != 'conditional_residual' or not args.development or args.stage != 'loo' or args.resume or args.no_adapters or args.pretraining_snapshot_mode or args.pretraining_snapshot_root:
-            parser.error('training group selection requires new conditional_residual development LOO; no resume/no-adapters/external snapshot flags')
-    if args.power_profile == 'conditional_residual' and args.stage != 'check' and not args.training_selection_groups:
+        if args.power_profile not in {'conditional_residual','independent_encoder'} or not args.development or args.stage != 'loo' or args.resume or args.no_adapters or args.pretraining_snapshot_mode or args.pretraining_snapshot_root:
+            parser.error('training group selection requires new bounded-power development LOO; no resume/no-adapters/external snapshot flags')
+    if args.power_profile in {'conditional_residual','independent_encoder'} and args.stage != 'check' and not args.training_selection_groups:
         parser.error('conditional_residual requires --training-selection-groups in research mode')
     if bool(args.pretraining_snapshot_root) != bool(args.pretraining_snapshot_mode):
         parser.error('snapshot root and mode must be supplied together')
@@ -149,6 +151,7 @@ def main():
                 parser.error(str(exc))
             print('Training-pool selection fit sets (maximum):', len(dev_folds)*(len(args.training_selection_groups)*(1+len(args.selection_epochs or [0]))+2))
             print('Candidate choice uses internal held groups only; outer labels are diagnostic, NOT selection.')
+        print('Independent power Encoder:', next(s['params'] for s in base['models'] if s['name']=='transformer').get('power_independent_encoder', False))
         print('Residual condition:', next(s['params'] for s in base['models'] if s['name']=='transformer').get('power_residual_condition', 'full'))
         print('RESEARCH ONLY; no deployment qualification. Expected fit sets:', len(dev_folds))
     print('confirmed active groups:',len(set(site['site_groups'].values())),'users:',len(site['users']))

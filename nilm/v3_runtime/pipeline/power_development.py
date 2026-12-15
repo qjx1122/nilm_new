@@ -91,6 +91,7 @@ def run_development(pre, users, cfg, out, trainer, version):
             training_selection_groups=dev['training_selection_groups'],
             fit_sets_upper_bound=len(folds)*(len(dev['training_selection_groups'])*(1+len(dev.get('selection_epochs') or [0]))+2),
             pretraining_fit_sets=len(folds)*(len(dev['training_selection_groups'])+1))
+    manifest['independent_power_encoder'] = bool(next(s['params'] for s in cfg['models'] if s['name']=='transformer').get('power_independent_encoder', False))
     manifest['residual_condition'] = next(s['params'] for s in cfg['models'] if s['name']=='transformer').get('power_residual_condition', 'full')
     if dev.get('selection_epochs'):
         manifest['selection_epochs'] = dev['selection_epochs']

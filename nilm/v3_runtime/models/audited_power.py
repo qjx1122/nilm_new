@@ -96,13 +96,20 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
     val_windows, val_window_weights = window_plan(power_val_context, length) if energy_w and has_val else (np.empty((0,length),int),np.empty(0,np.float32))
     backbone = ('proj.', 'pos', 'enc.', 'reference_'); other = ('state_adapter.', 'state_head.')
     residual_only = bool(params.get('power_conditional_residual', False))
-    if residual_only and not hasattr(net, 'power_residual'):
+    independent = bool(params.get('power_independent_encoder', False))
+    if independent and (not residual_only or not hasattr(net, 'power_tower') or not getattr(net, 'independent_power', False)):
+        raise ValueError('independent power encoder network/config mismatch')
+    if independent and not torch.equal(net.power_residual_scale.detach(), std):
+        raise ValueError('independent power encoder cap-to-z scale mismatch')
+    if not independent and getattr(net, 'independent_power', False):
+        raise ValueError('independent power encoder network/config mismatch')
+    if residual_only and not independent and not hasattr(net, 'power_residual'):
         raise ValueError('conditional residual network is missing')
     if residual_only and getattr(net, 'residual_condition', 'full') != params.get('power_residual_condition', 'full'):
         raise ValueError('residual condition network/config mismatch')
     if residual_only:
         backbone = backbone + ('head.', 'power_adapter.', 'power_residual_scale')
-    prefixes = ('power_residual.',) if residual_only else ('power_adapter.', 'head.')
+    prefixes = ('power_tower.',) if independent else ('power_residual.',) if residual_only else ('power_adapter.', 'head.')
     before = parameter_hash(net, backbone); state_before = parameter_hash(net, other)
     power_before = parameter_hash(net, prefixes)
     net.adapters_active = True
@@ -122,6 +129,21 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
                 parts.append(net(tensor(data[start:start+bs]))[0].detach().cpu())
         return torch.cat(parts)
 
+    def reference_digest():
+        # Full train + fit-date validation outputs, not a few hand-picked probe points.
+        import hashlib
+        digest = hashlib.sha256()
+        with torch.no_grad():
+            for data in (Xw, Xw_val if has_val else None):
+                if data is None:
+                    continue
+                for start in range(0, len(data), bs):
+                    result = net.forward_reference(tensor(data[start:start+bs]))
+                    for value in result if isinstance(result, tuple) else (result,):
+                        digest.update(value.detach().cpu().contiguous().numpy().tobytes())
+        return digest.hexdigest()
+
+    reference_before = reference_digest() if independent else None
     # Detached pre-adaptation predictions for a fixed anchor, including validation.
     train_ref = capture(Xw)
     val_ref = capture(Xw_val) if has_val else None
@@ -265,11 +287,16 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
     final_train=train_audit();final_rank,final_detail,final_val=validation()
     if parameter_hash(net,backbone)!=before or parameter_hash(net,other)!=state_before:
         raise RuntimeError('audited optimization changed frozen/reference/state parameters')
+    reference_after = reference_digest() if independent else None
+    if independent and reference_before != reference_after:
+        raise RuntimeError('power optimization changed frozen reference outputs')
     for p in net.parameters():
         p.requires_grad_(False)
         p.grad=None
     net.eval()
-    return dict(architecture='frozen_backbone_dual_adapter/audited-1',objective_schema='v3_power_objective/1',
+    return dict(architecture='isolated_power_encoder/1' if independent else 'frozen_backbone_dual_adapter/audited-1',
+        state_output_guard=dict(scope='full_train_and_fit_validation', before=reference_before, after=reference_after, passed=True) if independent else None,
+        objective_schema='v3_power_objective/1',
         backbone_before=before,backbone_after=parameter_hash(net,backbone),energy_window_count=len(train_windows),
         objective=dict(point=params['power_loss'],batch_size=bs,learning_rate=lr,train_samples=len(Xw),
             window_weighting='equal_total_mass_per_user',huber_delta=params.get('power_huber_delta',.05),
@@ -277,7 +304,8 @@ def finetune_audited_power(net, params, Xw, targets, weights, state_y, state_w,
             energy_schedule='same_step_uniform_window_sampling' if energy_w else 'disabled',
             energy_floor=floor,window_length=length,optimizer_steps=steps,
             audit='full dataset, user weights; raw/weighted gradients accumulated before L2 norm',
-            validation_objective_weights='equal_user',gradient_audit_parameter_scope='power_residual_only' if residual_only else 'head + power_adapter',
+            validation_objective_weights='equal_user',gradient_audit_parameter_scope='power_tower_only' if independent else 'power_residual_only' if residual_only else 'head + power_adapter',
+            independent_power_encoder=independent,
             fixed_epoch=fixed_epoch,
             epoch_selection='predeclared_fixed_budget' if fixed_epoch is not None else 'fit_dates_constraint_rank',
             residual_condition=params.get('power_residual_condition', 'full') if residual_only else None,

@@ -2669,3 +2669,38 @@ python scripts/diagnose_v3_power_generalization.py output_tmp/PC-Company/v3_deve
 if ($LASTEXITCODE -ne 0) { throw 'Read-only generalization diagnosis failed' }
 ```
 修复后的完整pytest日志仍未收到；本轮只读分析不改变这一状态。
+
+## [2026-09-10] V3全链路归因后的改造：独立功率Encoder，状态路径保留（模式B交付）
+
+### 用户目标与证据边界
+用户要求功率指标大幅提升且不得破坏状态效果。已先pull确认67e5a33最新，复核读取/归一化/窗口/预训练/任务头/残差/留组选择/快照/导出/审计/发布入口。**本轮实现研究候选与保护门禁，不是已得到提升实录；没有新pytest/训练/推理，不能宣称指标已提升或部署已合格。** 用户当前状态效果良好的事实不被旧reference诊断取代；新功率研究不重写其状态配置/路由/阈值/后处理，也不替换已验收状态包。
+
+### 全链路定位与实施对照
+| 环节 | 根因/风险 | 本次处理 |
+|---|---|---|
+| 母线读取/特征 | 64维无data87；15min差分不等于3秒带符号PF差 | 记录缺口，不改共享状态输入/Scaler；后续必须功率专属side-input单因素研究 |
+| cap归一化 | 统一量纲但不能统一目标占比；不是已证倍率故障 | 保留已确认倍率/归一化，不按709真值校准 |
+| 窗口/日期分块 | model验证68.44%点历史未满，训练10.94% | 不同时改窗/划分，隔离新表示改动；上下文因果待独立验证 |
+| 底座学习 | 训练81/81通过但内部held4/9，底座未见组幅值迁移失败 | 新增独立power_tower，使功率梯度可更新自己的Encoder，不再仅更新冻结latent后的MLP |
+| 状态/功率耦合 | 解冻原Encoder会改变状态路径 | 原proj/pos/enc/head/state/reference全部冻结；深拷贝独立塔，完全无参数别名 |
+| 初始化/快照 | 塔若从随机权重起步或消耗RNG会破坏配对 | deepcopy不消耗RNG；预训练/restore完成后再同步原底座；off写、候选read共享身份 |
+| 优化/预算 | 叠加目标/放宽上界无法归因；日期rank不是跨组保证 | 只变表示容量，Huber/anchor.1/energy0/±.1cap/[1,3]保持；fixed由held选，不追加epoch |
+| 功率选择 | 小rank改善不等新增合格户 | 新profile要求保留off通过户、至少救回1户、宏rMAE/SAE均不增加；否则off |
+| 状态守卫 | 只看宏F1可能掩盖某户退化 | 原参数hash+全train/日期validation reference输出SHA前后相同；配对全分区reference/probability逐值严格相同，pred_state/context不变；outer非零同样核验 |
+| 发布 | 新表示未经独立评估不能替换原模型 | CLI与底层fold阻断绕过fixed-selection research入口；不进正式final/部署，旧入口/default保持 |
+
+### 实现
+- 新显式`configs/base_v3_power_independent_encoder.yaml`、`--power-profile independent_encoder`。旧safe/full/latent等不自动启用；不接受混合residual-condition消融，不支持旧run resume。
+- `seq_models.py`的独立塔含proj/pos/enc/head，预训练时不使用、不训练；after capture/restore复制原底座。输出仍以原base为锚，cap域bounded delta=`.1*tanh((tower_z-base_z)*y_std/.1)`，再转换回z；状态输出不使用tower。
+- `audited_power.py`仅优化power_tower.*，梯度账本scope=power_tower_only；原分项目标/梯度/逐户日期诊断保持。核验scale=y_std防止单位误标；更新前后全训练/日期验证reference power+logits SHA相同，否则直接失败。新增塔内参数也计入checkpoint/rollback，不只回退head。
+- `training_group_selection.py`/`power_development.py`记录independent_power_encoder、功率选择守卫，独立候选执行严格state配对；旧profile选择语义不变。外层标签不用于选择，选中后按相同预算重新fit。
+- `analyze_v3_selected_development.py`独立复算新门禁、声明/梯度scope/输出guard与inner+outer state配对；旧包字段缺省为false，保持schema v1/v2兼容。已有selected_latent ZIP用更新脚本只读复算通过238 SHA及原rank/off结论，输出只放.cache，不覆盖既有审计。
+- 新测试`test_v3_independent_power_encoder.py`覆盖RNG/hash/无别名/训练后同步、功率Encoder梯度与实际更新、状态全点输出和hash不变、限幅、write/read fit集成/序列化、微小状态漂移拒绝、正式入口拒绝/选择救回门禁。checkpoint外层truth扰动与同预算refit测试扩为两架构；夹具改为两点非恒定目标，避免单点R²不具备功率通过含义。
+
+### 状态保护承诺的准确边界
+结构与守卫保护的是**同一冻结底座/相同输入/Scaler下**功率训练不改变状态，而非承诺不同批次重新预训练的底座必然与历史状态包逐字相同。已知跨批底座随机差异仍可能存在，不能用新批状态reference分数宣称旧部署分数保持；旧包未覆盖，新候选无部署资格。若未来进入真实部署，必须绑定已验收状态reference/策略并比较实际部署输出，而不是仅靠研究reference指标。当前状态链路/default未改，原包继续可用。
+
+### 模式B验证与回收
+- 已做AST、V1 baseline manifest逐文件LF归一hash、改动命名空间隔离、git diff --check。V1/V2未动；未pytest/训练/推理/加载权重，未取得“功率大幅提升”的证据。
+- 指南18节：先11文件完整pytest（确认无核心Torch skip）→短根D:\nv3pe新D0 plan→用户确认后单独运行→只读审计。固定原709外层和同8内部组，最多26fit/9预训练，off胜出25fit；新增Encoder反向/梯度审计更贵，不承诺旧耗时，不自动扩D1/Q。
+- 回收完整pytest/plan日志；运行后回收`selected_power_encoder_d0`一个ZIP及审计日志，无需.pt。若仍选off，接受新候选拒绝，不按外层成绩换epoch/seed/删组。若获选，先核验held救回和原通过户保留、状态全点不变，再报告外层；任何状态差异或逐户功率未达标均不发布。

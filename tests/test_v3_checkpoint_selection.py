@@ -61,10 +61,11 @@ def test_fixed_budget_does_not_silently_date_rollback_but_default_still_does(mon
         assert ledger['objective']['epoch_selection']=='predeclared_fixed_budget'
 
 
+@pytest.mark.parametrize('independent',[False,True])
 @pytest.mark.parametrize('outer_truth',[0.,100000.])
-def test_fixed_epoch_choice_never_uses_outer_truth_and_refit_reuses_selected_budget(tmp_path,outer_truth):
+def test_fixed_epoch_choice_never_uses_outer_truth_and_refit_reuses_selected_budget(tmp_path,outer_truth,independent):
     from nilm.v3_runtime.pipeline.training_group_selection import run_selected_fold
-    cfg=dict(models=[dict(name='transformer',params=dict(power_conditional_residual=True,power_objective_audit=True))],
+    cfg=dict(models=[dict(name='transformer',params=dict(power_conditional_residual=True,power_objective_audit=True,power_independent_encoder=independent))],
         pooled=dict(site_groups={'a':'s1','b':'s2','c':'s3','outer':'s4'},
             power_development=dict(training_selection_groups=['s1'],selection_epochs=[1,3])))
     pre={u:{} for u in ['a','b','c','outer']}
@@ -87,11 +88,12 @@ def test_fixed_epoch_choice_never_uses_outer_truth_and_refit_reuses_selected_bud
         if e:
             (folder/'transformer_adapter_training.json').write_text(json.dumps(dict(objective=dict(fixed_epoch=e),
                 tasks=dict(power=dict(best_epoch=e,history=[{}]*e,fallback_to_epoch0=False)))))
-        pd.DataFrame([dict(model='transformer',split='development',user_key=te[0],timestamp='t',
-            truth=outer_truth if 'outer' in te else 1.,raw_power=2. if not e else 1.5 if e==1 else 1.,
-            reference_power=2.,probability=.5,cap=10.,pred_state=1)]).to_csv(folder/'development_predictions.csv',index=False)
+        pd.DataFrame([dict(model='transformer',split='development',user_key=te[0],timestamp=str(i),
+            truth=outer_truth if 'outer' in te else float(1+i),raw_power=(2. if not e else 1.5 if e==1 else 1.)+i,
+            reference_power=2.+i,probability=.5,cap=10.,pred_state=1) for i in range(2)]).to_csv(folder/'development_predictions.csv',index=False)
     run_selected_fold(pre,['a','b','c'],['outer'],cfg,tmp_path,'dev',trainer,None)
     d=json.loads((tmp_path/'dev/training_group_selection.json').read_text())
+    assert d['independent_power_encoder'] is independent
     assert d['selection_epochs']==[1,3] and d['selected']=='epoch_3'
     assert len(seen)==5 and seen[-1]==('epoch_3',3)
 

@@ -141,6 +141,9 @@ class _SeqTorchModel(BaseModel):
         if self.params.get('freeze_state_decision', False) and (
                 self.name != 'transformer' or self.params.get('state_gate_enabled', False)):
             raise ValueError('reference state requires Transformer with raw (ungated) power')
+        if self.params.get('power_independent_encoder') and (not self.params.get('power_conditional_residual')
+                or not self.params.get('freeze_state_decision') or not self.params.get('power_objective_audit')):
+            raise ValueError('independent power encoder requires frozen reference and audited bounded power')
         if self.params.get('power_conditional_residual') and self.params.get('adapters_enabled') and not self.params.get('power_objective_audit'):
             raise ValueError('conditional residual requires audited power optimization')
         seed = int(self.params["random_state"])
@@ -576,13 +579,34 @@ class TransformerDisaggregator(_SeqTorchModel):
                     self.residual_condition = p.get('power_residual_condition', 'full')
                     if self.residual_condition not in {'full', 'latent_only'}:
                         raise ValueError('unknown power_residual_condition')
-                    with torch.random.fork_rng(devices=[]):
-                        self.power_residual = nn.Sequential(nn.Linear(d+n_feat+n_out, 16), nn.GELU(), nn.Linear(16, n_out))
-                        nn.init.zeros_(self.power_residual[-1].weight)
-                        nn.init.zeros_(self.power_residual[-1].bias)
+                    self.independent_power = bool(p.get('power_independent_encoder', False))
+                    if self.independent_power:
+                        if self.residual_condition != 'full':
+                            raise ValueError('independent power encoder cannot mix residual-condition ablations')
+                        if not self.reference_enabled:
+                            raise ValueError('independent power encoder requires frozen reference')
+                        # Deep copies consume no random numbers and never alias state tensors.
+                        # Re-synchronized AFTER baseline pretraining/snapshot restore below.
+                        import copy
+                        self.power_tower = nn.Module()
+                        self.power_tower.proj = copy.deepcopy(self.proj)
+                        self.power_tower.enc = copy.deepcopy(self.enc)
+                        self.power_tower.head = copy.deepcopy(self.head)
+                        self.power_tower.register_parameter('pos', nn.Parameter(self.pos.detach().clone()))
+                    else:
+                        with torch.random.fork_rng(devices=[]):
+                            self.power_residual = nn.Sequential(nn.Linear(d+n_feat+n_out, 16), nn.GELU(), nn.Linear(16, n_out))
+                            nn.init.zeros_(self.power_residual[-1].weight)
+                            nn.init.zeros_(self.power_residual[-1].bias)
                     self.register_buffer('power_residual_scale', torch.ones(n_out))
 
             def capture_state_reference(self):
+                if hasattr(self, 'power_tower'):
+                    # Never initialize the power Encoder from pretraining-time random weights.
+                    for name in ('proj', 'enc', 'head'):
+                        getattr(self.power_tower, name).load_state_dict(getattr(self, name).state_dict())
+                    with torch.no_grad():
+                        self.power_tower.pos.copy_(self.pos)
                 self.reference_head.load_state_dict(self.head.state_dict())
                 if self.reference_state_head is not None:
                     self.reference_state_head.load_state_dict(self.state_head.state_dict())
@@ -600,6 +624,13 @@ class TransformerDisaggregator(_SeqTorchModel):
                 h = self.enc(h)[:, -1]
                 if getattr(self, 'conditional_residual', False) and self.adapters_active:
                     base = self.head(h)
+                    if getattr(self, 'independent_power', False):
+                        tower = self.power_tower
+                        hp = tower.enc(tower.proj(x) + tower.pos[:, :x.shape[1]])[:, -1]
+                        # z -> cap delta -> bounded cap correction -> z. Base never receives gradients.
+                        delta = (tower.head(hp)-base.detach()) * self.power_residual_scale
+                        residual = self.residual_limit * torch.tanh(delta/self.residual_limit)
+                        return base + residual/self.power_residual_scale, self.state_head(h).squeeze(-1)
                     # Keep architecture/RNG/capacity identical; ablate only shortcut inputs.
                     raw_condition, base_condition = x[:, -1].detach(), base.detach()
                     if self.residual_condition == 'latent_only':

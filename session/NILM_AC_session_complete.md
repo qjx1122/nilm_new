@@ -359,3 +359,10 @@
 - 主要证据：81/81训练户-折合格而内部held4/9；开机幅值高估/低估主导，cap归一化未统一目标占比，底座日期验证不是跨组表示选择；当前64维输入无data87，现有d_pf不可冒充。尚无输入特征X证据证明不可辨识或日历捷径。
 - 历史长度诊断初版误将pandas微秒asi8与纳秒比较，发现后改为timedelta直接比较并重算，未把错误全1结果纳入报告；最终model验证短历史68.44%，train10.94%/development9.29%，只是上下文差异非因果定论。
 - 建议先data87原始覆盖/符号聚合链路审计及单因素配对，再独立研究底座目标/跨组选择；不叠加改动、不按709/870成绩挑策略、不自动扩大Q/部署。完整pytest实录仍待回收。
+
+## [2026-09-10] 续接：全链路根因后的独立功率表示改造
+- pull确认67e5a33最新。用户授权改造V3功率同时保护原状态，模式B保持。
+- 新independent_encoder研究profile，原Encoder/head/state/reference冻结；deepcopy独立power_tower，预训练或snapshot restore完成后同步，初始化不消费RNG，只有塔接功率梯度。cap边界/目标/固定预算不改，非仅小MLP。未改共享特征/输入/data87或补窗，避免状态基座变化与多因素混改。
+- 接通CLI、development、held选择、snapshot复用、final refit、导出/账本和只读审计。训练前后全点reference SHA与原hash守卫，inner/outer off严格state配对；功率选择需救回失败户、保留原通过户、宏rMAE/SAE不增。研究入口底层也拒绝无fixed-selection上下文。
+- 新独立塔测试与旧checkpoint外层truth扰动/refit测试扩展；指南18节完整11文件pytest与短根D0 plan/run/audit。AST/V1 baseline hash/namespace/diff通过，旧latent ZIP只读复核238 SHA/原结论兼容。未运行pytest/训练/推理/权重加载，不声称新指标已提升。
+- 等待完整pytest/plan，再由用户运行selected_power_encoder_d0并回收ZIP。保护同底座状态不等于跨批历史部署模型身份相同；原状态默认/包不替换，研究包不部署，不扩Q。

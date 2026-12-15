@@ -743,6 +743,10 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
     """单折训练：train_users 内切 train/val，test_users 整体 test。"""
     phase_started = time.perf_counter()
     pooled_cfg = base_cfg.get("pooled") or {}
+    if any(spec.get('params', {}).get('power_independent_encoder') for spec in base_cfg.get('models', [])):
+        development = pooled_cfg.get('power_development') or {}
+        if not development.get('training_selection_groups') or not development.get('selection_epochs'):
+            raise ValueError('independent power encoder is research-only and requires fixed-budget training-pool selection')
     light_inner = bool(pooled_cfg.get("inner_lightweight", False))
     nested_cfg = pooled_cfg.get("group_oof") or {}
     frozen = None
