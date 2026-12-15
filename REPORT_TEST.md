@@ -2277,3 +2277,12 @@ python scripts/analyze_v3_d1_results.py --root output_tmp/PC-Company/v3_developm
 python scripts/analyze_v3_p0_d1_results.py --root output_tmp/PC-Company/v3_development/p0_d1 --out reports/PC_Company_P0_D1
 ```
 预期cap/Huber true、joint false且列出709三个权重hash；**分析脚本成功退出表示产物审计完成，不表示joint配对通过**。输出根目录含配对/参考差异/selected epoch/目标梯度JSON及合并逐户CSV，四方案子目录含独立SHA/指标/账本/分段/逐日结果。缺少适配账本的off按基线处理，不伪造目标或epoch。已实际执行成功，另做AST与diff检查；未运行pytest/训练/推理。回收有差异时提供日志及原四ZIP，无需先重训。
+
+## [2026-09-10] V3下一步实现：显式共享冻结预训练快照
+- 已pull确认bf42ac4最新；落实前述优先方案：仅新development LOO可显式指定snapshot root/mode。off write生成每折底座，cap/Huber/joint read复用，缺失不回退预训练、存在不覆盖。默认不启用，旧profile和V1/V2保持。
+- key覆盖V3源码/torch/numpy/设备、共享初始化、预训练参数、特征顺序、train/validation实际数组/连续边界/标签/权重/标准化统计；不包含开发标签，排除适配阶段参数。不哈希展开滑窗以避免大内存副本，原输入+连续边界+window参数共同锁定窗语义。
+- snapshot只含共享backbone/head/state_head CPU张量和原生元信息；weights_only加载、严格key/张量名/shape/dtype/有限值/内容摘要校验，随后才capture reference和各自适配。不是重用最终适配权重，不缓存开发标签，不提供研究模型部署。
+- 目录在outputs_v3本地缓存不入Git/ZIP；新增回执transformer_pretraining_snapshot.json进入ZIP，原fit_identity/reference比较不放松。此机制约束共享底座，不证明已定位此前具体非确定性算子，也不承诺功率泛化收益。
+- 新tests/test_v3_pretraining_snapshot.py：端到端小CPU底座写/读（隔离适配）、读端无预训练Adam step、身份/预测一致、输入/训练配置/特征改变导致key变化、损坏/错误key/覆盖拒绝、非法CLI前置拒绝。测试已编写但未执行；模式B仅AST/命名空间/V1 baseline hash/diff静态检查，无模型/pytest。
+- 用户执行命令：docs/V3_DUAL_ADAPTER_GUIDE.md第14节（环境+六文件pytest+四计划+新批次D1 off write/三候选read+三比较）。固定870/709，新根不resume，理论两次预训练代替八次；审计/适配仍耗时，不保证耗时比例。
+- 预期同折snapshot key/state_hash一致、off skipped=false/候选true、三比较两折147468行通过。回收四ZIP/三个compare日志/pytest汇总，禁止上传缓存权重；功率仍按原逐户门槛验收。失败时停并保留整批，不反复换seed挑hash。

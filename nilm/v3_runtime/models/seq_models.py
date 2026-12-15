@@ -221,7 +221,34 @@ class _SeqTorchModel(BaseModel):
                         self.name, total_steps, len(Xw), self.params["epochs"])
         best_val, best_state, bad = float("inf"), None, 0
 
-        for epoch in range(int(self.params["epochs"])):
+        snapshot_mode = self.params.get('pretraining_snapshot_mode')
+        snapshot_path = None
+        if snapshot_mode:
+            if self.name != 'transformer' or snapshot_mode not in {'write', 'read'}:
+                raise ValueError('Snapshots require V3 Transformer write/read mode')
+            if not self.params.get('freeze_state_decision', False) or (snapshot_mode == 'write') == bool(self.params.get('adapters_enabled', False)):
+                raise ValueError('Snapshot producer must disable adapters; reader must enable adapters; frozen reference required')
+            from pathlib import Path
+            from nilm.v3_runtime.models.pretraining_snapshot import snapshot_key, restore
+            key = snapshot_key(self.params, dict(
+                train_x=np.asarray(X, np.float32), train_y=yt, train_weights=w_train,
+                train_bounds=np.asarray(self._bounds(index, len(X)), dtype=np.int64),
+                val_x=np.asarray(X_val, np.float32) if has_val else None,
+                val_bounds=np.asarray(vb, dtype=np.int64) if has_val else None,
+                val_y=yv_n if has_val else None,
+                state_y=state_target, state_val=state_target_val,
+                state_weights=state_sample_weight,
+                y_mean=self._y_mean, y_std=self._y_std), feature_names, device, self._net)
+            snapshot_path = Path(self.params['pretraining_snapshot_root']) / (key + '.pt')
+            if snapshot_mode == 'read':
+                digest = restore(snapshot_path, key, self._net)
+                log.info('Shared pretraining snapshot read: %s; pretraining skipped', key)
+                self.pretraining_snapshot_ = dict(key=key, mode='read', state_hash=digest,
+                                                  pretraining_skipped=True)
+            elif snapshot_path.exists():
+                raise ValueError('Snapshot already exists; use a new batch cache')
+
+        for epoch in range(0 if snapshot_mode == 'read' else int(self.params["epochs"])):
             self._net.train()
             perm = rng.permutation(len(Xw))
             total = 0.0
@@ -279,6 +306,12 @@ class _SeqTorchModel(BaseModel):
         if best_state is not None:
             self._net.load_state_dict(best_state)
         self._net.eval()
+        if snapshot_mode == 'write':
+            from nilm.v3_runtime.models.pretraining_snapshot import publish
+            digest = publish(snapshot_path, key, self._net)
+            log.info('Shared pretraining snapshot written: %s', key)
+            self.pretraining_snapshot_ = dict(key=key, mode='write', state_hash=digest,
+                                              pretraining_skipped=False)
         if self.name == 'transformer':
             import hashlib
             from nilm.v3_runtime.models.task_adapters import parameter_hash

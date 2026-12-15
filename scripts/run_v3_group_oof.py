@@ -25,7 +25,7 @@ def package(run, include_oof=False):
     allowed = {'meta.json','version.json','_DONE','frozen_policy.json','separate_acceptance.json',
                'loo_state_acceptance.json','baseline_separate_acceptance.json','run_summary.json','environment.json','site_map.json',
                'runtime_base.yaml','time_filters.json','training.log','timing.jsonl','transformer_adapter_training.json',
-               'state_reference_predictions.csv','transformer_fit_identity.json',
+               'state_reference_predictions.csv','transformer_fit_identity.json','transformer_pretraining_snapshot.json',
                'development_summary.json','development_manifest.json','development_metrics_by_user.csv','development_scope.json','input_manifest.json'}
     files = sorted(p for p in run.rglob('*') if p.is_file() and
                    (p.name in allowed or (include_oof and p.name in {'oof_predictions.csv', 'development_predictions.csv'}) or p.name.startswith(('louo_','metrics_')) and p.suffix in {'.csv','.json'}))
@@ -52,6 +52,8 @@ def main():
     parser.add_argument('--development', choices=['d0','d1','d2'], help='Research only: 1 / selected / all single-level group fits')
     parser.add_argument('--dev-groups', nargs='+', default=[], help='Explicit site GROUP IDs for d0/d1, chosen before results')
     parser.add_argument('--reserved-groups', nargs='+', default=[], help='Exclude these site groups completely from development loading/training')
+    parser.add_argument('--pretraining-snapshot-root', type=Path, help='Private local shared pretraining cache; research only')
+    parser.add_argument('--pretraining-snapshot-mode', choices=['write','read'], help='off writes once; candidates must read, never retrain on miss')
     parser.add_argument('--no-adapters',action='store_true',help='V3-private architecture ablation, same OOF protocol')
     parser.add_argument('--baseline',action='store_true',help='Same outer site groups, legacy in-user policy selection, no inner refits')
     parser.add_argument('--ridge-smoke',action='store_true',help='Infrastructure experiment ONLY, excludes Transformer')
@@ -61,6 +63,13 @@ def main():
     args=parser.parse_args()
     if args.package:
         print(package(args.package.resolve(), args.include_oof));return 0
+    if bool(args.pretraining_snapshot_root) != bool(args.pretraining_snapshot_mode):
+        parser.error('snapshot root and mode must be supplied together')
+    if args.pretraining_snapshot_mode:
+        if not args.development or args.stage != 'loo' or args.resume:
+            parser.error('snapshots require a new development LOO run')
+        if (args.pretraining_snapshot_mode == 'write') != args.no_adapters:
+            parser.error('snapshot write requires --no-adapters; read requires adapters')
     if (args.dev_groups or args.reserved_groups) and not args.development:
         parser.error('dev/reserved groups require --development')
     if args.development and (args.stage != 'loo' or args.power_profile == 'legacy' or args.baseline or args.ridge_smoke or args.full_inner):
@@ -115,6 +124,11 @@ def main():
     if args.no_adapters:
         for spec in base['models']:
             if spec['name']=='transformer':spec['params']['adapters_enabled']=False
+    if args.pretraining_snapshot_mode:
+        for spec in base['models']:
+            if spec['name'] == 'transformer':
+                spec['params'].update(pretraining_snapshot_mode=args.pretraining_snapshot_mode,
+                    pretraining_snapshot_root=str(args.pretraining_snapshot_root.resolve()))
     base['pooled'].update(site_groups=site['site_groups'],site_groups_confirmed=True)
     base['pooled']['fold_cache_root']=str(run/'artifacts'/'folds')
     base['pooled']['execution_stage']=args.stage

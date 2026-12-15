@@ -992,6 +992,8 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
         timing(fold_out, "model_fit", time.perf_counter()-fit_started, model=mname)
         if hasattr(model, 'training_identity_'):
             _dump(fold_out / f'{mname}_fit_identity.json', model.training_identity_)
+        if hasattr(model, 'pretraining_snapshot_'):
+            _dump(fold_out / f'{mname}_pretraining_snapshot.json', model.pretraining_snapshot_)
         if hasattr(model, 'adapter_training_'):
             _dump(fold_out / f'{mname}_adapter_training.json', model.adapter_training_)
         prediction_started = time.perf_counter()

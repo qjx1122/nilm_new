@@ -474,3 +474,78 @@ Write-Host "Pair comparison exit code: $PairExit"
 回收上面完整差异输出和这两个run的ZIP（无需重训/改倍率）。若train_x/train_y/val_x/val_y/sample_weights或y_mean/y_std不同，先查输入/预处理/样本顺序；若它们相同而backbone/head hash不同，再查预训练随机性/设备算子/跨折状态，不能仅凭GPU型号认定根因。此前折通过不等于后续折通过；当前比较器首个失败即停止，不推断其它未核验项。
 
 用户贴出的循环还漏了`$Root = Join-Path $Batch $Names[$i]`；实际日志off/cap目录不同，说明粘贴内容与实际执行或变量设置可能不完整。今后重启实验时应使用13.2完整循环，不依赖旧窗口遗留$Root；但这处文本缺行不能单独解释当前身份差异。诊断后若需要改训练实现，off和候选必须新批次同源重跑，不能与旧off拼接。
+
+## 14. D1共享冻结预训练快照（显式启用，模式B）
+
+### 14.1 实现边界
+解决独立预训练导致off/on底座不一致，**不宣称已经修复功率泛化**。仅新development LOO支持；默认不启用，不影响V1/V2/旧V3配置。off用write每折预训练一次，三个候选用read只加载共享预训练参数，之后照常执行各自的适配、验证选模和epoch0回退。两组总预训练由8次降为2次（不保证总耗时按同比例降低）。
+
+key包含V3 runtime源码、PyTorch/NumPy版本、设备、预训练相关params、特征顺序、实际train/validation输入/连续段边界/标签/权重/标准化统计与共享初始化hash；只排除适配阶段power_*/adapter_*、adapters_enabled、freeze_state_decision及快照控制参数。只使用训练池和validation_model数据，不接触开发标签。当前排除项只适用于既有预训练实现；未来若预训练开始使用这些参数，必须同步修订key协议。
+
+read缺文件/数据改变/key改变/状态摘要错误/shape或dtype错误一律报错，**不会偷偷重新预训练**。write拒绝覆盖同key文件；目录必须新建、串行运行，不跨版本resume。快照仅存shared backbone/power/state head的CPU张量，不含Adapter/reference/优化器/模型对象；以weights_only=True加载，随后捕获各自固定reference。快照只信任本机生成文件，不从未知来源下载使用。
+
+快照放outputs_v3内，不入Git、不进入ZIP。ZIP新增transformer_pretraining_snapshot.json回执（key/mode/state_hash/pretraining_skipped），仍research_only不导出部署权重。回执的write/read不同是预期；原transformer_fit_identity.json及reference比较必须完全通过，不降低门槛。
+
+### 14.2 本地测试（仓库根目录PowerShell）
+代理仅AST/命名空间/V1 hash/diff静态检查，以下pytest与模型执行由用户本地完成：
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+if ($LASTEXITCODE -ne 0) { throw 'Git update failed' }
+conda activate nilm_v3
+if ($env:CONDA_DEFAULT_ENV -ne 'nilm_v3') { throw 'Wrong environment' }
+$env:PYTHONUTF8='1'
+$env:PYTHONIOENCODING='utf-8'
+$env:PYTHONNOUSERSITE='1'
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
+python -m pytest -q tests/test_v3_adapters_isolation.py tests/test_v3_group_oof.py tests/test_v3_power_optimization.py tests/test_v3_power_development.py tests/test_v3_audited_power.py tests/test_v3_pretraining_snapshot.py
+if ($LASTEXITCODE -ne 0) { throw 'V3 snapshot tests failed; stop and return full log' }
+```
+新增测试覆盖共享底座读取后身份/预测一致、read禁止预训练Adam更新（隔离适配）、改变输入时缺key拒绝、禁止覆盖、错误key/损坏状态拒绝及非法CLI。测试通过不等于真实GPU两折已经通过。
+
+### 14.3 新批次四方案D1（不要接旧off，以下在同一窗口执行）
+```powershell
+$Groups = @('4200008003791', '4200904707304')
+$Profiles = @('cap_mse', 'cap_mse', 'norm_huber', 'joint_energy')
+$Names = @('off', 'cap', 'huber', 'joint')
+$Batch = Join-Path 'outputs_v3' ('p0_d1_shared_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+New-Item -ItemType Directory -Path $Batch -ErrorAction Stop | Out-Null
+$Snapshot = Join-Path $Batch 'frozen_pretraining'
+$Runs = @{}
+# 先完成所有check与plan，计划应各两折、单折训练10户/9组。
+for ($i=0; $i -lt 4; $i++) {
+    $Mode = 'read'
+    $Extra = @()
+    if ($i -eq 0) { $Mode = 'write'; $Extra = @('--no-adapters') }
+    python scripts/run_v3_group_oof.py --stage check --power-profile $Profiles[$i] --data-root data_v3 --confirm-sites
+    if ($LASTEXITCODE -ne 0) { throw "Check failed: $($Names[$i])" }
+    python scripts/run_v3_group_oof.py --stage loo --power-profile $Profiles[$i] --development d1 --dev-groups $Groups --data-root data_v3 --output-root (Join-Path $Batch $Names[$i]) --pretraining-snapshot-root $Snapshot --pretraining-snapshot-mode $Mode --confirm-sites --plan-only @Extra
+    if ($LASTEXITCODE -ne 0) { throw "Plan failed: $($Names[$i])" }
+}
+# 四轮间不要改源码/输入/参数，勿并发。
+for ($i=0; $i -lt 4; $i++) {
+    $Root = Join-Path $Batch $Names[$i]
+    $Mode = 'read'
+    $Extra = @()
+    if ($i -eq 0) { $Mode = 'write'; $Extra = @('--no-adapters') }
+    python scripts/run_v3_group_oof.py --stage loo --power-profile $Profiles[$i] --development d1 --dev-groups $Groups --data-root data_v3 --output-root $Root --pretraining-snapshot-root $Snapshot --pretraining-snapshot-mode $Mode --confirm-sites --include-oof @Extra
+    if ($LASTEXITCODE -ne 0) { throw "Execution failed: $($Names[$i]); preserve files and return log" }
+    $Candidates = @(Get-ChildItem -Path $Root -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'artifacts/folds/development_manifest.json') })
+    if ($Candidates.Count -ne 1) { throw "Expected one run under $Root" }
+    $Runs[$Names[$i]] = $Candidates[0].FullName
+    if ($i -gt 0) {
+        python scripts/compare_v3_development.py $Runs['off'] $Runs[$Names[$i]] 2>&1 | Tee-Object -FilePath (Join-Path $Batch ("compare_" + $Names[$i] + '.log'))
+        if ($LASTEXITCODE -ne 0) { throw "Reference pairing failed: $($Names[$i]); stop" }
+    }
+}
+# 只有整个循环无异常完成才能称配对完成；报错后不要手动执行此行代替验收。
+Write-Host "Shared-snapshot paired batch complete: $Batch"
+Get-ChildItem -Path $Batch -Recurse -Filter '*.zip' | Select-Object FullName,Length
+```
+
+预期：每折off回执mode=write、skipped=false；候选mode=read、skipped=true；同折key/state_hash相同；原身份/reference三个compare都通过2折147468行。read运行变快不代表功率改进；验证无改善仍允许回退。若缺快照/不一致，保全原批次及日志，不改key、不绕过检查，也不拿旧off拼接。
+
+回收六文件测试汇总、四ZIP和三个compare日志；放`output_tmp/PC-Company/v3_development/p0_d1_shared/{off,cap,huber,joint}`，不覆盖旧p0_d1，**不要上传frozen_pretraining权重目录**。完整ZIP中的回执足以初步核验复用身份。随后只读：
+```powershell
+python scripts/analyze_v3_p0_d1_results.py --root output_tmp/PC-Company/v3_development/p0_d1_shared --out reports/PC_Company_P0_D1_shared
+```
+该脚本会记录而非掩盖配对失败，exit0仅表示分析完成，必须检查三个reference_comparison_passed。只在配对合格后解释功率适配净收益；仍不根据开发709/870选阈值/seed/epoch，不自动扩大D2/Q或部署。

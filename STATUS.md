@@ -250,3 +250,8 @@
 - 按用户reset后重新pull，确认ade6193最新；四ZIP共110 SHA、656逐户/40宏指标复核通过，模式B未训练/推理/pytest。新脚本analyze_v3_p0_d1_results.py，明细reports/PC_Company_P0_D1，专题追加REPORT_TEST.md。
 - cap/Huber两折配对通过；cap均回退，Huber870回退/709选3但开发退化。joint两折均回退，709预训练三个权重hash不同，参考最大差1065.83W/全分区3039状态点改变，不能解释成能量项净收益。
 - 四方案开发均0/2功率合格，暂不D2/Q/部署。下一步优先预训练可复现性隔离/共享冻结快照方案（尚未实现），不反复重跑挑hash或按开发标签改系数。V1/V2与无关文件保留。
+
+## [2026-09-10] 当前续接：共享冻结预训练快照实现交付（待本地验证）
+- 已pull确认bf42ac4；V3 development新增显式--pretraining-snapshot-root/--pretraining-snapshot-mode write|read，off写、候选强制读；缺失/损坏/身份不符拒绝，不放宽原配对。默认关闭，模型/参考/epoch0保护语义保持。
+- 新pretraining_snapshot.py、seq fit复用入口、ZIP回执、测试及指南14节完整执行包。仅静态AST/隔离/V1 hash/diff核查，未pytest/训练/推理；不能称测试通过或泛化已修复。
+- 下一步用户按14节六文件pytest→新批次shared D1（两次预训练）→三比较，回收p0_d1_shared四ZIP与日志；不混旧off、不上传快照权重，不扩大D2/Q/部署。
