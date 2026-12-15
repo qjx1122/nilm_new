@@ -344,3 +344,11 @@
 - git pull确认33e7a9a最新；用户十文件pytest为1失败132通过，仅新条件测试state/reference严格比较失败。
 - 夹具reference在冻结前、candidate在冻结后，日志grad_fn差异证实执行条件不同；可能为Transformer fast path舍入差异，未实测误差量级。
 - 仅修测试冻结顺序并加冻结参数hash保护，严格相等断言保留，不改模型或放宽生产配对。AST/diff完成；模式B未代跑pytest/模型。要求本地单文件→完整十文件后再plan/run。
+
+## [2026-09-10] 续接：拉取并审计selected_latent D0新实录
+- 用户指定selected_latent_d0；FF pull231cc14→1650d93，仅新增35,640,775字节ZIP。
+- 模式B只读运行analyze_v3_selected_development.py成功，238 SHA/角色/共享底座配对/latent声明/边界/冻结/预算/step/目标/held与outer复算通过；未pytest/训练/推理、未加载权重。第一次额外读取根version.json不存在，改读development_manifest.provenance，未影响主审计。
+- 8内部组9户、25fit/9预训练，16候选32epoch/2952step；三方案均4/9功率通过，off严格最佳。最大修正.050594cap无近界；目标下降不等泛化改善。
+- 外层709 off仍功率失败(.109112/2.681304/-13.337768)。与旧包outer/留778底座三hash不同，不能称latent带来外层改善；留818底座相同，本批候选/off配对全部通过。
+- 额外源码核验69项原始Git LF hash均不同，但全部匹配CRLF转换后的hash，无未解释差异，dirty=true照实披露，不称独立重放。
+- 保存九份结果到reports/PC_Company_selected_latent_D0，追加REPORT_TEST/STATUS。下一步接受候选拒绝，不机械扩Q/部署/epoch；若继续先预注册训练池底座跨组诊断。修复后的pytest实录仍缺。

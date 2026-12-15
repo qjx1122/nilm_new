@@ -304,3 +304,9 @@
 - 用户实录1 failed / 132 passed；新测试在reference前向之后才冻结Encoder，导致比较前向梯度条件不一致，可能触发Transformer不同计算路径。
 - 仅调整测试：先冻结再两次前向，保留torch.equal，新增冻结参数hash前后断言；生产代码/门禁不变。
 - 模式B未pytest/模型，仅AST/diff。先单文件再十文件全套通过（无核心skip），再指南17.3计划/运行；132 passed不是全套通过。
+
+## [2026-09-10] 当前续接：selected_latent D0审计完成
+- FF pull1650d93收新ZIP；来源231cc14 dirty=true，947.062秒。238 SHA/角色/latent声明/配对/reference/边界/冻结/预算/2952step/目标代数/held-rank/outer指标复算通过；69源码hash均匹配该commit的CRLF字节。
+- 8内部组9户、25fit/9预训练，16非零候选完成32epoch无回退。off/epoch1/epoch3均4/9功率通过，off严格最佳，不是平局；selected_epoch0，outer非零未运行。
+- 外层709 TF off rMAE.109112/SAE2.681304/R²-13.337768，仍失败。外层底座hash与旧包不同，不能把旧SAE2.895890→2.681304算latent收益；本批内部配对有效。最大修正.050594cap、近界0，不放宽限幅追成绩。
+- 九份只读结果在reports/PC_Company_selected_latent_D0，专题REPORT_TEST末节。模式B未pytest/训练/推理或加载权重，修复后pytest汇总仍待回收；接受拒绝，不扩Q/部署，后续先预注册训练池底座泛化诊断，不按已见外层调参。

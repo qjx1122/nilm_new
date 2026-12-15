@@ -2527,3 +2527,56 @@ python scripts/analyze_v3_selected_development.py output_tmp/PC-Company/v3_devel
 - 测试先在Encoder/head可求导时计算reference，再冻结后计算candidate，比较时改变了Transformer执行条件，可能切换fast path并产生微小舍入差异。日志显示reference有grad_fn、state无grad_fn；未取得逐点差值，不能断言具体误差量级。
 - 修复夹具为先按训练器规则冻结、再计算reference和candidate，保持torch.equal严格断言，不加浮点容差、不改生产模型/训练/门禁；补充冻结Encoder/head/state/reference参数hash前后完全一致断言。
 - 已pull确认33e7a9a最新；模式B未运行pytest/训练/推理，仅AST/diff检查。先单文件复测，再完整十文件；全部通过且无核心skip后才继续指南17.3新根plan/run。需回收完整汇总，若同处仍失败再回收详细差值与Torch版本，不先归咎环境。
+
+## [2026-09-10] selected_latent D0实录只读审计（来源运行日期2026-12-15）
+
+### 输入与证据范围
+- 按用户要求先FF pull 231cc14→1650d93，新增`output_tmp/PC-Company/v3_development/selected_latent_d0/20261215_153629_loo_conditional_residual_dev_d0.zip`，35,640,775字节。
+- 来源记录231cc14、dirty=true，947.062秒、exit0/execution_completed=true、passed=false、research_only。只读ZIP/CSV/JSON，不训练/推理/pytest、不加载权重。ZIP不含权重，本次仍未回收修复后的完整pytest汇总，不能据训练exit0宣称133项已通过。
+- `scripts/analyze_v3_selected_development.py`成功：238项manifest SHA、训练/内部held/外层角色、候选共享快照/identity/reference、±.1cap、条件声明latent_only、epoch1/3预算、优化步数、冻结hash、分项目标代数、held逐户指标/rank/所选epoch、外层指标复算通过。不是独立重放训练证明。
+- 额外核验environment记录的69个源码hash：均与231cc14 Git内容转换为Windows CRLF后的SHA一致，无未解释差异；原始Git LF字节hash不同，不应误判为69个代码改动。dirty=true仍如实披露，未核验未被列入的本地文件。
+- 结果目录`reports/PC_Company_selected_latent_D0/`：audit.json、inner_metrics.csv、outer_metrics.csv、adapter_epochs.csv、candidate_pairs.csv、validation_users.csv、validation_failure_summary.csv、held_candidate_deltas.csv、historical_baseline_comparison.json。
+
+### 内部选择：非零候选完成预算，off严格最佳
+- 外层仍709；外层训练10户9组。内部held为预注册8组9户（712/828同组整体留出），其余单户组fit9户8组，留712/828组fit8户8组。外层709不进入内部fit/held，870在训练池但不作held；不是保留盲测。
+- 实际25fit=8×(off+epoch1+epoch3)+outer off，9次预训练；16候选读对应off共享底座，非零outer未执行。候选共32epoch、2952次优化step，均无早停/日期回退。非零输出真实发生，不能归因“仍是epoch0”。
+- 以下SAE为相对误差（不是百分数）；通过须同时满足rMAE≤.10/SAE≤.30/R²≥0：
+
+| held户 | off SAE | epoch1 SAE | epoch3 SAE | 三方案功率通过 |
+|---|---:|---:|---:|---|
+|818|.398073|.461328|.426281|均失败|
+|778|.130104|.234381|.143979|均通过|
+|717|.042554|.014068|.038410|均通过|
+|721|.836062|.864093|.851252|均失败|
+|753|.807297|.807107|.821346|均失败|
+|815|.227582|.172674|.181477|均通过|
+|734|.664805|.662890|.673277|均失败|
+|712|.021718|.040893|.032104|均通过|
+|828|.418506|.425447|.419543|均失败|
+
+三个方案均4/9通过、5/9失败，失败户818/721/753/734/828没有被挽救。753/734/828还存在rMAE超限，721/753有负R²，不能只看电量一项。717的SAE改善同时有rMAE退化；778 epoch3 rMAE/R²改善但SAE仍比off差，非全面改善。815两个候选均改善三个功率指标，但局部改善不足以改变整体选择。
+
+预注册rank（越小越好，按逐户约束而非组宏平均）：
+- off = [5, 2.7868734894, .0696587696, .3940778540]
+- epoch1 = [5, 2.8803101373, .0703670935, .4092090526]
+- epoch3 = [5, 2.8375054545, .0703705519, .3986298488]
+
+**off严格最佳，不是平局；selected_epoch=0。** 同失败数下第二rank分量已严格分出优劣，仍由721的SAE约束构成最坏违约。本批不能证明屏蔽捷径改善跨组泛化。
+
+### 训练/日期诊断与限幅
+- 16候选训练总目标全部下降，约-2.98%至-26.64%；日期总目标9/16恶化、7/16改善。多组不再是“所有日期验证都恶化”，但日期改善也不保证held通过。
+- 留753组两预算日期目标改善约3.42%/2.72%，日期失败户仍2→3；留815组3→5/6；留734组1→2；留778组5→6。日期仅诊断，未参与fixed预算回退。
+- 全分区最大绝对修正为.050594cap（留717、epoch3），所有近±.1边界比例0；没有限幅饱和证据。held818两预算平均预测约+9.94W/+4.43W，加剧原高估；734 epoch3约-6.10W，加剧原低估。修正不全同向，不能用单一全局倍率解释或直接校正。
+
+### 外层709与跨批边界
+- Transformer off：rMAE=.109112217787、SAE=2.681304293218、R²=-13.337768040638，MAE90.473698W；有效采样点积分真32.12735kWh/预测118.270551kWh，电量比3.681304，功率失败。
+- Ridge：rMAE=.044699707210、SAE=.953888356941、R²=-1.742633305513，同样失败。
+- Transformer reference F1=.841603811、Recall=.999528524、FPR=.464994166。这里只是reference诊断，不是部署状态验收，更不满足逐户部署F1严格>.90的证明。
+- 新旧selected_checkpoint包共同的留818 off identity完全相同；留778 off及outer off的backbone_hash/power_head_hash/state_head_hash均不同。外层Ridge完整逐点行相同，Transformer不同，外层全分区最大功率差1076.000231W。旧709 SAE2.895890→新2.681304的数值变化来自不同off实录，不能算latent残差收益（两批outer均未执行残差）。本批内部配对仍严格通过，当前拒绝结论有效。
+- 不将新8组latent结果与旧2组full结果直接当因果对照；选择覆盖和部分底座均变化。源码CRLF一致不等于GPU训练权重必然逐次完全相同，不靠反复重跑挑好底座。
+
+### 结论与下一步
+1. 接受当前latent_only候选被拒绝；当前配方未胜off，不能发布、不扩Q，也不追加epoch/改seed/放宽限幅。
+2. 多组覆盖暴露baseline已有5/9内部held功率失败，且既有高估也有低估。下一研究重点应从“小残差能否训练”转向冻结底座的跨组表示/训练目标失配；先基于训练池预注册分组/功率分段的特征与误差诊断，再决定单因素新目标或表示，不利用709/870标签选参数或硬编码户号。
+3. 若要回答full与latent哪个更好，需另行预注册相同8组、相同冻结底座的配对消融；当前证据仅足以拒绝本批latent候选，不足以断言所有残差结构无效。该消融不是自动下一轮命令，不为强求胜出扩预算。
+4. 回收231cc14后本地完整pytest汇总；此前1 failed/132 passed的修复验证仍无独立测试日志。只读审计exit0≠pytest通过≠功率或部署验收通过。
