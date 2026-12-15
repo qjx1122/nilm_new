@@ -2833,3 +2833,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Read-only generalization diagnosis failed' }
 - pull远程至034d5e8；用户实录plan成功（8组9户、64套原配置训练预算），prepare进入预处理，中文出现典型UTF-8按本地代码页错解；片段无最终退出码/训练结论。Python环境UTF-8不等于PowerShell native管道解码也UTF-8。
 - 新增独立scripts/run_utf8_logged.py，绕过Tee-Object文本管道，合并子进程stdout/stderr，以UTF-8同时写控制台/追加日志、透传退出码；不改冻结V3源码/原runner/模型/字段/倍率/时间窗，不使已有pf01仅因该修复而失效。旧日志不覆盖，不能保证修复已损坏字符。
 - 新增tests/test_utf8_logged_runner.py覆盖中文双流、退出码7、追加与缺命令拒绝。模式B只AST/git diff --check，未跑测试/训练/推理。指南§19.1给出无训练编码自检及按阶段续跑命令；已有任务不得并发，已完成G0不重复prepare，已有results先audit。
+
+## [2026-09-10] UTF-8包装器本地验证回收与flash-attention警告判读
+- git pull确认cb7e74a最新。用户实录UTF-8 probe双流中文正常，tests/test_utf8_logged_runner.py显示2项通过；这是用户本地实录，未由沙盒代跑。
+- 正式prepare仍调用旧native管道+Tee-Object，未经过包装器，不能判定包装器对正式日志修复失败。现有prepare已进入Transformer CUDA/滑窗阶段。
+- torch未编译flash attention为UserWarning，PowerShell将stderr包装成NativeCommandError/RemoteException；片段无Python traceback/最终退出码，不能认定G0训练失败或通过。不抑制警告、不改依赖/模型，指南§19.2明确每阶段显式包装、避免并发/重plan与退出码判断。
+- 本轮只更新说明，未运行测试/训练/推理或修改冻结源码。

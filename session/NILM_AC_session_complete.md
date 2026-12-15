@@ -387,3 +387,7 @@
 ## [2026-09-10] 续接：foundation日志乱码
 - 先拉远程至034d5e8，检查V3 logger原始文本正常、FileHandler使用UTF-8；用户通过PowerShell native管道+Tee-Object出现典型错解，未据此改变数据配置或认定训练失败。
 - 外置run_utf8_logged.py绕过shell文本解码、UTF-8双写与退出码透传；不改冻结source集合，避免仅日志修复迫使pf01重建。补单测及指南§19.1，保留旧日志/原产物，不绕过冻结校验；模式B未执行pytest/训练/推理。
+
+## [2026-09-10] 续接：自检通过、正式命令误用旧管道
+- pull确认cb7e74a最新；回收用户UTF-8中文正常与包装器2测试通过。正式prepare未调用包装器，沿用旧Tee-Object造成错解。
+- 判读末尾为torch flash-attention UserWarning被PowerShell渲染为NativeCommandError，缺最终退出码，不能宣布训练失败/成功。文档§19.2补单阶段显式包装与勿并发/重plan。仅文档更新，不改冻结source，不执行训练/pytest。

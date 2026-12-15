@@ -936,3 +936,11 @@ if ($LASTEXITCODE -ne 0) { throw 'audit failed' }
 ```
 
 旧乱码日志保留原样作证据，不保证可逆恢复。回传新增 `.utf8.log`；若文件正常但终端显示异常，检查终端字体/宿主，不要重新训练。日志中的 MISSING_COLUMN_ZERO_FILLED 是实际缺列警告，不是编码故障；本修复不屏蔽告警，也不变更字段映射/倍率/时间窗。从现有片段只能确认 plan 成功且 prepare 开始预处理，不能断定 G0/G1 通过。
+
+### 19.2 自检通过但正式训练仍乱码 / NativeCommandError
+
+用户本地回收：UTF-8 probe 中文正常、包装器2项测试通过；随后正式命令又使用了 `python scripts/run_v3_power_foundation.py ... 2>&1 | Tee-Object ...`。包装器不是安装后自动生效的补丁，每个正式阶段必须显式通过包装器调用。不要复制旧会话中的管道命令，不必重跑plan。
+
+`torch ... UserWarning: Torch was not compiled with flash attention` 表示当前PyTorch构建缺少该可选注意力加速实现；该警告本身不是CUDA不可用或训练失败的证据，不需要为此重装torch/改模型。Windows PowerShell可能把native stderr记录显示成红色 `NativeCommandError/RemoteException`，其显示不能替代子进程退出码。现有片段没有Python traceback或最终退出码，不能确认G0完成或失败。若进程仍在训练，允许其继续，不要启动另一份prepare；若已退出/主动中止，确认旧进程结束后按§19.1单阶段续跑。原native管道若已返回，可立即读取 `$LASTEXITCODE`，但运行其它native命令后该值会改变，不再代表先前训练。
+
+使用包装器时，stderr警告合并成普通UTF-8输出且原文保留，最终日志写入 `=== exit code: N ===`；0表示该阶段执行成功，非0需回传日志末尾与完整traceback。若日志还在增长但没有退出码标记，不要仅因这条警告重启训练。终端中回显命令出现 `\x0a`/GUID 与Python日志乱码不同，可能来自终端粘贴/集成；可在独立PowerShell窗口逐行执行，不影响已保存实验协议。
