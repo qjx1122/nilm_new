@@ -1072,3 +1072,23 @@ Import-Csv "$Out/by_user.csv" | Where-Object { [int]$_.target_exceeds_bus -gt 0 
 ```
 
 请回传`by_user.csv / examples.csv / report.json`、两份physics日志及已有`diagnostic/report.json`。当前C1/C2仍停止，先定位其假设与现有数据定义是否兼容。若真实子负荷包含关系不成立，C1/C2按不适用结项，另预注册无该上界假设的方案；若需修改采样/输入定义，则属于新实验，不能混用旧预测或手动修旧协议。当前工具不会自动作此选择。
+
+### 22.6 零fit量测语义核查（不重跑B1）
+
+外置 `scripts/audit_minloop_measurement.py` 验证旧protocol、prepared、raw、配置及冻结源码SHA，按每组test去重覆盖全部用户。重新执行原预处理（不fit、不读权重），核对原评分点bus/truth；重现实际bus聚合和分路原清洗结果。固定每个违反点的 `[t−30min,t+45min)` 邻域，无时间偏移扫描、参数选择、倍率修改或额外标签插值。原Cleaner既有插补仅为重现协议，与清洗前导出明确分层；bus“raw”是loader映射/字段倍率后值，不冒充CSV字面原值。原CSV由来源路径及SHA定位。
+
+`daily_energy.csv` 分三种coverage：native清洗聚合后/时间质量过滤前、原质量时间过滤后/特征warmup前、原评分点。每层分别报告所有日期（包括内部整日缺失、残日、非有限值）；完整日必须严格96个有限15min网格点。不得混合三层重复累加。表中sum×0.25仅在区间均值语义成立时才是物理电量；采样间隔不能证明瞬时值或区间均值，需计量/导出定义证据。没有证据不修改旧状态对齐。
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+$Root = 'outputs_v3/pm01'
+$Out = 'outputs_v3/pm_measurement01' # 必须全新，且在原实验、raw和reference外
+python scripts/run_utf8_logged.py --log minloop_measurement_tests.utf8.log -- python -m pytest tests/test_minloop_measurement_audit.py tests/test_minloop_physics_audit.py -q
+if ($LASTEXITCODE -ne 0) { throw 'measurement audit tests failed' }
+python scripts/run_utf8_logged.py --log minloop_measurement.utf8.log -- python scripts/audit_minloop_measurement.py --root $Root --out $Out
+if ($LASTEXITCODE -ne 0) { throw 'measurement audit failed; preserve partial output and log' }
+Get-Content -Encoding UTF8 "$Out/report.json"
+Import-Csv "$Out/daily_energy.csv" | Group-Object coverage,complete | Select-Object Name,Count
+```
+
+预期：additional_fits=0、users=9、unique_violation_rows=6、两项reproduced=true；实际数字以日志为准，不满足须停查，不能当成功。运行需要原训练环境和本机raw/reference，默认读旧protocol路径；仅搬迁目录可用`--data-root/--reference-root`指定，仍强制原文件SHA，无绕过选项。输出ZIP含邻域计量值，按既有私有数据方式传递，勿公开上传原始数据。回传 `$Out/measurement_evidence.zip` 和两份UTF8日志，不传权重/NPZ。C1/C2仍停止，本工具不自动批准后续训练。

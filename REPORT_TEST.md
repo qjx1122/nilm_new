@@ -3104,3 +3104,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Read-only generalization diagnosis failed' }
 5. 不优先把C2简单改为无上界的signed-background Ridge：bus也在线性输入中时，预测bus-Ridge(bus-target)与直接线性功率回归在函数类上高度重合，不能包装成新的基础机制以凑候选。若无物理约束的有效机制依据，优先讨论已预注册设计的独立能量TCN(C4)，但需新协议和成本批准，当前尚未实现/启动。
 
 本轮仅分析回收证据与更新报告；不改变原状态功能，不启动新候选，不宣称已提升或部署达标。
+
+## 2026-09-10 零fit量测语义核查实现（待用户本机验证）
+
+新增外置audit_minloop_measurement.py与3项测试，不修改冻结runtime、状态时间对齐、原协议、倍率或物理门禁。校验原输入SHA、重现评分bus/truth和原聚合；固定违反点邻域导出清洗前loader值及canonical结果；全部用户三层完整日/缺失覆盖和积分比，避免仅挑6点或问题用户。未进行lag搜索或重新选方案。原始loader值不等于CSV字面值，Cleaner既有插补仅重现旧协议；瞬时/区间均值仍须计量定义确认，日积分是条件解释而非已证实电量。详见指南§22.6。
+
+模式B仅AST与git diff --check；未运行pytest、训练或推理，未声称实际重现通过。用户本机回传measurement_evidence.zip和两份UTF8日志后才分析；不重跑B1，不放宽C1/C2。当前报告日期按本会话系统日期记录，不更改历史记录。
