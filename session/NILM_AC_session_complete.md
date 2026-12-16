@@ -505,3 +505,8 @@
 - pull526664f，核对真实ZIP契约：预测四列、标签另存state.csv。修runner read_control及dry-run前置共用校验，真实schema回归测试6项。
 - 真实ZIP标准库验证8折29203键/标签cap，保存archive_contract_fix.json；未pytest/模型执行。此次失败0primary fit/0B1 refit，非模型/倍率问题。
 - 指南§24.1提供full64_energy02新plan恢复命令，保留01失败证据，禁手改SHA；损失/参数/状态等不变。三记录追加，待本机测试与新dry-run。
+
+### 2026-09-10 full64_energy02正式结果复核
+- pull2f12ba6（ZIP来自be1a8db），6passed2.35s与dry-run/run exit0。标准库独立检查42SHA、8新fit/8复用对照账本、29203预测及全部指标/门槛、原state资产32项比对、800优化记录一致。
+- 宏SAE改善18.11%、rMAE30.35%、通过4→5，但失去721/最坏恶化/5组非恶化，未过基础门槛；有局部收益不精调晋级。63训练角色均通过但迁移仍失败，815有能量误差抵消，禁止拼接赢家或held校准。
+- 新增reports/PC_Company_full64_energy02七份表及三记录，模型/config不改；本轮无pytest/模型执行，既有实验无需重跑。

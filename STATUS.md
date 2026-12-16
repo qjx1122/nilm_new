@@ -460,3 +460,9 @@
 - 真正旧预测表不含truth/cap，标签在state.csv。已修runner与真实schema测试fixture；dry-run/run统一检查预测+状态键/标签/cap，补回归至6项。
 - 此次失败在control校验循环，0新primary/B1拟合。保留01及原失败日志；修复改变源码SHA，须全新full64_energy02重新dry-run，勿改旧plan/SHA或删results。
 - 原loss/模型配置/状态/验收不变，旧pm/representation/screen无需重跑。静态与真实ZIP标准库29203行契约核验通过，未pytest/训练；本机命令见指南§24.1。
+
+### 2026-09-10 full64_energy02完成：有局部收益，门槛仍失败
+- pull2f12ba6；6测试通过2.35s，dry-run/run exit0；归档读取错误已解决。审计42清单SHA、16角色、29203评分点/全部指标、原state32项字节/摘要与800优化记录一致。
+- 新宏SAE .31113 vs原.37992（降18.11%），rMAE .05641（降30.35%），功率4→5户；失去原721、最坏SAE恶化、仅5/8组不恶化，基础晋级失败。相对完整B1宏SAE降9.18%，不能取代主门槛。
+- 训练63/63通过、宏SAE .00637但held有幅值迁移差；815低SAE存在on/off抵消。状态8/9原样，不代表联合部署通过。
+- 不晋级、不调DRO/loss/轮数/种子、不重复已完成实验。复核表见reports/PC_Company_full64_energy02，详见REPORT_TEST；本轮只算术审计无训练/pytest/推理。
