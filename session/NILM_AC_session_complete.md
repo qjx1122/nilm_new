@@ -430,3 +430,8 @@
 - pull确认c4f589c最新，用户1 failed40 passed唯一失败为fake嵌套训练末端audit JSON不支持numpy.bool_。
 - promote组比较与所有checks显式转Python bool，原规则/阈值不变；补正反numpy输入严格JSON与原生类型测试，加强端到端report检查。不改原runtime/pf01，不放宽测试或JSON契约。
 - 模式B只AST/diff静态核查，无pytest/训练/推理。复测命令交付；若已有pm协议需新目录，禁止改SHA绕过冻结。
+
+## [2026-09-10] 续接：物理前置条件停机定位
+- pull确认adbe47c最新；run在C1/C2拟合前物理门禁拒绝。解释4200008006073/train为留出818时训练集合，非锁定818自身。
+- 新增外置diagnose_minloop_physics.py与测试，标准库读取SHA冻结prepared，重算并核对违反计数、分户比例/幅度/例子，无fit或权重读取。不动minloop被冻结源/协议、原数据/倍率/容差，故已有pm无需重plan/B1。
+- 指南§22.5/REPORT_TEST/STATUS追加回收命令，待真实统计后讨论适用性，不盲放宽或换模型；模式B仅AST/diff，未运行pytest/训练/推理。

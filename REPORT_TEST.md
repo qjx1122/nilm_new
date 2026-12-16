@@ -3050,3 +3050,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Read-only generalization diagnosis failed' }
 - 修复power_minloop_core.promote：组级比较先转Python bool再求和，所有checks统一在报告边界显式bool化，nonworsening_groups保持int。阈值、排序、模型、物理门禁不变，不放宽JSON或引入default=str。
 - 补numpy.float64输入下正反两类晋级结果严格JSON往返测试、原生bool/int断言，原fake端到端保留并加强report检查。模式B仅AST/git diff --check，未执行pytest/训练/推理；待用户本地复测。
 - 仅minloop新core和测试变化，原pf01冻结runtime未改；如仅停在测试，修复后测试通过再开始计划。若已创建pm01协议，core源码SHA已变，须保留原目录、另建新pm目录，禁止编辑protocol/hash绕过；原pf01无需重建。不声称修复已本地测试通过。
+
+## [2026-09-10] minloop物理适用性停机：新增零fit分户定位，不绕过门禁
+- pull确认adbe47c最新。用户run实录在physical prerequisite检查报错outer=4200008006073、split=train，发生在dest.mkdir及任何C1/C2 fit之前。它是候选适用性拒绝，不是JSON错误；outer held818不等于训练违反用户818，现有日志不足以确定违反项/比例/根因。
+- 新增scripts/diagnose_minloop_physics.py（标准库，位于冻结source集合之外），读取原protocol/prepared清单校验SHA，按原数值容差重算三类违反并核对原计数；输出分outer/split/user比例、超额归一化幅度、积分占比与示例timestamp。原数据、模型、倍率、容差、协议和训练代码均未修改，无需重新plan/B1。
+- 新增tests/test_minloop_physics_audit.py：三类违反/数值容差、输入不变、非有限拒绝、outer组不是问题用户、SHA/输出保护。模式B仅AST/diff检查，未跑pytest/训练/推理；用户需指南§22.5命令回传统计后判断采样/目标定义/物理适用性。不删除困难户、不自动裁标签/放宽门禁、不把倍率当成已证实故障。

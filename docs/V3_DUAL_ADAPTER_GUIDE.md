@@ -1051,3 +1051,24 @@ Import-Csv "$Root/metrics.csv" | Format-Table model,user_key,sae,passed
 - CLI audit是**本机严格审计**，要求原pf01/raw及本地model文件哈希存在；上传ZIP用于离线证据审阅，不承诺能直接解压后运行同CLI audit。清单内的本地model哈希不是已在远端独立核验权重的声明。
 - `selected_power_foundation_passed`表示新协议的功率方向门槛（全户SAE达标，或明显收益路径），不是联合部署验收。C1/C2单项outer分数不得代替inner-selected选择；所有现有用户仍是已查看开发screen，不是新盲测。
 - 本轮尚未执行pytest/训练/推理，不宣称新模型提升。没有新增生产推理入口或状态bundle变更，真正sidecar上线前仍需完整原部署入口逐点回放测试。
+
+### 22.5 C1/C2 physical prerequisite停机的只读定位
+
+`physical prerequisite failed on 4200008006073/train`表示**外层held组为818时，其训练集合**存在违反，不是断言818自身有错；实际违反类型/用户要读prepared数据。门禁位于candidate fit之前，本次run未启动128次候选拟合。不要删除失败用户、放宽数值容差、裁剪目标或改protocol/SHA来继续训练；不据此重新归咎已确认倍率。
+
+新增外置`scripts/diagnose_minloop_physics.py`，不在minloop冻结source集合内，无ML依赖、无fit、不读权重，不需要重plan或重跑B1。验证原protocol/prepared SHA，以原1e-6×cap容差逐点重算三类违反，核对prepare保存计数，输出每个outer/split/用户的比例、偏差幅度和最多10个违反示例。同一用户/时间可能重复出现在多个outer训练集，不能简单相加当独立观测数。示例按超bus幅度排序，是定位样本而非完整违反清单。报告不能仅由计数认定倍率错误/真实物理不包含/采样对齐故障，需先看幅度及时间形态。
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+# $Root保持实际pm实验目录，不是pf01。此次无需更新旧协议或重跑已有步骤。
+Get-Content -Encoding UTF8 "$Root/prepared/physical_applicability.json"
+python scripts/run_utf8_logged.py --log minloop_physics_tests.utf8.log -- python -m pytest tests/test_minloop_physics_audit.py -q
+if ($LASTEXITCODE -ne 0) { throw 'physical diagnostic tests failed' }
+$Out = 'outputs_v3/pm_physics01' # 全新、在$Root外的目录
+python scripts/run_utf8_logged.py --log minloop_physics.utf8.log -- python scripts/diagnose_minloop_physics.py --root $Root --out $Out
+if ($LASTEXITCODE -ne 0) { throw 'physical diagnostic failed' }
+Get-Content -Encoding UTF8 "$Out/report.json"
+Import-Csv "$Out/by_user.csv" | Where-Object { [int]$_.target_exceeds_bus -gt 0 -or [int]$_.negative_target -gt 0 -or [int]$_.negative_bus -gt 0 } | Format-Table outer_held_group,split,user_key,rows,target_exceeds_bus,negative_target,negative_bus,max_excess_over_cap
+```
+
+请回传`by_user.csv / examples.csv / report.json`、两份physics日志及已有`diagnostic/report.json`。当前C1/C2仍停止，先定位其假设与现有数据定义是否兼容。若真实子负荷包含关系不成立，C1/C2按不适用结项，另预注册无该上界假设的方案；若需修改采样/输入定义，则属于新实验，不能混用旧预测或手动修旧协议。当前工具不会自动作此选择。
