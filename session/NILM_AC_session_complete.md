@@ -510,3 +510,8 @@
 - pull2f12ba6（ZIP来自be1a8db），6passed2.35s与dry-run/run exit0。标准库独立检查42SHA、8新fit/8复用对照账本、29203预测及全部指标/门槛、原state资产32项比对、800优化记录一致。
 - 宏SAE改善18.11%、rMAE30.35%、通过4→5，但失去721/最坏恶化/5组非恶化，未过基础门槛；有局部收益不精调晋级。63训练角色均通过但迁移仍失败，815有能量误差抵消，禁止拼接赢家或held校准。
 - 新增reports/PC_Company_full64_energy02七份表及三记录，模型/config不改；本轮无pytest/模型执行，既有实验无需重跑。
+
+### 2026-09-10 基于实际V3链路详析优化方向
+- pull最新590e653，审查原pooled_task/loader/normalize/features/OOF/seq_models/audited_power/推理及外置DRO。追加REPORT_TEST详细路线与STATUS，不改冻结源码或配置。
+- 确认状态与功率部署耦合边界、cap非目标容量、原64维无data87、聚合前信息缺口、DRO无未见户尺度条件、旧rank与新报告验收不同。事实/假设严格区分。
+- 推荐先单因素完整64维+功率私有无标签尺度条件，声明在线/批处理上下文；事件信息次之，网络与loss精调后置。当前无新训练/pytest/推理，已有负结果止损不变。
