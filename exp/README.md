@@ -89,3 +89,70 @@ an instantaneous zero-latency deployment claim.
    pickle. F1>=.85/SAE<=.30 remain per-user. deployment_qualified=false always.
 
 See docs/V3_DUAL_ADAPTER_GUIDE.md §23 for commands and evidence collection.
+
+## New independent foundation: `full64_energy/experiment.json`
+
+This directory uses `experiment.json`, not another six-screen `config.json`, so
+existing screen source/config locks remain unchanged. It is **not** tuning the
+failed six candidates. Full design and commands: guide §24.
+
+Primary is fixed in advance: relative-energy tree boosting with train-user DRO.
+All original 64 features, order, scaled numeric matrices and row roles are reused.
+Original scaler was fitted on the original outer training side; there is no inner
+model selection in this fixed-primary experiment, so no outer scaler is passed
+into an inner fit. No user ID/predicted or true state/new measurement feature is
+added to inference inputs. `target_component_count` remains original config input.
+
+The existing full64 B1 predictions are reused, **not refitted**. Original selected
+power remains the true improvement baseline. Eight groups require only 8 new
+primary model fits, each up to100 depth3 trees; no state fits. All reused B1 keys,
+truth/cap and nonnegative finite predictions are checked before any primary fit.
+Source/environment/raw/reference/prepared and representation audit are SHA-bound.
+
+### Actual new mechanism (not restoration of old features)
+
+For training user g let normalized target be y=P/cap and
+m_g=max(mean_train(y),.02). Risk_g is
+
+`mean((prediction-y)^2)/m_g^2`
+`+ mean(prediction-y)^2/m_g^2`
+`+ mean_complete_train_days(day_mean(prediction-y)^2)/m_g^2`.
+
+The first term emphasizes relative amplitude rather than allowing high normalized
+loads to dominate; the second penalizes whole-user signed cumulative bias; the
+third penalizes day-to-day cancellation. Every train point is retained for the
+first two terms. Complete-day membership uses only timestamps; partial days are
+not removed from point/user objectives. Day normalization uses user m_g, not each
+day's near-zero label sum. No automatic extension/imputation of missing days.
+
+Users initially have equal risk weight. After each stage, exponentiated-gradient
+DRO raises weights for high train-risk users (step.05, risk clipped10, logweight
+spread clipped5). New trees fit the exact joint-loss gradient using a positive
+point-curvature proxy. Fixed training-only backtracking (.1 halved, max12 trials)
+accepts only nonincreasing current-weight objective; projection to nonnegative
+power is applied at every stage in both fit and predict. Group weights change
+between stages, so risks across iterations are not one fixed monotone objective.
+All optimizer constants are frozen starting values, not validation tuning.
+
+Train-user mean/identity appears only in loss construction, never as an inference
+gain, user lookup, output offset or held energy calibration. No same-point mean-bus
+upper bound. This is a **hypothesis**: relatively balanced loss and robust training
+may transfer amplitude better; DRO can also overemphasize noise, squared energy
+penalties may harm shape, and ambiguous bus inputs may remain unidentifiable.
+It does not create information absent from the full features.
+
+### Stop rule
+
+Primary is designated before fits. No winner is chosen between arms using held
+scores. It must pass existing original-baseline direction gates (>=20% macro SAE
+reduction, net>=2 pass users while retaining original passes, >=75% groups not
+worse, worst SAE not worse, no worse than Ridge) **and** not worsen full64 B1
+macroSAE/pass count. Report absolute per-user SAE<=.30 and original F1>=.85
+separately. Failure => stop, no coefficient/depth/seed/gain search. Success still
+requires independent evaluation and standalone state replay before deployment.
+
+Outputs include train metrics, held per-point power, train objective/group-weight
+history, original immutable state trace/meta and fit ledger. Full date-val matrices
+were not exported in the old reference; date-val is explicitly unavailable, not
+substituted by held or reconstructed silently. This is a research power experiment,
+not a production sidecar; it does not reconnect new power into original state paths.

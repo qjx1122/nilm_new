@@ -1150,3 +1150,35 @@ Get-Content -Encoding UTF8 "$Out/report.json"
 回传`$Out/representation_evidence.zip`及两份`power_representation*.utf8.log`。ZIP只含统计表、参考摘要与清单，不含原特征矩阵/权重。train_user_features仍涉及业务统计，应按私有回收方式传递。
 
 本轮没有新增配对训练命令：待审查回传后才冻结下一次单因素基础对照。预期方向是保持一个固定学习器/参数/分组/采样不变，仅对比完整原表征与11维表征；不按本轮held/相关性排名选特征、不一次加多种loss/data87/模型。方差或相关性只能说明变化/线性关联，不证明因果或可泛化增益；常量列也不能仅由该报告擅自从原状态输入删除。原状态资产继续只读，未来新scaler必须在相应inner训练角色内fit，不直接复用outer缩放当inner训练数据。
+
+## 24. 完整64维：相对幅值＋累计偏差＋训练户DRO新基础方案
+
+新代码`scripts/v3_relative_energy.py`、`scripts/run_v3_full64_energy.py`，独立配置`exp/full64_energy/experiment.json`。模型从完整原64维出发，不再缩减特征；新增机制/公式/风险见exp/README.md。原状态及全部冻结脚本、旧六候选配置不改，已接受三点保留评分。复用已有完整64维B1预测作为对照，不再拟合B1。原正式功率而非较差的11维结果仍是主要收益基线。
+
+模式B：本轮仅静态验证；以下测试/dry-run/训练由用户本机执行。固定primary无候选选型、无网格/种子/阈值搜索，不使用held选择超参；预计8次新功率模型fit、最多800次深度3树fit，0次状态fit。训练内固定回溯是目标优化步骤，不是验证集调参。旧screen不重跑，原representation审查也不重跑。
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+$Root = 'outputs_v3/pm01'
+$Representation = 'outputs_v3/power_representation01'
+$Out = 'outputs_v3/full64_energy01' # 全新目录
+python scripts/run_utf8_logged.py --log full64_energy_tests.utf8.log -- python -m pytest tests/test_v3_full64_energy.py -q
+if ($LASTEXITCODE -ne 0) { throw 'full64 energy tests failed' }
+python scripts/run_utf8_logged.py --log full64_energy_dryrun.utf8.log -- python scripts/run_v3_full64_energy.py --root $Root --representation $Representation --out $Out --dry-run
+if ($LASTEXITCODE -ne 0) { throw 'full64 energy dry-run failed; do not train' }
+Get-Content -Encoding UTF8 "$Out/plan.json"
+```
+
+预期5项测试通过；dry-run为0fit、planned_model_fit_calls=8、reused_control_folds=8、planned_primary_tree_fit_cap=800、state_fits=0，64个原特征名，8组完整train日覆盖。先审阅plan，若仅先回传请提供plan及测试/dry-run两日志。没有新增依赖，使用原冻结环境。
+
+审阅后执行，不修改配置/脚本或重建旧数据：
+
+```powershell
+python scripts/run_utf8_logged.py --log full64_energy_run.utf8.log -- python scripts/run_v3_full64_energy.py --root $Root --representation $Representation --out $Out --allow-fits
+if ($LASTEXITCODE -ne 0) { throw 'full64 energy experiment failed; preserve partial output' }
+Get-Content -Encoding UTF8 "$Out/results/report.json"
+```
+
+运行先核验原B1全部8折的复用预测/键/标签/cap，再启动primary；真实fit仅primary8次。ledger中8条control fit_calls=0、8条primary fit_calls=1；tree_fit_calls记录实际尝试次数，tree_stages为接受次数（若回溯失败，两者可能差1）。原完整矩阵与scaler保持，输入对齐与representation audit摘要绑定；所有用户保留，无held校准或输出bus上界。配置/代码/输入SHA发生变化则拒绝复用新plan，无自动续训/覆盖结果。
+
+回收`$Out/full64_energy_evidence.zip`及三份`full64_energy_*.utf8.log`。先核对逐点指标、原状态字节、训练/held差异、目标下降与group权重，再看clear_foundation_improvement。失败则停止，不根据held分数调DRO/能量权重。原状态若仍8/9必须如实保留；研究trace不变不等于真实生产入口回放，deployment_qualified=false始终保留。该程序不生成替换生产状态/功率部署包。
