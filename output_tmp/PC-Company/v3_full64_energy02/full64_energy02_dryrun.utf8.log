@@ -1,0 +1,4 @@
+
+=== UTF-8 command: ['python', 'scripts/run_v3_full64_energy.py', '--root', 'outputs_v3/pm01', '--representation', 'outputs_v3/power_representation01', '--out', 'outputs_v3/full64_energy02', '--dry-run'] ===
+Dry-run passed, zero fits. Primary fixed; existing full64 B1 is reused, not refitted.
+=== exit code: 0 ===
