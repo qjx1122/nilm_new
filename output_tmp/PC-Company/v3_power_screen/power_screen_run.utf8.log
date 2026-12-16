@@ -1,0 +1,4 @@
+
+=== UTF-8 command: ['python', 'scripts/run_v3_power_screen.py', '--root', 'outputs_v3/pm01', '--out', 'outputs_v3/power_screen01', '--allow-fits'] ===
+Screen completed; inspect report. No deployment or tuning authorization.
+=== exit code: 0 ===
