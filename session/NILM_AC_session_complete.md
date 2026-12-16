@@ -419,3 +419,9 @@
 - REPORT_TEST详细提出五个不同机制固定基础候选与全链路诊断/sidecar隔离/泄漏防护/两阶段选择/成本/晋级规则，优先状态无关C1/C2，不把B1重复调参当新方向。
 - 保持原完整状态scaler/融合/回归判态/阈值/先验/后处理逐点一致，区分历史11户好状态与当前721失败fold，防全量v3f污染held。候选C3/C5完整状态crossfit额外成本粗估392套，现有轻量OOF不能冒充部署等价。
 - 候选和新训练CLI均未实施，原始版先满足全户SAE或预注册明显收益才考虑精调；所有建议不作为已获收益/部署通过声明。STATUS同步。
+
+## [2026-09-10] 续接：实施固定B1诊断与C1/C2最小闭环
+- pull确认19bb66a最新，复核原拼接/日切分/scaler/目标/cap恢复接口；新增独立scripts模块与五阶段runner，不动原冻结runtime/runner、旧资产或V1/V2。
+- plan绑定源/环境/证据/原始CSV与模型资产SHA；prepare严格复现原矩阵和held行；diagnose8固定B1先复现后补train/val/test及分状态指标。C1块份额/C2背景Ridge各64fit，inner组选型且先锁定后outer；物理不适用/缺完整日则停，不用held调参或删户。
+- audit验证角色128ledger、原状态字节/策略与新标准/晋级规则，ZIP不传模型/训练特征；模型留本地。无生产sidecar接入/真实部署回放，不宣称已获收益。无自动中断续训的成本限制已披露。
+- 新增测试（含fake128fit端到端）与指南§22 PowerShell/预算/物理授权/回收；REPORT_TEST/STATUS追加。仅AST/git diff --check，按模式B未执行pytest/训练/推理或加载权重。

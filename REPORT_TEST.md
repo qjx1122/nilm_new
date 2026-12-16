@@ -3035,3 +3035,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Read-only generalization diagnosis failed' }
 5. 达到晋级才允许单独一次小范围精调；全部原版失败则停止候选扩张，优先评估传感可辨识性/目标定义与独立资产属性是否足够，不能承诺靠模型必然达标。
 
 本节所有候选/新sidecar模块/晋级协议均为**待实施设计**，尚未训练或产出收益；本轮只给详细方案与代码落点，不提供不存在的训练CLI。原始状态效果不下降是硬约束，不能以功率改善交换。
+
+## [2026-09-10] 实施“诊断补证＋C1/C2最小闭环”（未运行模型，模式B）
+- pull至19bb66a后新增scripts/power_minloop_core.py与run_v3_power_minloop.py；新schema独立plan/prepare/diagnose/run/audit，不改原nilm/v3_runtime/原runner，避免破坏pf01冻结源码或状态功能，V1/V2未改。
+- prepare按原meta训练日/原scaler重建全部train/val/held，严格对比原NPZ及trace；diagnose仅8次固定B1，必须先复现所有原held预测，保存原缺失的训练/同户val/未见组预测与真开/真关指标和本地模型。无复现不得启动候选。
+- C1固定HistGBDT块能量份额，因果窗口分配（cap仍沿用原离线bus-only尺度，不冒充全流式）；C2固定等户Ridge背景分解。原bus/标签/倍率/语义不改，无data87增量、无状态特征/重训/阈值搜索。
+- 两候选显式物理包含关系确认，prepare记录所有split物理违反；任何用户违反或inner训练户无完整日块即停止两候选，不删户或裁剪不适用标签。未确认仍允许诊断，但不许run。每候选64次功率fit，共128；inner训练侧物理组OOF宏SAE锁定选择后才outer预测，不按held拼赢家。无状态拟合，无64套原G0重建。
+- audit核对128条角色ledger/inner选择/原meta和state trace SHA/状态策略/覆盖，报告F1≥.85、SAE≤.30和新功率晋级路径；依然research_only、未做standalone部署回放、未集成生产sidecar。原状态本来未通过户不会因trace保护而宣称通过。
+- 新增test_v3_power_minloop.py：完整块/缺口/等户权重、固定参数/标签独立/窗口未来独立、边界和非法物理输入、授权/协议保护，以及fake估计器下128fit角色/选择/trace保持/ZIP剔权重的端到端测试。**测试未执行**；仅AST解析与git diff --check，不运行pytest/训练/推理/权重加载。
+- 指南§22给完整PowerShell命令、成本/物理确认/失败停机及回收方式。当前最小版无自动中断续训，明确可能重复fit成本，严禁重复试种子。新CLI不存在已获收益证据，需用户本地运行回收。

@@ -988,3 +988,66 @@ Import-Csv outputs_v3/acceptance_v2_01/summary.csv | Format-Table
 ```
 
 不重训/不推理，输出目录必须全新；exit0表示重评执行完成，不代表全部模型通过。G0/G1与历史A/B为不同训练运行/人群，不可逐行混拼来声称存在一个全通过包。B1只有功率，foundation ZIP未提供Ridge独立状态trace；最终v3f是全量训练包，不含外层LOO，不能用训练/验证代替未见组验收。研究reference F1不能冒充正式状态输出。
+
+## 22. 诊断补证＋C1/C2固定原版最小闭环（模式B，本地执行）
+
+实现：`scripts/run_v3_power_minloop.py`与`power_minloop_core.py`，独立实验schema `v3_power_minloop/1`。未修改nilm/v3_runtime或旧runner，不覆盖pf01，不创建新状态模型，不重跑G0。它是离线benchmark与模型产物持久化，**还不是生产功率sidecar接入**；原状态资产/逐点trace保持不等于已做真实独立部署回放。
+
+### 22.1 阶段、预算与硬门禁
+- plan零fit：读取原pf01与foundation ZIP，校验协议字节、所有正式fold及角色、原recipe/raw CSV哈希、原环境/冻结源码（允许仅CRLF差异），冻结新代码/环境/预算。不拿研究reference代替正式基线。
+- prepare零fit：用原runtime_base/time_filters重建预处理，按原meta.split_days_by_user和原scaler恢复训练/同户val/held行；X_train、X_held、y_train、held truth与已有NPZ/trace须数值相符，用户与held timestamp顺序须一致。只读取预处理数据、不读取模型权重。单独保存特征/时间索引及物理适用性计数，原特征不改。
+- diagnose最多8次原参数B1：逐fold复现原ZIP的B1 held预测（rtol=1e-9、atol=1e-8），失败即停止，**不能拟合C1/C2**。保存本地B1模型、训练/同户val/held逐点预测、逐户全量与true_on/true_off指标。不自动断言欠拟合/过拟合。不同fold使用原train行，不吸收val/held训练。
+- run最多128次功率fit：每候选8外层×(7个inner物理组+1次outer fit)=64，两个128。inner只用当前外层train日切分的训练用户、跨物理组留一；不重分配同户val日，不引入outer held特征/标签拟合。固定参数与seed，无搜索。按inner逐户等权宏SAE选择C1/C2（平局C1），先锁定选择再预测outer。两候选outer结果仅描述，不允许据其按户拼赢家。
+- audit零fit：核验128条fit角色ledger、inner评分与已锁定选择、逐点覆盖和原state/meta SHA，并重算原冻结状态策略、最终功率指标。新绝对标准F1≥.85/SAE≤.30；报告同时列出C1/C2/inner-selected和新实验A/B晋级路径，不改旧G0/G1协议。始终research_only/deployment_qualified=false，原状态未达标户照实保留。
+
+C1固定完整96点日块训练目标份额、固定HistGBDT100轮/31叶/.1/minleaf20/seed42；输入固定bus归一化q10/q50/q90/均值/std、PF均值/std、工作日与末端日内sin/cos。推理使用连续历史最多96点、缺口重置，保留前缀预测，输出份额×当前非负bus。PF按原预处理pfa/pfb/pfc均值定义（保留原缺列填零语义），不新增PF处理。窗口运算不读未来点/标签，但**cap继承原离线bus分位数约定**，不能声称整条链路已经是严格实时流式。块训练与前缀推理错配作为风险保留。
+
+C2固定Ridge(alpha=1)、等户总权重、train-only StandardScaler，拟合background/cap，预测max(0,bus-max(bg_hat,0))并上界bus。特征固定pbus、ua/ub/uc、pfa/pfb/pfc、p_lag_1、roll_mean_p_1h/6h/24h，均为原归一化bus特征。不使用真实状态特征或held标签做背景校正。
+
+### 22.2 物理适用性不是默认成立
+
+C1/C2均要求资产上确认**所有目标为对应总线下非负子负荷**；这与倍率已确认是不同事项，不要求重复核对倍率。`--confirm-contained-target`只能在此关系确已确认时用于plan。没有该确认可省略开关完成诊断补证，但run拒绝启动C1/C2；不能为了跑通而盲目确认或手改协议。
+
+prepare输出`physical_applicability.json`，按train/val/test记录target>bus、负target、负bus（数值容差1e-6×cap）。存在任何违反时，两候选全部停止，不删困难户、不按held标签切换候选、不静默裁剪标签；这是预声明假设的适用性检查，不是选模调参。C1每个inner训练户还须至少有一天完整正bus训练块，否则停止。若物理假设不成立，保留诊断结论，另讨论C4，不自动新增候选。
+
+### 22.3 PowerShell命令
+
+先运行测试，再创建全新短目录；每阶段非0立即停止。不得对同root并发。下例假定物理包含关系已确认；未确认则去掉plan的`--confirm-contained-target`并只运行到diagnose。
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+python scripts/run_utf8_logged.py --log minloop_tests.utf8.log -- python -m pytest tests/test_v3_power_minloop.py tests/test_v3_power_foundation.py tests/test_v3_acceptance_v2.py tests/test_utf8_logged_runner.py -q
+if ($LASTEXITCODE -ne 0) { throw 'minloop tests failed' }
+
+$Root = 'outputs_v3/pm01'
+$Ref = 'outputs_v3/pf01'
+$Zip = 'output_tmp/PC-Company/v3_foundation/foundation_evidence.zip'
+python scripts/run_utf8_logged.py --log minloop_plan.utf8.log -- python scripts/run_v3_power_minloop.py --stage plan --root $Root --reference-root $Ref --foundation $Zip --data-root data_v3 --confirm-contained-target
+if ($LASTEXITCODE -ne 0) { throw 'plan failed' }
+Get-Content -Encoding UTF8 "$Root/protocol.json" # 审阅8次B1+128次功率fit、0次state fit预算
+
+python scripts/run_utf8_logged.py --log minloop_prepare.utf8.log -- python scripts/run_v3_power_minloop.py --stage prepare --root $Root
+if ($LASTEXITCODE -ne 0) { throw 'preprocessing reproduction failed' }
+Get-Content -Encoding UTF8 "$Root/prepared/physical_applicability.json"
+
+python scripts/run_utf8_logged.py --log minloop_diagnose.utf8.log -- python scripts/run_v3_power_minloop.py --stage diagnose --root $Root --allow-diagnostic-refits
+if ($LASTEXITCODE -ne 0) { throw 'B1 reproduction failed; no candidate fits' }
+Get-Content -Encoding UTF8 "$Root/diagnostic/report.json"
+
+# 仅在复现成功、接受128次fit成本且物理检查无违反后执行：
+python scripts/run_utf8_logged.py --log minloop_run.utf8.log -- python scripts/run_v3_power_minloop.py --stage run --root $Root --allow-candidate-fits
+if ($LASTEXITCODE -ne 0) { throw 'candidate screen failed; preserve all evidence' }
+python scripts/run_utf8_logged.py --log minloop_audit.utf8.log -- python scripts/run_v3_power_minloop.py --stage audit --root $Root
+if ($LASTEXITCODE -ne 0) { throw 'audit failed' }
+Get-Content -Encoding UTF8 "$Root/report.json"
+Import-Csv "$Root/metrics.csv" | Format-Table model,user_key,sae,passed
+```
+
+运行后禁止更新代码/环境；变更会触发冻结校验，不提供绕过。最小版拒绝覆盖已存在prepared/diagnostic/results，**暂不提供中断后自动续训**；失败可能留部分产物，须先保留日志核查，不删除后重复挑结果。需要重试时另建协议目录并明确重试原因及可能重复fit成本；不承诺只重训未完成折。
+
+### 22.4 输出与回收
+- 本地保留prepared特征NPZ、原时间行、B1和候选joblib及训练预测；全部留在outputs_v3，不入Git。
+- 回传`minloop_evidence.zip`及6份`minloop_*.utf8.log`（含tests），ZIP含诊断指标、物理检查、outer逐点结果/原状态trace、inner评分/选择/ledger与哈希，不含模型、特征数组、训练逐点预测。
+- CLI audit是**本机严格审计**，要求原pf01/raw及本地model文件哈希存在；上传ZIP用于离线证据审阅，不承诺能直接解压后运行同CLI audit。清单内的本地model哈希不是已在远端独立核验权重的声明。
+- `selected_power_foundation_passed`表示新协议的功率方向门槛（全户SAE达标，或明显收益路径），不是联合部署验收。C1/C2单项outer分数不得代替inner-selected选择；所有现有用户仍是已查看开发screen，不是新盲测。
+- 本轮尚未执行pytest/训练/推理，不宣称新模型提升。没有新增生产推理入口或状态bundle变更，真正sidecar上线前仍需完整原部署入口逐点回放测试。
