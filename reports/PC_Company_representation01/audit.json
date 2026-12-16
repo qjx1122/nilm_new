@@ -1,0 +1,31 @@
+{
+  "input_sha256": {
+    "power_representation.utf8.log": "0cc9113ae33c524b4de391afeb9f465e0d101c76751c54a508eebb08d493edc6",
+    "power_representation_tests.utf8.log": "d55e8ea57cc43e0d6d9d2a331694f49925ad0692962fdb3db26fbaf894f4d418",
+    "representation_evidence.zip": "b0c37c0a86b954c8d21779ddf36c9604430ae78b3e687a506dcd068d72340a24"
+  },
+  "zip_manifest_files_verified": 4,
+  "folds_verified": 8,
+  "full_features": 64,
+  "reduced_features": 11,
+  "omitted_features": 53,
+  "omitted_nonconstant_features": 50,
+  "constant_features_all_folds": [
+    "ub",
+    "ib",
+    "pb",
+    "pfb",
+    "i_share_b"
+  ],
+  "inventory_rows": 512,
+  "train_user_feature_rows": 4032,
+  "unique_train_user_feature_rows": 576,
+  "all_fold_feature_names_match_original_screen_meta": true,
+  "all_state_reference_digests_match_completed_screen": true,
+  "all_screen_and_protocol_digests_consistent": true,
+  "audit_script_source_matches": true,
+  "additional_fits": 0,
+  "interpretation": "11 retained columns reproduce original values; 53 columns omitted, 50 vary. No numerical bug demonstrated. Associations do not establish incremental information or generalization gain. pbus already has similarly strong within-user association.",
+  "boundary": "Uploaded tables/manifests audited, but raw feature matrices unavailable; zero-fit inverse-transform reproduction remains supported by successful local audit, not independently repeated here.",
+  "next_step": "Reuse existing full64 B1 and reduced11 C02 evidence first; no repeat fits just to restore features. Strict paired claims require confirming scaler/numerical equivalence. Full64 B1 already failed original foundation gate."
+}

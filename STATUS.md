@@ -439,3 +439,9 @@
 - pull c544045；新增audit_v3_power_representation.py及4项测试，原冻结runtime/screen/候选配置不改，原plan保持可用。
 - 对SHA绑定原矩阵逆scaler恢复cap归一层，核验原train用户/y与cap、held键、11公共列一致；输出完整/省略特征、train方差/关联（逐用户）、held范围越界，不据此自动选特征或训练。
 - 原状态trace/meta/manifest字节与screen对照；不重跑B1/六模型、不修改倍率/对齐。模式B只静态检查；本机命令见指南§23.1，回收representation_evidence.zip与两日志。证据审阅后再冻结单因素表征对照。
+
+### 2026-09-10 表征审查已回收，避免重复完整B1训练
+- pull45013c7；测试首次找不到文件exit4，后4passed/0.44s；审查exit0/0fit。核验ZIP4文件SHA及8折meta/状态摘要、512特征统计、4032训练用户特征统计（去重576），一致。
+- 64→11省略53列，其中50列非恒定；11公共列全重现，无新归一错误证据。省略ia/ic/pa/pc有关联，但保留pbus同样高度相关，不证明独立信息/必然泛化收益。
+- 已有完整64维B1宏SAE .34257 vs11维C02 .47138，但相对原基线 .37992仅改善9.83%、4/9不增；不能把恢复原输入当“大幅提升”。先复用既有证据核对可比性，不机械重跑full/reduced、B1或六方案。
+- 详见REPORT_TEST与reports/PC_Company_representation01四文件。本轮仅已有产物复核，无模型/状态/配置修改、无pytest/训练/推理。
