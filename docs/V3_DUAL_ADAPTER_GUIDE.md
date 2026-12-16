@@ -1126,3 +1126,27 @@ Get-Content -Encoding UTF8 "$Out/results/report.json"
 回传：`$Out/screen_evidence.zip`和三份`power_screen_*.utf8.log`。若先仅执行dry-run，回传`plan.json/distributions.json/roles.json`和两份日志即可；不要传私有NPZ/权重。ZIP包括完整逐点功率/原状态trace，仅按既有私有回收方式传递。先看`clear_foundation_improvement`，必须显著收益门槛全部满足才讨论精调；绝对SAE全通过不自动证明相对基线大幅提升。候选outer结果为诊断，不能据此选全局赢家；选型只用inner，平局按ID，所有fold choice先锁后outer预测。
 
 本runner不生成生产部署模型，只生成研究功率输出。`state_trace_bytes_preserved=true`只说明原trace/meta字节保持且源资产未变；`standalone_state_replay_verified=false`、`deployment_qualified=false`仍保留。真实部署必须另做原服务同输入逐点回放，尤其原状态依赖功率阈值/融合时，绝不能把新功率接回旧状态路由。
+
+### 23.1 六方案失败后的零训练表征审查
+
+新增外置`scripts/audit_v3_power_representation.py`，**不改screen/minloop冻结脚本或exp候选配置**，不使旧plan失效。不重跑六模型、B1或prepare；要求本机原pm01、已完成power_screen01及原reference输入仍在。先验证旧protocol/environment/raw/reference/prepared SHA及screen结果清单，再读取原`foundation_inputs.npz`，按原meta scaler做逆变换（不是重新fit）。
+
+检查：原train用户顺序、y_train与truth/cap、held keys、矩阵形状、原scaler往返，以及train/held全部11列与screen prepared特征值一致。区分物理bus与已cap归一的pbus；不二次除cap。列出原完整特征及被省略列、所属类别、训练方差/常量标记、训练范围、held越界比例；Pearson关联**仅用train标签**，同时提供逐训练用户表以提示池化域差异。held真值只用于原输入一致性校验，不计算held特征关联或按其选特征。跨outer重复训练用户统计不能当独立观测叠加。
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+$Root = 'outputs_v3/pm01'
+$Screen = 'outputs_v3/power_screen01'
+$Out = 'outputs_v3/power_representation01' # 全新，必须在原实验/数据/screen之外
+python scripts/run_utf8_logged.py --log power_representation_tests.utf8.log -- python -m pytest tests/test_v3_power_representation.py -q
+if ($LASTEXITCODE -ne 0) { throw 'representation tests failed' }
+python scripts/run_utf8_logged.py --log power_representation.utf8.log -- python scripts/audit_v3_power_representation.py --root $Root --screen $Screen --out $Out
+if ($LASTEXITCODE -ne 0) { throw 'representation audit failed; preserve log and output' }
+Get-Content -Encoding UTF8 "$Out/report.json"
+```
+
+预期4项测试通过；审查report中`additional_fits=0`、`folds=8`、`reduced_feature_count=11`、`all_reduced_columns_reproduced=true`、`original_state_assets_unchanged=true`。完整特征数量及省略清单以实际meta为准，不预填。若不一致须停查归一/输入链路，不能通过放宽容差或直接归因“丢特征”继续训练。
+
+回传`$Out/representation_evidence.zip`及两份`power_representation*.utf8.log`。ZIP只含统计表、参考摘要与清单，不含原特征矩阵/权重。train_user_features仍涉及业务统计，应按私有回收方式传递。
+
+本轮没有新增配对训练命令：待审查回传后才冻结下一次单因素基础对照。预期方向是保持一个固定学习器/参数/分组/采样不变，仅对比完整原表征与11维表征；不按本轮held/相关性排名选特征、不一次加多种loss/data87/模型。方差或相关性只能说明变化/线性关联，不证明因果或可泛化增益；常量列也不能仅由该报告擅自从原状态输入删除。原状态资产继续只读，未来新scaler必须在相应inner训练角色内fit，不直接复用outer缩放当inner训练数据。

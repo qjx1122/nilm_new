@@ -434,3 +434,8 @@
 - selected宏SAE .379924→.564161（恶化48.49%），rMAE .080988→.076298，通过4/9→3/9；7项收益检查仅1项通过。六候选宏SAE全部劣原基线，不从outer挑06晋级。
 - on幅值偏差主导多户失败，不只off泄漏；停止六配置精调/重跑。下一步先零fit审查共同11维表征相对原特征的信息缺口，再另定单因素基础实验，不改原状态，不归咎已接受三点。
 - 复核表见reports/PC_Company_power_screen，详见REPORT_TEST。本轮无训练/pytest/推理，不声称新方案提升。
+
+### 2026-09-10 零fit表征审查工具已交付，待本机回传
+- pull c544045；新增audit_v3_power_representation.py及4项测试，原冻结runtime/screen/候选配置不改，原plan保持可用。
+- 对SHA绑定原矩阵逆scaler恢复cap归一层，核验原train用户/y与cap、held键、11公共列一致；输出完整/省略特征、train方差/关联（逐用户）、held范围越界，不据此自动选特征或训练。
+- 原状态trace/meta/manifest字节与screen对照；不重跑B1/六模型、不修改倍率/对齐。模式B只静态检查；本机命令见指南§23.1，回收representation_evidence.zip与两日志。证据审阅后再冻结单因素表征对照。
