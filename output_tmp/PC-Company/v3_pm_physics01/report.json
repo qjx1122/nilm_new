@@ -1,0 +1,15 @@
+{
+  "schema": "v3_minloop_physics_audit/1",
+  "protocol_sha256": "fef7d2f457af3d915345eea8fe6d8535be72aa291bf2cc6d80f6ce4ad3ec6546",
+  "prepared_manifest_sha256": "75062979b6d63fda942475319ca8eb8f6ca720c9fe75bfed2a7a20a3d3d75038",
+  "additional_fits": 0,
+  "count_recomputation_matches": true,
+  "violating_fold_user_splits": 16,
+  "affected_users": [
+    "800080270734_4206814826241",
+    "800080270828_4206880368269"
+  ],
+  "independent_rows_caution": "Same users/dates repeat across outer folds; do not sum as unique observations.",
+  "decision": "C1/C2 remain blocked; no clipping, tolerance change, user deletion or automatic fallback.",
+  "cause_status": "Unresolved. Counts do not prove multiplier faults or physical non-containment."
+}
