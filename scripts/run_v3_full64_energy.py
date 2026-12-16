@@ -76,6 +76,28 @@ def prereqs(args):
     return p
 
 
+
+def read_control(archive,group,held):
+    """Real foundation contract: predictions and labels live in separate CSVs."""
+    try:
+        old=pd.read_csv(archive.open('results/hold_'+group+'.csv'),dtype={'user_key':str})
+        state=pd.read_csv(archive.open('results/hold_'+group+'.state.csv'),dtype={'user_key':str})
+    except KeyError as exc:
+        raise ValueError('missing B1 prediction/state archive entry') from exc
+    keys=['user_key','timestamp']
+    for frame,required in [(old,keys+['b1_power']),(state,keys+['truth','cap'])]:
+        if not set(required)<=set(frame.columns):
+            raise ValueError('invalid B1 prediction/state archive columns')
+        if frame.duplicated(keys).any() or not frame[keys].reset_index(drop=True).equals(held[keys].reset_index(drop=True)):
+            raise ValueError('old B1 prediction/state row keys mismatch')
+    pred=old.b1_power.to_numpy(float)
+    physical=state[['truth','cap']].to_numpy(float)
+    if (not np.isfinite(pred).all() or (pred<0).any() or not np.isfinite(physical).all() or
+        not np.allclose(physical,held[['truth','cap']].to_numpy(float),rtol=1e-9,atol=1e-8)):
+        raise ValueError('full64 B1 control input mismatch; no primary fits')
+    return pred
+
+
 def execute(args):
     if args.dry_run and args.allow_fits:
         raise ValueError('dry-run cannot authorize training')
@@ -91,6 +113,8 @@ def execute(args):
         folds=[];names0=None
         for g in p['held_groups']:
             tr,te,a,trace,folder,names=fold_inputs(root,p,g)
+            with zipfile.ZipFile(p['foundation']) as original:
+                read_control(original,g,te) # same archive contract as real run, zero fits
             if names0 is not None and names!=names0:raise ValueError('feature order changed')
             names0=names
             loss=RelativeEnergyLoss(tr,c['loss']) # only builds indices/statistics, zero fits
@@ -118,13 +142,7 @@ def execute(args):
     with zipfile.ZipFile(p['foundation']) as original:
         for g in p['held_groups']:
             tr,te,a,trace,folder,names=fold_inputs(root,p,g)
-            old=pd.read_csv(original.open('results/hold_'+g+'.csv'))
-            if not old[['user_key','timestamp']].equals(te[['user_key','timestamp']]):
-                raise ValueError('old B1 row keys mismatch')
-            pred=old.b1_power.to_numpy(float)
-            if (not np.isfinite(pred).all() or (pred<0).any() or
-                not np.allclose(old[['truth','cap']],te[['truth','cap']],rtol=1e-9,atol=1e-8)):
-                raise ValueError('full64 B1 control input mismatch; no primary fits')
+            pred=read_control(original,g,te)
             controls[g]=pred
             control.update(metrics(te,pred));base.update(metrics(te,trace.baseline_power));ridge.update(metrics(te,trace.ridge_power))
             ledger.append(dict(outer=g,arm='control_full64_B1_reused',fit_calls=0,train_users=sorted(set(tr.user_key)),held_users=sorted(set(te.user_key))))

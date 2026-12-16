@@ -1182,3 +1182,32 @@ Get-Content -Encoding UTF8 "$Out/results/report.json"
 运行先核验原B1全部8折的复用预测/键/标签/cap，再启动primary；真实fit仅primary8次。ledger中8条control fit_calls=0、8条primary fit_calls=1；tree_fit_calls记录实际尝试次数，tree_stages为接受次数（若回溯失败，两者可能差1）。原完整矩阵与scaler保持，输入对齐与representation audit摘要绑定；所有用户保留，无held校准或输出bus上界。配置/代码/输入SHA发生变化则拒绝复用新plan，无自动续训/覆盖结果。
 
 回收`$Out/full64_energy_evidence.zip`及三份`full64_energy_*.utf8.log`。先核对逐点指标、原状态字节、训练/held差异、目标下降与group权重，再看clear_foundation_improvement。失败则停止，不根据held分数调DRO/能量权重。原状态若仍8/9必须如实保留；研究trace不变不等于真实生产入口回放，deployment_qualified=false始终保留。该程序不生成替换生产状态/功率部署包。
+
+### 24.1 修复旧B1归档契约读取错误（full64_energy01预拟合失败）
+
+旧foundation归档`results/hold_<g>.csv`实际仅有`user_key,timestamp,b1_power,ridge_control_power`；`truth/cap`位于配套`results/hold_<g>.state.csv`。原runner误读前者，旧合成测试也错误地给预测表加上truth/cap，导致测试未暴露真实契约问题。这是实现错误，不是用户数据缺字段。
+
+修复后统一`read_control`从预测表取b1_power、状态表取truth/cap，两者分别核对prepared held键/唯一性，再检查标签/cap与预测有限非负。dry-run与真实run复用同一校验，缺状态文件/列、错序/重复键、标签不符等均在训练前失败。新回归测试严格使用历史四列预测表；当前测试总数为**6项**（取代§24初版5项预期）。
+
+本次traceback发生于全量control复用检查循环，primary训练循环尚未开始：**0次新primary fit、0次B1 refit**。保留`outputs_v3/full64_energy01`及原`full64_energy_run.utf8.log`，不删除、不覆盖、不手改旧plan/SHA。修复仅归档读取与前置校验，loss/参数/采样/状态/验收门槛不变；新runner源码指纹变化，应使用全新`full64_energy02`重新dry-run，不复用01计划。无需重跑pm01、旧screen、representation或B1。
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+$Root = 'outputs_v3/pm01'
+$Representation = 'outputs_v3/power_representation01'
+$Out = 'outputs_v3/full64_energy02' # 全新；01及失败日志保留
+python scripts/run_utf8_logged.py --log full64_energy02_tests.utf8.log -- python -m pytest tests/test_v3_full64_energy.py -q
+if ($LASTEXITCODE -ne 0) { throw 'archive-contract regression tests failed' }
+python scripts/run_utf8_logged.py --log full64_energy02_dryrun.utf8.log -- python scripts/run_v3_full64_energy.py --root $Root --representation $Representation --out $Out --dry-run
+if ($LASTEXITCODE -ne 0) { throw 'dry-run archive validation failed; do not train' }
+Get-Content -Encoding UTF8 "$Out/plan.json"
+```
+
+新dry-run预期0fit且8折control归档契约均已校验。确认后按新计划运行：
+
+```powershell
+python scripts/run_utf8_logged.py --log full64_energy02_run.utf8.log -- python scripts/run_v3_full64_energy.py --root $Root --representation $Representation --out $Out --allow-fits
+if ($LASTEXITCODE -ne 0) { throw 'experiment failed; preserve evidence' }
+```
+
+预算仍8次primary模型fit、最多800树fit、0状态fit、0B1 refit。回收02的plan和测试/dry-run日志；若训练完成，再回收02的full64_energy_evidence.zip及运行日志。01失败日志也保留作为重试原因证据。模式B本轮未pytest/训练；静态检查及真实上传归档的标准库契约核验不能替代本机回归测试。

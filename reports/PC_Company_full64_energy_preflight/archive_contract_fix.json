@@ -1,0 +1,17 @@
+{
+  "reason": "Historical B1 prediction CSV has no truth/cap; labels live in companion state CSV",
+  "historical_prediction_columns": [
+    "user_key",
+    "timestamp",
+    "b1_power",
+    "ridge_control_power"
+  ],
+  "folds_checked": 8,
+  "aligned_rows": 29203,
+  "all_archived_state_truth_cap_match_completed_screen": true,
+  "check_type": "stdlib inspection of actual uploaded archives, not pytest or model execution",
+  "prior_failed_primary_fits": 0,
+  "prior_failed_control_refits": 0,
+  "loss_and_model_configuration_changed": false,
+  "recovery": "Preserve full64_energy01 and old log; new source fingerprint requires fresh full64_energy02 dry-run plan"
+}

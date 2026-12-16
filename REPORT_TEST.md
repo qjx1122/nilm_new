@@ -3341,3 +3341,13 @@ pull至7862b9f，读取output_tmp/PC-Company/v3_full64_energy01的plan与两日�
 运行用指南§24同一outputs_v3/full64_energy01执行--allow-fits；先完整核验旧B1复用预测，再fit primary。回传full64_energy_evidence.zip与full64_energy_run.utf8.log。若失败保留部分产物/日志，不删后反复重试种子；若收益门槛失败停止精调。当前仅允许开展基础验证，不是已证收益。
 
 本轮只新增reports/PC_Company_full64_energy_preflight/{audit.json,training_coverage.csv}与三记录，不改计划绑定源码/配置，现有plan保持可用。
+
+## 2026-09-10 full64_energy旧归档字段错误修复（训练前0fit）
+
+用户报KeyError truth/cap。先pull最新526664f。检查真实foundation_evidence.zip，确认8折预测CSV仅含user_key,timestamp,b1_power,ridge_control_power，而truth/cap存于配套state.csv。原runner及合成fixture错误假定预测CSV自带truth/cap，测试虽5项通过却未覆盖真实契约；责任在实现，不要求用户修改数据/补列。
+
+修改run_v3_full64_energy.py新增统一read_control，分别读预测与配套状态表，校验必需列、两者各自与held键严格同序唯一、标签/cap一致、预测有限非负。dry-run新增相同校验，避免旧版只检验特征/目标而漏过control archive。修改测试fixture为真实四列schema，补充缺state文件/列、错序/重复key、nan/负预测回归；端到端证明坏control阻断primary，dry-run不创建输出。当前共6项测试。
+
+标准库实际检查上传8折旧预测+state与此前screen power行：29203个键及state truth/cap均匹配，所有B1预测有限非负；保存reports/PC_Company_full64_energy_preflight/archive_contract_fix.json。此处不是运行pandas helper/pytest，也不是训练。AST/diff检查通过；模式B本轮未pytest/训练/推理。
+
+依据报错位置，primary循环尚未进入，所有control复用操作无fit，因此本次失败真实primary拟合0、B1 refit0。保留full64_energy01及失败日志；新runner SHA变化，旧plan必须拒绝，不能手改SHA绕过。全新full64_energy02重新tests/dry-run后才allow-fits，loss/模型配置/参数/门槛/原状态/倍率/对齐不变，不属于按结果调参或重复挑种子。预算仍8新模型/最多800树，0状态/B1拟合。不重跑旧pm/representation/screen，命令见指南§24.1。

@@ -455,3 +455,8 @@
 - pull7862b9f；5测试通过/7.12s，dry-run exit0/0fit。核验5源码配置指纹、64原特征顺序、8fold/63训练角色/9户29203评分行及旧输入摘要一致。
 - 完整训练日每角色11～42，train均值floor均>.02；仅范围校验/本机预检证据，不声称远端原矩阵重放。
 - 可在原full64_energy01执行--allow-fits：8新primary模型fit、最多800树fit、B1复用8折0refit、0状态fit。未改源码/config/plan，未训练或取得新指标；回收ZIP/run日志后再判收益。
+
+### 2026-09-10 修复full64_energy旧归档字段读取错误
+- 真正旧预测表不含truth/cap，标签在state.csv。已修runner与真实schema测试fixture；dry-run/run统一检查预测+状态键/标签/cap，补回归至6项。
+- 此次失败在control校验循环，0新primary/B1拟合。保留01及原失败日志；修复改变源码SHA，须全新full64_energy02重新dry-run，勿改旧plan/SHA或删results。
+- 原loss/模型配置/状态/验收不变，旧pm/representation/screen无需重跑。静态与真实ZIP标准库29203行契约核验通过，未pytest/训练；本机命令见指南§24.1。

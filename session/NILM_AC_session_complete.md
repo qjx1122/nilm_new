@@ -500,3 +500,8 @@
 ### 2026-09-10 审阅full64_energy测试与dry-run
 - pull7862b9f；读取plan/两日志，5passed7.12s、dry-run0fit/exit0。标准库核验5指纹、原64维顺序、63训练角色/8组物理隔离、29203held覆盖、旧摘要与均值范围，生成preflight审计/训练覆盖表。
 - 无源码/config修改，旧plan仍可用；下一步用户本机allow-fits一次8模型/800树上限，复用B1不重训，状态不动；无收益/部署提前声明。本轮未pytest/训练/推理，三记录追加。
+
+### 2026-09-10 修复full64_energy旧预测CSV无truth/cap错误
+- pull526664f，核对真实ZIP契约：预测四列、标签另存state.csv。修runner read_control及dry-run前置共用校验，真实schema回归测试6项。
+- 真实ZIP标准库验证8折29203键/标签cap，保存archive_contract_fix.json；未pytest/模型执行。此次失败0primary fit/0B1 refit，非模型/倍率问题。
+- 指南§24.1提供full64_energy02新plan恢复命令，保留01失败证据，禁手改SHA；损失/参数/状态等不变。三记录追加，待本机测试与新dry-run。

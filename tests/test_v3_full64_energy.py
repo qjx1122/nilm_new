@@ -70,12 +70,15 @@ def test_dry_run_zero_fits_and_primary_fixed(tmp_path,monkeypatch):
     f,x=data();root=tmp_path/'pm';root.mkdir();(root/'prepared').mkdir()
     rep=tmp_path/'representation';rep.mkdir()
     (root/'protocol.json').write_text('{}');(root/'prepared/manifest.json').write_text('{}');(rep/'manifest.json').write_text('{}')
-    p=dict(held_groups=['g1','g2'],reference_root=str(tmp_path/'ref'),data_root=str(tmp_path/'raw'))
+    p=dict(held_groups=['g1','g2'],reference_root=str(tmp_path/'ref'),data_root=str(tmp_path/'raw'),foundation=str(tmp_path/'dummy.zip'))
+    import zipfile
+    with zipfile.ZipFile(p['foundation'],'w'):pass
     monkeypatch.setattr(runner,'prereqs',lambda args:p)
     names=['f'+str(i) for i in range(64)]
     def load(root,p,g):
         return f,f,{},pd.DataFrame(),tmp_path,names
     monkeypatch.setattr(runner,'fold_inputs',load)
+    monkeypatch.setattr(runner,'read_control',lambda archive,g,held:np.zeros(len(held)))
     def nofit(*args,**kwargs):raise AssertionError('dry run fitted model')
     monkeypatch.setattr(RelativeEnergyBoost,'fit',nofit)
     from nilm.v3_runtime.models.direct_power import DirectPower
@@ -116,8 +119,9 @@ def test_two_arm_run_control_gate_and_complete_artifacts(tmp_path,monkeypatch):
     with zipfile.ZipFile(p['foundation'],'w') as z:
         for g in p['held_groups']:
             _,held,_,_,_,_=load(root,p,g)
-            old=held[['user_key','timestamp','truth','cap']].copy();old['b1_power']=10.
+            old=held[['user_key','timestamp']].copy();old['b1_power']=10.;old['ridge_control_power']=9.
             z.writestr('results/hold_'+g+'.csv',old.to_csv(index=False))
+            z.writestr('results/hold_'+g+'.state.csv',held.to_csv(index=False))
     from nilm.v3_runtime.models.direct_power import DirectPower
     def no_control_refit(*args):raise AssertionError('must reuse control, no B1 refits')
     monkeypatch.setattr(DirectPower,'fit',no_control_refit)
@@ -136,8 +140,41 @@ def test_two_arm_run_control_gate_and_complete_artifacts(tmp_path,monkeypatch):
     with zipfile.ZipFile(p['foundation'],'w') as z:
         for g in p['held_groups']:
             _,held,_,_,_,_=load(root,p,g)
-            old=held[['user_key','timestamp','truth','cap']].copy();old['truth']+=1;old['b1_power']=10.
+            old=held[['user_key','timestamp']].copy();old['b1_power']=10.;old['ridge_control_power']=9.
+            held=held.copy();held['truth']+=1
             z.writestr('results/hold_'+g+'.csv',old.to_csv(index=False))
+            z.writestr('results/hold_'+g+'.state.csv',held.to_csv(index=False))
     monkeypatch.setattr(RelativeEnergyBoost,'fit',lambda *args:(_ for _ in ()).throw(AssertionError('primary fit despite failed control')))
     with pytest.raises(ValueError,match='control input mismatch'):runner.execute(args)
     assert not (args.out/'results/report.json').exists()
+    args.out=tmp_path/'bad_dry_run';args.dry_run=True;args.allow_fits=False
+    with pytest.raises(ValueError,match='control input mismatch'):runner.execute(args)
+    assert not args.out.exists()
+
+
+def test_real_archive_schema_and_corrupt_control_rejected(tmp_path):
+    import zipfile
+    f,_=data();held=f[f.user_key=='a'].reset_index(drop=True)
+    path=tmp_path/'old.zip'
+    def write(pred,labels=None):
+        with zipfile.ZipFile(path,'w') as z:
+            z.writestr('results/hold_g.csv',pred.to_csv(index=False))
+            if labels is not None:z.writestr('results/hold_g.state.csv',labels.to_csv(index=False))
+    # Exactly the real historical four-column prediction schema: NO truth/cap.
+    pred=held[['user_key','timestamp']].copy();pred['b1_power']=10.;pred['ridge_control_power']=9.
+    write(pred,held)
+    with zipfile.ZipFile(path) as z:np.testing.assert_array_equal(runner.read_control(z,'g',held),np.full(len(held),10.))
+    write(pred,None)
+    with zipfile.ZipFile(path) as z:
+        with pytest.raises(ValueError,match='missing B1'):runner.read_control(z,'g',held)
+    write(pred,held[['user_key','timestamp']])
+    with zipfile.ZipFile(path) as z:
+        with pytest.raises(ValueError,match='archive columns'):runner.read_control(z,'g',held)
+    for bad in [held.iloc[::-1],pd.concat([held.iloc[:1],held.iloc[:-1]],ignore_index=True)]:
+        write(pred,bad)
+        with zipfile.ZipFile(path) as z:
+            with pytest.raises(ValueError,match='row keys'):runner.read_control(z,'g',held)
+    for value in [float('nan'),-1.]:
+        bad=pred.copy();bad.loc[0,'b1_power']=value;write(bad,held)
+        with zipfile.ZipFile(path) as z:
+            with pytest.raises(ValueError,match='control input mismatch'):runner.read_control(z,'g',held)
