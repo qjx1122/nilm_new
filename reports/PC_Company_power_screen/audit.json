@@ -1,0 +1,25 @@
+{
+  "input_zip_sha256": "f885a329839e721e1f1e4bdb7bd7b1f3abee4b85b56268ea9f26142e1493b1c7",
+  "zip_entries": 87,
+  "manifest_files_verified": 83,
+  "plan_and_roles_match_preflight": true,
+  "source_config_fingerprints_match": true,
+  "ledger_model_calls": 384,
+  "ledger_estimator_fits": 448,
+  "unique_scored_rows": 29203,
+  "state_reference_byte_checks": 32,
+  "all_metrics_and_inner_selections_recomputed": true,
+  "gate_checks_recomputed": {
+    "macro_sae_reduced_20pct": false,
+    "net_two_passes": false,
+    "retain_original_passes": false,
+    "worst_sae_nonworsening": false,
+    "ridge_macro_nonworsening": false,
+    "ridge_passes_nonworsening": true,
+    "three_quarters_groups_nonworsening": false
+  },
+  "state_passed": 8,
+  "macro_sae_relative_change": 0.484931531437077,
+  "decision": "Negative foundation result; no tuning, promotion or outer-winner reselection.",
+  "boundary": "Numeric predictions, roles and trace/meta bytes independently audited. No private training arrays/weights available; ledger is not proof of executed fits or full training input provenance; no deployment replay performed."
+}

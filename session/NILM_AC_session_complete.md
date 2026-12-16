@@ -476,3 +476,8 @@
 - pull7aef007，五文件位于output_tmp/PC-Company/v3_power_screen。9passed/6.95s、dry-run0fit/exit0；本会话无pytest/模型执行。
 - 标准库核验Windows CRLF下9份脚本/config哈希、6候选配置语义、56 inner角色物理组隔离、135分布角色、29203 scored行及原协议摘要；输出reports/PC_Company_power_screen_preflight三份复核文件。
 - 域外推/日期漂移仍存在，非dry-run失败；不改冻结代码或参数以保留当前plan。可按原命令allow-fits做448估计器基础筛选，0状态fit，状态721原失败不隐藏；回传ZIP/日志后再判收益。
+
+### 2026-09-10 回收六功率screen正式结果
+- pull4613523，读取screen_evidence.zip/run日志；独立标准库审计87 ZIP项/83SHA、384角色/448估计器账本、全部内层选择与29203逐点指标/门槛。旧状态trace/meta32次比对通过，未破坏原状态。
+- selected宏SAE恶化48.49%、通过4→3，六候选整体宏SAE均差于原基线；确认有效负结果而非指标重算错误，不outer改选赢家、不精调/晋级/重复训练。
+- 新增reports/PC_Company_power_screen五份复核表，追加REPORT_TEST/STATUS。下一步建议先审共同11维表征与on幅值迁移缺口，再另定新基础实验；本轮仅已有产物算术复核，无pytest/训练/推理。

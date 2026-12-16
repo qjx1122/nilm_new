@@ -428,3 +428,9 @@
 - pull7aef007；本机9测试通过/6.95s，dry-run exit0、0fit。核验9份新源码配置SHA与Windows CRLF一致，56 inner角色/135分布角色/9户29203点覆盖无异常，旧protocol/prepared摘要一致。
 - 分布仍有域偏移：pbus内层验证超训练范围最高43.28%，818/753日期val均值高于train；只报告，不据此改候选/筛户。原状态8/9、721既有失败保留。
 - 可在原power_screen01执行--allow-fits（448估计器fit/0状态fit），无需重跑B1或dry-run；尚无真实候选收益。回收screen_evidence.zip与运行UTF8日志；研究screen非部署批准。无源码/config变更，原plan仍可用。
+
+### 2026-09-10 六功率固定screen已回收：失败，停止精调
+- pull4613523；run exit0，账本384模型调用/448估计器。独立审计ZIP83清单SHA、8折选型/384角色、29203逐点覆盖及所有指标，结果一致；原状态trace/meta与foundation逐字节相同，状态8/9不变。
+- selected宏SAE .379924→.564161（恶化48.49%），rMAE .080988→.076298，通过4/9→3/9；7项收益检查仅1项通过。六候选宏SAE全部劣原基线，不从outer挑06晋级。
+- on幅值偏差主导多户失败，不只off泄漏；停止六配置精调/重跑。下一步先零fit审查共同11维表征相对原特征的信息缺口，再另定单因素基础实验，不改原状态，不归咎已接受三点。
+- 复核表见reports/PC_Company_power_screen，详见REPORT_TEST。本轮无训练/pytest/推理，不声称新方案提升。
