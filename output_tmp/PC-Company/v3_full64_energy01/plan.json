@@ -1,0 +1,449 @@
+{
+  "schema": "v3_full64_energy_plan/1",
+  "binding": {
+    "root": "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\pm01",
+    "representation": "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\outputs_v3\\power_representation01",
+    "protocol_sha256": "fef7d2f457af3d915345eea8fe6d8535be72aa291bf2cc6d80f6ce4ad3ec6546",
+    "prepared_manifest_sha256": "75062979b6d63fda942475319ca8eb8f6ca720c9fe75bfed2a7a20a3d3d75038",
+    "representation_manifest_sha256": "42b391b18ad7dccad68ce28022058f9d1dd0d78c458ca8e21bc8123aa2d5e2cc",
+    "source_sha256": {
+      "scripts/run_v3_full64_energy.py": "bc517380b07c1ca019a562130f76c06248b8b82a3af2f640b6cb85a2bbd04042",
+      "scripts/v3_relative_energy.py": "07a66daa96c455081a9707f93324de398f941ba8cae2aeb83b252a5dc55490e5",
+      "scripts/audit_v3_power_representation.py": "bf0cdeb4b6bba6d5180aab541ec6e8af3876849f00dbcd44fa85fda93711b849",
+      "scripts/run_v3_power_screen.py": "751a98375e6ca040e96d0e6273b61a4cd3251dd57f1b6eba4e2672930e28e588",
+      "exp/full64_energy/experiment.json": "ba91fc66386f014bdc8b786800d9515b866c5d4c8dd0395d109e9e4cea18cdb2"
+    }
+  },
+  "config": {
+    "schema": "v3_full64_energy/1",
+    "description": "Full original features, relative-amplitude and cumulative-bias joint boosting with train-user DRO",
+    "freeze_state": true,
+    "features": "all original 64 names in original order; inverse old scaler; no new inputs or held calibration",
+    "sampling": "all original train rows, equal initial user risk; no resampling or exclusions",
+    "primary": "relative_energy_dro",
+    "control": "existing_full64_B1_predictions_reused_no_refit",
+    "selection": "none; primary fixed before fitting, no outer winner selection or hyperparameter search",
+    "loss": {
+      "point": "mean per-user squared error divided by squared train-user mean target/cap",
+      "user_energy_weight": 1.0,
+      "complete_day_energy_weight": 1.0,
+      "train_mean_floor_cap": 0.02,
+      "dro_step": 0.05,
+      "dro_loss_clip": 10.0,
+      "dro_logweight_clip": 5.0
+    },
+    "parameters": {
+      "iterations": 100,
+      "learning_rate": 0.1,
+      "max_depth": 3,
+      "min_samples_leaf": 20,
+      "random_state": 42,
+      "max_backtracks": 12
+    },
+    "control_parameters": {
+      "loss": "squared_error",
+      "learning_rate": 0.1,
+      "max_iter": 100,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 20,
+      "l2_regularization": 0.0,
+      "early_stopping": false,
+      "random_state": 42
+    },
+    "validation": {
+      "state_f1_min": 0.85,
+      "power_sae_max": 0.3,
+      "macro_sae_reduction_min": 0.2,
+      "net_passes_min": 2,
+      "retain_original_passes": true,
+      "group_nonworsening_fraction": 0.75,
+      "must_not_worsen_full64_control_macro_sae_or_passes": true
+    },
+    "deployment_qualified": false
+  },
+  "feature_names": [
+    "ua",
+    "ub",
+    "uc",
+    "ia",
+    "ib",
+    "ic",
+    "pa",
+    "pb",
+    "pc",
+    "pfa",
+    "pfb",
+    "pfc",
+    "pbus",
+    "d_p",
+    "roll_mean_p_1h",
+    "roll_std_p_1h",
+    "roll_mean_p_6h",
+    "roll_std_p_6h",
+    "roll_mean_p_24h",
+    "roll_std_p_24h",
+    "d_i",
+    "roll_mean_i_1h",
+    "roll_std_i_1h",
+    "roll_mean_i_6h",
+    "roll_std_i_6h",
+    "roll_mean_i_24h",
+    "roll_std_i_24h",
+    "d_u",
+    "roll_mean_u_1h",
+    "roll_std_u_1h",
+    "roll_mean_u_6h",
+    "roll_std_u_6h",
+    "roll_mean_u_24h",
+    "roll_std_u_24h",
+    "d_pf",
+    "roll_mean_pf_1h",
+    "roll_std_pf_1h",
+    "roll_mean_pf_6h",
+    "roll_std_pf_6h",
+    "roll_mean_pf_24h",
+    "roll_std_pf_24h",
+    "p_lag_5",
+    "p_lag_1",
+    "p_lag_2",
+    "p_lag_3",
+    "p_lag_4",
+    "imb_i",
+    "imb_u",
+    "imb_p",
+    "i_share_a",
+    "i_share_b",
+    "i_share_c",
+    "slot",
+    "hour",
+    "minute",
+    "day_of_week",
+    "is_weekend",
+    "month",
+    "day_of_year",
+    "hour_sin",
+    "hour_cos",
+    "doy_sin",
+    "doy_cos",
+    "target_component_count"
+  ],
+  "folds": [
+    {
+      "outer": "4200008006073",
+      "train_users": [
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270828_4206880368269"
+      ],
+      "held_users": [
+        "800080270818_4200008006073"
+      ],
+      "train_rows": 18856,
+      "held_rows": 5649,
+      "train_mean_floor": [
+        0.13079808688695746,
+        0.13557917251720494,
+        0.07090868716611048,
+        0.25951311682631406,
+        0.13504754791075174,
+        0.05279143535870315,
+        0.1080950293966373,
+        0.22462434341544127
+      ],
+      "complete_train_days": [
+        11,
+        31,
+        18,
+        19,
+        29,
+        19,
+        32,
+        23
+      ],
+      "feature_count": 64
+    },
+    {
+      "outer": "4200903422131",
+      "train_users": [
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269"
+      ],
+      "held_users": [
+        "800080270778_4200903422131"
+      ],
+      "train_rows": 21252,
+      "held_rows": 2581,
+      "train_mean_floor": [
+        0.13079808688695746,
+        0.13557917251720494,
+        0.07090868716611048,
+        0.25951311682631406,
+        0.13504754791075174,
+        0.1080950293966373,
+        0.061894391408423705,
+        0.22462434341544127
+      ],
+      "complete_train_days": [
+        11,
+        31,
+        18,
+        19,
+        29,
+        32,
+        42,
+        23
+      ],
+      "feature_count": 64
+    },
+    {
+      "outer": "4206605257290",
+      "train_users": [
+        "800080270712_4206880368269",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269"
+      ],
+      "held_users": [
+        "800080270717_4206605257290"
+      ],
+      "train_rows": 20288,
+      "held_rows": 3835,
+      "train_mean_floor": [
+        0.13079808688695746,
+        0.07090868716611048,
+        0.25951311682631406,
+        0.13504754791075174,
+        0.05279143535870315,
+        0.1080950293966373,
+        0.061894391408423705,
+        0.22462434341544127
+      ],
+      "complete_train_days": [
+        11,
+        18,
+        19,
+        29,
+        19,
+        32,
+        42,
+        23
+      ],
+      "feature_count": 64
+    },
+    {
+      "outer": "4206626113953",
+      "train_users": [
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269"
+      ],
+      "held_users": [
+        "800080270721_4206626113953"
+      ],
+      "train_rows": 21442,
+      "held_rows": 2393,
+      "train_mean_floor": [
+        0.13079808688695746,
+        0.13557917251720494,
+        0.25951311682631406,
+        0.13504754791075174,
+        0.05279143535870315,
+        0.1080950293966373,
+        0.061894391408423705,
+        0.22462434341544127
+      ],
+      "complete_train_days": [
+        11,
+        31,
+        19,
+        29,
+        19,
+        32,
+        42,
+        23
+      ],
+      "feature_count": 64
+    },
+    {
+      "outer": "4206666832809",
+      "train_users": [
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269"
+      ],
+      "held_users": [
+        "800080270753_4206666832809"
+      ],
+      "train_rows": 20292,
+      "held_rows": 3829,
+      "train_mean_floor": [
+        0.13079808688695746,
+        0.13557917251720494,
+        0.07090868716611048,
+        0.25951311682631406,
+        0.05279143535870315,
+        0.1080950293966373,
+        0.061894391408423705,
+        0.22462434341544127
+      ],
+      "complete_train_days": [
+        11,
+        31,
+        18,
+        19,
+        19,
+        32,
+        42,
+        23
+      ],
+      "feature_count": 64
+    },
+    {
+      "outer": "4206668913762",
+      "train_users": [
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269"
+      ],
+      "held_users": [
+        "800080270815_4206668913762"
+      ],
+      "train_rows": 20006,
+      "held_rows": 4211,
+      "train_mean_floor": [
+        0.13079808688695746,
+        0.13557917251720494,
+        0.07090868716611048,
+        0.25951311682631406,
+        0.13504754791075174,
+        0.05279143535870315,
+        0.061894391408423705,
+        0.22462434341544127
+      ],
+      "complete_train_days": [
+        11,
+        31,
+        18,
+        19,
+        29,
+        19,
+        42,
+        23
+      ],
+      "feature_count": 64
+    },
+    {
+      "outer": "4206814826241",
+      "train_users": [
+        "800080270712_4206880368269",
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073",
+        "800080270828_4206880368269"
+      ],
+      "held_users": [
+        "800080270734_4206814826241"
+      ],
+      "train_rows": 21440,
+      "held_rows": 2395,
+      "train_mean_floor": [
+        0.13079808688695746,
+        0.13557917251720494,
+        0.07090868716611048,
+        0.13504754791075174,
+        0.05279143535870315,
+        0.1080950293966373,
+        0.061894391408423705,
+        0.22462434341544127
+      ],
+      "complete_train_days": [
+        11,
+        31,
+        18,
+        29,
+        19,
+        32,
+        42,
+        23
+      ],
+      "feature_count": 64
+    },
+    {
+      "outer": "4206880368269",
+      "train_users": [
+        "800080270717_4206605257290",
+        "800080270721_4206626113953",
+        "800080270734_4206814826241",
+        "800080270753_4206666832809",
+        "800080270778_4200903422131",
+        "800080270815_4206668913762",
+        "800080270818_4200008006073"
+      ],
+      "held_users": [
+        "800080270712_4206880368269",
+        "800080270828_4206880368269"
+      ],
+      "train_rows": 19909,
+      "held_rows": 4310,
+      "train_mean_floor": [
+        0.13557917251720494,
+        0.07090868716611048,
+        0.25951311682631406,
+        0.13504754791075174,
+        0.05279143535870315,
+        0.1080950293966373,
+        0.061894391408423705
+      ],
+      "complete_train_days": [
+        31,
+        18,
+        19,
+        29,
+        19,
+        32,
+        42
+      ],
+      "feature_count": 64
+    }
+  ],
+  "additional_fits": 0,
+  "planned_model_fit_calls": 8,
+  "reused_control_folds": 8,
+  "planned_primary_tree_fit_cap": 800,
+  "primary_fixed_no_selection": true,
+  "state_fits": 0,
+  "deployment_qualified": false
+}
