@@ -450,3 +450,8 @@
 - 新固定primary：相对幅值点误差+整户/日累计偏差、训练户DRO、非负投影提升树，完整原64维/旧角色矩阵不改。不是恢复特征冒充收益，不按held调权重。
 - 原正式功率主基线，既有完整B1预测复用0refit；仅8次新primary模型fit、最多800树fit，原状态0fit。收益门槛还要求不劣完整B1，失败不精调。
 - 独立配置exp/full64_energy/experiment.json，两新脚本/5测试，指南§24。旧冻结source不改，原state不接新功率。模式B仅静态检查，无实测提升；下一步本机先tests+dry-run回传plan/日志。
+
+### 2026-09-10 full64_energy预检回传通过，可按原plan运行
+- pull7862b9f；5测试通过/7.12s，dry-run exit0/0fit。核验5源码配置指纹、64原特征顺序、8fold/63训练角色/9户29203评分行及旧输入摘要一致。
+- 完整训练日每角色11～42，train均值floor均>.02；仅范围校验/本机预检证据，不声称远端原矩阵重放。
+- 可在原full64_energy01执行--allow-fits：8新primary模型fit、最多800树fit、B1复用8折0refit、0状态fit。未改源码/config/plan，未训练或取得新指标；回收ZIP/run日志后再判收益。

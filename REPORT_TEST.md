@@ -3327,3 +3327,17 @@ selected相对原基线宏SAE恶化48.49%，宏rMAE只降低约5.79%，通过数
 新dry-run验证旧协议/环境/raw/reference/prepared、representation清单、原完整输入/11公共列对齐、所有训练户完整日及有限目标；0fit，冻结独立源码/配置指纹。8组实际新模型fit8次，最多800次树fit（接受阶段数与实际尝试数分别记录），原状态fit0。运行前先核验全部旧B1复用预测键/truth/cap，非负有限，不通过则不fit primary；所有评分用户/点保留。状态trace/meta/manifest字节保持，不回接新功率，仍需生产入口回放才谈部署。
 
 5项本机测试：联合loss梯度有限差分；投影/训练目标下降及输入不变；非法cap/标签/缺完整日/归一分母floor；mock dry-run零fit及source锁；两臂端到端账本/清单/状态/拒覆盖、禁止旧B1 refit、坏control输入阻止primary拟合。模式B本轮仅AST/JSON与diff检查，未pytest/训练/推理，不宣称指标已改善。指南§24提供UTF8本机命令、预算及回收；建议先tests+dry-run回传，再按新plan运行。
+
+## 2026-09-10 full64_energy测试/dry-run回传复核通过
+
+pull至7862b9f，读取output_tmp/PC-Company/v3_full64_energy01的plan与两日志。用户本机5 passed/7.12s、测试exit0；dry-run exit0/0fit。合成测试中的拟合不等于真实primary训练，当前无新真实模型指标。本轮仅标准库对照回传计划及旧证据，无pytest/训练/推理。
+
+独立核验：5份新/依赖源码配置摘要与仓库LF或Windows CRLF字节匹配，plan嵌入配置与exp/full64_energy/experiment.json一致；representation manifest摘要与既有ZIP原字节相同，protocol/prepared摘要一致；64特征名与顺序逐折和原screen meta一致。8个outer角色核验9户/63训练用户角色，712/828共同held且未混入train；train/held行数与原representation表一致，唯一held共29203点。
+
+63个训练角色的mean_floor与原train分布均值逐一一致，范围.0527914～.2595131，均高于.02，故当前floor未生效（防极低能量用，不据此修改）。每角色完整train日为11～42天，均正数且96×日数不超过原train行数；真实逐日成员未上传，此处不冒充重算日完整性，本机dry-run成功支持该部分。不能把跨outer重复用户日累计为新增独立数据。
+
+预算确认：additional_fits=0、planned_model_fit_calls=8、reused_control_folds=8、primary_tree_fit_cap=800、state_fits=0；primary预先固定，无候选挑选/超参搜索。可进入一次原计划research run，不修改loss/DRO/树参数、不重建plan、不重复B1/旧screen/representation。原状态仍仅保持基线，不因此改写原721失败或宣称联合达标；部署资格false。
+
+运行用指南§24同一outputs_v3/full64_energy01执行--allow-fits；先完整核验旧B1复用预测，再fit primary。回传full64_energy_evidence.zip与full64_energy_run.utf8.log。若失败保留部分产物/日志，不删后反复重试种子；若收益门槛失败停止精调。当前仅允许开展基础验证，不是已证收益。
+
+本轮只新增reports/PC_Company_full64_energy_preflight/{audit.json,training_coverage.csv}与三记录，不改计划绑定源码/配置，现有plan保持可用。

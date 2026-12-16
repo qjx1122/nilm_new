@@ -1,0 +1,26 @@
+{
+  "input_sha256": {
+    "full64_energy_dryrun.utf8.log": "62ff0387b66fcb053fe9ec4818d457bee8745b4c73653cb69ac9c2d509708f5b",
+    "full64_energy_tests.utf8.log": "c03708c6daea8a18eb40f9aa42b0616fb15f386cc35b2997bd70e234bf8f08cb",
+    "plan.json": "16a5b30859ca84aceddfc9d43068ae3ec4189d63e20c407352612a083b0c8788"
+  },
+  "source_config_hashes_verified": 5,
+  "config_semantically_matches": true,
+  "original_feature_names_order_verified": true,
+  "full_feature_count": 64,
+  "folds_verified": 8,
+  "users": 9,
+  "train_user_roles_verified": 63,
+  "unique_held_rows": 29203,
+  "complete_train_days_min": 11,
+  "complete_train_days_max": 42,
+  "train_mean_floor_min": 0.05279143535870315,
+  "train_mean_floor_max": 0.25951311682631406,
+  "additional_fits": 0,
+  "planned_new_model_fits": 8,
+  "reused_B1_controls": 8,
+  "primary_tree_fit_cap": 800,
+  "state_fits": 0,
+  "decision": "Ready for one fixed-primary research run without changing source/config/plan. No claim of improvement or deployment qualification.",
+  "boundary": "Uploaded plan/logs and prior evidence cross-checked; private input matrix/day membership remains supported by local successful dry-run, not independently reconstructed here."
+}
