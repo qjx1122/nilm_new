@@ -1,0 +1,172 @@
+
+=== UTF-8 command: ['python', 'scripts/audit_minloop_measurement.py', '--root', 'outputs_v3/pm01', '--out', 'outputs_v3/pm_measurement01'] ===
+2026-12-16 15:04:07,594 | INFO | nilm_v3.data_io.discovery | 扫描 D:\Work\testPython\NILM_Test2026\workspace-ai-nilm-win\nilm_new\data_v3\trains（train）：108 个目录，合法 108
+2026-12-16 15:04:08,813 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:08,815 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:08,817 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:08,892 | INFO | nilm_v3.pipeline.pooled_task | [800080270712_4206880368269] 丢弃无效分路通道 ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p8', 'p9']（仅保留 ['p7']）
+2026-12-16 15:04:08,908 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 4992（分路覆盖率 88.14%，Jaccard 83.87%）
+2026-12-16 15:04:08,914 | INFO | nilm_v3.pipeline.pooled_task | [800080270712_4206880368269] 时间过滤 stage=train include=[['2025-07-10', '2026-07-15']] exclude=[] before={'n_points': 4992, 'start': '2026-07-01T00:00:00', 'end': '2026-08-24T23:45:00'} after={'n_points': 1440, 'start': '2026-07-01T00:00:00', 'end': '2026-07-15T23:45:00'}
+2026-12-16 15:04:09,015 | INFO | nilm_v3.pipeline.pooled_task | [800080270712_4206880368269] PT/CT 校正 pt=100 ct=160（综合 1.6e+04，功率转 kW）
+2026-12-16 15:04:09,116 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 5 行
+2026-12-16 15:04:09,186 | INFO | nilm_v3.pipeline.pooled_task | [800080270712_4206880368269] 预处理输出 stage=train coverage={'n_points': 1435, 'start': '2026-07-01T01:15:00', 'end': '2026-07-15T23:45:00'}
+2026-12-16 15:04:09,408 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:09,409 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:09,411 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:09,794 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:09,796 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:09,798 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:09,855 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 6766（分路覆盖率 99.27%，Jaccard 93.97%）
+2026-12-16 15:04:09,859 | INFO | nilm_v3.pipeline.pooled_task | [800080270717_4206605257290] 时间过滤 stage=train include=[['2025-07-10', '2026-06-30']] exclude=[] before={'n_points': 6766, 'start': '2026-05-21T00:00:00', 'end': '2026-08-03T11:15:00'} after={'n_points': 3840, 'start': '2026-05-21T00:00:00', 'end': '2026-06-29T23:45:00'}
+2026-12-16 15:04:10,118 | INFO | nilm_v3.pipeline.pooled_task | [800080270717_4206605257290] PT/CT 校正 pt=100 ct=80（综合 8000，功率转 kW）
+2026-12-16 15:04:10,234 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 5 行
+2026-12-16 15:04:10,438 | INFO | nilm_v3.pipeline.pooled_task | [800080270717_4206605257290] 预处理输出 stage=train coverage={'n_points': 3835, 'start': '2026-05-21T01:15:00', 'end': '2026-06-29T23:45:00'}
+2026-12-16 15:04:10,775 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:10,776 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:10,778 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:11,170 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:11,171 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:11,173 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:11,224 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 6766（分路覆盖率 99.27%，Jaccard 93.97%）
+2026-12-16 15:04:11,229 | INFO | nilm_v3.pipeline.pooled_task | [800080270721_4206626113953] 时间过滤 stage=train include=[['2025-07-10', '2026-06-30']] exclude=[] before={'n_points': 6766, 'start': '2026-05-21T00:00:00', 'end': '2026-08-03T11:15:00'} after={'n_points': 3840, 'start': '2026-05-21T00:00:00', 'end': '2026-06-29T23:45:00'}
+2026-12-16 15:04:11,235 | WARNING | nilm_v3.pipeline.pooled_task | [800080270721_4206626113953] 剔除无效天 15 天
+2026-12-16 15:04:11,387 | INFO | nilm_v3.pipeline.pooled_task | [800080270721_4206626113953] PT/CT 校正 pt=100 ct=120（综合 1.2e+04，功率转 kW）
+2026-12-16 15:04:11,494 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 7 行
+2026-12-16 15:04:11,632 | INFO | nilm_v3.pipeline.pooled_task | [800080270721_4206626113953] 预处理输出 stage=train coverage={'n_points': 2393, 'start': '2026-05-21T01:15:00', 'end': '2026-06-14T23:45:00'}
+2026-12-16 15:04:11,936 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:11,939 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:11,944 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:12,304 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:12,306 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:12,308 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:12,350 | WARNING | nilm_v3.preprocess.clean | 清洗后仍有 46 个 NaN（长缺口，将在样本构建时剔除，§10）
+2026-12-16 15:04:12,350 | INFO | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] 丢弃无效分路通道 ['p3', 'p4']（仅保留 ['p1', 'p2']）
+2026-12-16 15:04:12,364 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 6048（分路覆盖率 100.00%，Jaccard 94.03%）
+2026-12-16 15:04:12,367 | INFO | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] 时间过滤 stage=train include=[['2025-07-10', '2026-07-23']] exclude=[] before={'n_points': 6048, 'start': '2026-06-12T00:00:00', 'end': '2026-08-17T23:45:00'} after={'n_points': 3936, 'start': '2026-06-12T00:00:00', 'end': '2026-07-23T23:45:00'}
+2026-12-16 15:04:12,374 | WARNING | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] 剔除无效天 15 天
+2026-12-16 15:04:12,534 | WARNING | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] day_gate 剔除非双达标天 1 天
+2026-12-16 15:04:12,539 | INFO | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] PT/CT 校正 pt=100 ct=80（综合 8000，功率转 kW）
+2026-12-16 15:04:12,627 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 5 行
+2026-12-16 15:04:12,735 | INFO | nilm_v3.pipeline.pooled_task | [800080270734_4206814826241] 预处理输出 stage=train coverage={'n_points': 2395, 'start': '2026-06-12T01:15:00', 'end': '2026-07-22T23:45:00'}
+2026-12-16 15:04:12,981 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:12,982 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:12,983 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:13,038 | WARNING | nilm_v3.preprocess.clean | 清洗后仍有 46 个 NaN（长缺口，将在样本构建时剔除，§10）
+2026-12-16 15:04:13,365 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:13,366 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:13,368 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:13,430 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 7456（分路覆盖率 99.57%，Jaccard 94.72%）
+2026-12-16 15:04:13,435 | INFO | nilm_v3.pipeline.pooled_task | [800080270753_4206666832809] 时间过滤 stage=train include=[['2025-07-10', '2026-07-15']] exclude=[] before={'n_points': 7456, 'start': '2026-05-21T00:00:00', 'end': '2026-08-10T15:45:00'} after={'n_points': 5280, 'start': '2026-05-21T00:00:00', 'end': '2026-07-15T23:45:00'}
+2026-12-16 15:04:13,442 | WARNING | nilm_v3.pipeline.pooled_task | [800080270753_4206666832809] 剔除无效天 15 天
+2026-12-16 15:04:13,713 | INFO | nilm_v3.pipeline.pooled_task | [800080270753_4206666832809] PT/CT 校正 pt=100 ct=100（综合 1e+04，功率转 kW）
+2026-12-16 15:04:13,792 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 11 行
+2026-12-16 15:04:14,031 | INFO | nilm_v3.pipeline.pooled_task | [800080270753_4206666832809] 预处理输出 stage=train coverage={'n_points': 3829, 'start': '2026-05-21T01:15:00', 'end': '2026-07-15T23:45:00'}
+2026-12-16 15:04:14,387 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:14,388 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:14,391 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:14,889 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:14,890 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:14,892 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:14,953 | INFO | nilm_v3.pipeline.pooled_task | [800080270778_4200903422131] 丢弃无效分路通道 ['p1']（仅保留 ['p2']）
+2026-12-16 15:04:14,968 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 6766（分路覆盖率 99.27%，Jaccard 93.97%）
+2026-12-16 15:04:14,973 | INFO | nilm_v3.pipeline.pooled_task | [800080270778_4200903422131] 时间过滤 stage=train include=[['2026-05-21', '2026-06-08'], ['2026-07-01', '2026-07-08']] exclude=[] before={'n_points': 6766, 'start': '2026-05-21T00:00:00', 'end': '2026-08-03T11:15:00'} after={'n_points': 2592, 'start': '2026-05-21T00:00:00', 'end': '2026-07-08T23:45:00'}
+2026-12-16 15:04:15,125 | INFO | nilm_v3.pipeline.pooled_task | [800080270778_4200903422131] PT/CT 校正 pt=100 ct=160（综合 1.6e+04，功率转 kW）
+2026-12-16 15:04:15,216 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 11 行
+2026-12-16 15:04:15,340 | INFO | nilm_v3.pipeline.pooled_task | [800080270778_4200903422131] 预处理输出 stage=train coverage={'n_points': 2581, 'start': '2026-05-21T01:15:00', 'end': '2026-07-08T23:45:00'}
+2026-12-16 15:04:15,673 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:15,674 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:15,676 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:16,147 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:16,149 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:16,151 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:16,211 | INFO | nilm_v3.pipeline.pooled_task | [800080270815_4206668913762] 丢弃无效分路通道 ['p1']（仅保留 ['p2']）
+2026-12-16 15:04:16,228 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 9024（分路覆盖率 100.00%，Jaccard 95.92%）
+2026-12-16 15:04:16,232 | INFO | nilm_v3.pipeline.pooled_task | [800080270815_4206668913762] 时间过滤 stage=train include=[['2026-06-01', '2026-07-15']] exclude=[] before={'n_points': 9024, 'start': '2026-05-12T00:00:00', 'end': '2026-08-17T23:45:00'} after={'n_points': 4224, 'start': '2026-06-01T00:00:00', 'end': '2026-07-15T23:45:00'}
+2026-12-16 15:04:16,559 | INFO | nilm_v3.pipeline.pooled_task | [800080270815_4206668913762] PT/CT 校正 pt=100 ct=80（综合 8000，功率转 kW）
+2026-12-16 15:04:16,652 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 13 行
+2026-12-16 15:04:16,889 | INFO | nilm_v3.pipeline.pooled_task | [800080270815_4206668913762] 预处理输出 stage=train coverage={'n_points': 4211, 'start': '2026-06-01T01:15:00', 'end': '2026-07-15T23:45:00'}
+2026-12-16 15:04:17,346 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:17,347 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:17,349 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:17,902 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:17,903 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:17,905 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:17,966 | WARNING | nilm_v3.preprocess.clean | 清洗后仍有 8178 个 NaN（长缺口，将在样本构建时剔除，§10）
+2026-12-16 15:04:17,966 | INFO | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] 丢弃无效分路通道 ['p2']（仅保留 ['p1']）
+2026-12-16 15:04:17,981 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 8160（分路覆盖率 100.00%，Jaccard 95.51%）
+2026-12-16 15:04:17,987 | INFO | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] 时间过滤 stage=train include=[['2025-07-10', '2026-07-23']] exclude=[] before={'n_points': 8160, 'start': '2026-05-21T00:00:00', 'end': '2026-08-17T23:45:00'} after={'n_points': 6048, 'start': '2026-05-21T00:00:00', 'end': '2026-07-23T23:45:00'}
+2026-12-16 15:04:18,006 | WARNING | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] 剔除无效天 3 天
+2026-12-16 15:04:18,368 | WARNING | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] day_gate 剔除非双达标天 1 天
+2026-12-16 15:04:18,373 | INFO | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] PT/CT 校正 pt=100 ct=120（综合 1.2e+04，功率转 kW）
+2026-12-16 15:04:18,499 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 15 行
+2026-12-16 15:04:18,785 | INFO | nilm_v3.pipeline.pooled_task | [800080270818_4200008006073] 预处理输出 stage=train coverage={'n_points': 5649, 'start': '2026-05-21T01:15:00', 'end': '2026-07-22T23:45:00'}
+2026-12-16 15:04:19,231 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:19,232 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:19,235 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:19,314 | WARNING | nilm_v3.preprocess.clean | 清洗后仍有 8178 个 NaN（长缺口，将在样本构建时剔除，§10）
+2026-12-16 15:04:19,651 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:19,652 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:19,654 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:19,704 | INFO | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] 丢弃无效分路通道 ['p1', 'p2', 'p5', 'p6', 'p7', 'p8', 'p9']（仅保留 ['p3', 'p4']）
+2026-12-16 15:04:19,721 | INFO | nilm_v3.preprocess.align | 对齐后公共时间点: 6720（分路覆盖率 90.91%，Jaccard 86.42%）
+2026-12-16 15:04:19,725 | INFO | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] 时间过滤 stage=train include=[['2026-06-24', '2026-08-03']] exclude=[] before={'n_points': 6720, 'start': '2026-06-12T00:00:00', 'end': '2026-08-24T23:45:00'} after={'n_points': 3552, 'start': '2026-06-24T00:00:00', 'end': '2026-08-03T23:45:00'}
+2026-12-16 15:04:19,732 | WARNING | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] 剔除无效天 6 天
+2026-12-16 15:04:19,900 | WARNING | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] day_gate 剔除非双达标天 1 天
+2026-12-16 15:04:19,903 | INFO | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] PT/CT 校正 pt=100 ct=160（综合 1.6e+04，功率转 kW）
+2026-12-16 15:04:19,973 | INFO | nilm_v3.preprocess.dataset | 剔除含 NaN 样本 5 行
+2026-12-16 15:04:20,138 | INFO | nilm_v3.pipeline.pooled_task | [800080270828_4206880368269] 预处理输出 stage=train coverage={'n_points': 2875, 'start': '2026-07-01T01:15:00', 'end': '2026-08-03T23:45:00'}
+2026-12-16 15:04:20,414 | WARNING | nilm_v3.data_io.csv | 字段 ub 在文件中未找到列 'load_iden_data45'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:20,415 | WARNING | nilm_v3.data_io.csv | 字段 ib 在文件中未找到列 'load_iden_data37'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+2026-12-16 15:04:20,417 | WARNING | nilm_v3.data_io.csv | 字段 pfb 在文件中未找到列 'load_iden_data44'，该列数据置 0（MISSING_COLUMN_ZERO_FILLED）
+{
+  "schema": "v3_measurement_audit/1",
+  "additional_fits": 0,
+  "users": 9,
+  "unique_violation_rows": 6,
+  "all_scored_bus_truth_reproduced": true,
+  "all_native_aggregations_reproduced": true,
+  "protocol_sha256": "fef7d2f457af3d915345eea8fe6d8535be72aa291bf2cc6d80f6ce4ad3ec6546",
+  "prepared_manifest_sha256": "75062979b6d63fda942475319ca8eb8f6ca720c9fe75bfed2a7a20a3d3d75038",
+  "raw_input_sha256": {
+    "trains/800080270712_4206880368269/4206880368269-260701-260831.csv": "d88aa93a56b7f586fe477d48c16feea4108c834ebaf7eacfe5fd20171d4a1220",
+    "trains/800080270712_4206880368269/e241_800080270712_4206880368269-Ch1-260701-260831.csv": "04b5ef6da3d1eeb259e355ac648ad5f3861dd8f709fa0639170d99cca7147446",
+    "trains/800080270717_4206605257290/4206605257290-260521-260803.csv": "82a1cecfc71b6bb9a8f9a5f087187da9a9e95ae17ba41afba71146a5c6d08344",
+    "trains/800080270717_4206605257290/e241_800080270717_4206605257290-Ch1-260521-260803.csv": "f6dd0e3244af7f852d795e3ddaa9682918db871abc1a82450c2ac22a8441d1af",
+    "trains/800080270721_4206626113953/4206626113953-260521-260803.csv": "da403baf61e8be858530eb54add8bc8545de7b7636353b6524d794a22d083e47",
+    "trains/800080270721_4206626113953/e241_800080270721_4206626113953-Ch1-260521-260803.csv": "16a24ffe0088872465adc3b1978bad3543df421a46bb37f4c537931247587be5",
+    "trains/800080270734_4206814826241/4206814826241-260612-260817.csv": "7dc4a2ada7cba1471b8dd744c672ea5e54a3d59bf7f031b59a2ce2b912da61b2",
+    "trains/800080270734_4206814826241/e241_800080270734_4206814826241-Ch1-260612-260817.csv": "f914f6b3694cb1b80e0c1bb2531defe183a3e259ef0d6eed9644b42e74c0271c",
+    "trains/800080270753_4206666832809/4206666832809-260521-260810.csv": "e8b7210e8e0874f56cf129d2244f8f16c909355d8142bf828a31ca3833d601f6",
+    "trains/800080270753_4206666832809/e241_800080270753_4206666832809-Ch1-260521-260810.csv": "8ab9077cc1cfb636d4e79b17627bc8fb96b0d69a840b31f144576903e3c7fef1",
+    "trains/800080270778_4200903422131/4200903422131-260521-260803.csv": "4937b206ed0f0bef7410fb2209dcc71c62287c8795f4ba6710f58ce914d68e4f",
+    "trains/800080270778_4200903422131/e241_800080270778_4200903422131-Ch1-260521-260803.csv": "b330dc288e22434554eb784fde7a4066855d45c18623519b56951d5c27b6ad80",
+    "trains/800080270815_4206668913762/4206668913762-260512-260817.csv": "56ae41d462d72e9fadc0096b0a1d0a21299f0c2ec4b3504ed60818382857c5e9",
+    "trains/800080270815_4206668913762/e241_800080270815_4206668913762-Ch1-260512-260817.csv": "e55fa48963e932a27e26f74e751d69aa200b06bccb11425d2b8bcdd2f1795c3e",
+    "trains/800080270818_4200008006073/4200008006073-260521-260817.csv": "de4dabde3009289519cfbeb9f7796946fd0f19cb02590da843254ee6b40afd28",
+    "trains/800080270818_4200008006073/e241_800080270818_4200008006073-Ch1-260521-260817.csv": "8f185ae7ab0fae0ae237192c7ed0e8ee69b264308536a2be0d9e6f6f0f822f81",
+    "trains/800080270828_4206880368269/4206880368269-260612-260831.csv": "6ccb8f049fadb8ae65704172f0900bb5dc563a27f14a48c8785a71e769bcd1ba",
+    "trains/800080270828_4206880368269/e241_800080270828_4206880368269-Ch1-260612-260831.csv": "a0c586930b01d00a7f744320a4f76a0eb09d31bd51bca929b974fcc85597b569"
+  },
+  "source_sha256": "9fe3050c6759de924272dd4c5edeb35a05a3dca09799a7144c17a0a4522a8582",
+  "coverage": {
+    "canonical_quality_time_filtered_before_feature_warmup": {
+      "complete_user_days": 305,
+      "days_target_sum_exceeds_bus_sum": 0,
+      "zero_or_negative_bus_days": 0
+    },
+    "native_cleaned_before_time_quality_filters": {
+      "complete_user_days": 646,
+      "days_target_sum_exceeds_bus_sum": 51,
+      "zero_or_negative_bus_days": 38
+    },
+    "original_scored_rows": {
+      "complete_user_days": 281,
+      "days_target_sum_exceeds_bus_sum": 0,
+      "zero_or_negative_bus_days": 0
+    }
+  },
+  "semantics_status": "unknown_requires_meter_or_export_definition; no lag search or timestamp edit performed",
+  "daily_ratio_caution": "Sample sums are not proven energy measurements if native labels are instantaneous.",
+  "decision": "No permission to resume C1/C2; no gate/model/state changes; no automatic candidate or threshold selection."
+}
+=== exit code: 0 ===

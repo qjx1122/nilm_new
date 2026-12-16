@@ -1,0 +1,5 @@
+
+=== UTF-8 command: ['python', '-m', 'pytest', 'tests/test_minloop_measurement_audit.py', 'tests/test_minloop_physics_audit.py', '-q'] ===
+......                                                                   [100%]
+6 passed in 0.21s
+=== exit code: 0 ===
