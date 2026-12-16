@@ -1,0 +1,4 @@
+
+=== UTF-8 command: ['python', 'scripts/run_v3_power_screen.py', '--root', 'outputs_v3/pm01', '--out', 'outputs_v3/power_screen01', '--dry-run'] ===
+Dry-run passed. Zero fits. Review plan/distributions before explicit run.
+=== exit code: 0 ===
