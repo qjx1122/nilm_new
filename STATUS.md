@@ -379,3 +379,7 @@
 - 新独立CLI plan/prepare/diagnose/run/audit，固定B1先复现并补train/val/held预测；通过后C1能量份额/C2背景分解各64功率fit、inner选型，0次state fit。不改冻结V3源码/原pf01/V1/V2。
 - 全用户物理包含关系确认、物理违反/完整日不足/原预测不复现均停机；未确认可诊断但不能跑候选。新标准F1≥.85/SAE≤.30，原状态trace/资产绑定不等于部署已过。
 - 新测试与指南§22命令已交付，模式B仅AST/diff静态检查，未运行pytest/训练/推理。回收minloop_evidence.zip及日志；最小版无自动续训，失败保留证据，不删户调参追分。
+
+## [2026-09-10] 最新：修复minloop晋级报告NumPy bool_序列化
+- 用户本地1失败40通过，定位audit最后写报告时checks含numpy.bool_；已显式转原生bool/int，模型/指标/状态与原pf01不变。
+- 增加严格JSON回归断言；模式B仅静态检查，待用户复测。若已创建新pm协议需新目录冻结修复源码，不改旧SHA；仅测试失败则直接复测后再plan。

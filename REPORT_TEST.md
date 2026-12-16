@@ -3044,3 +3044,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Read-only generalization diagnosis failed' }
 - audit核对128条角色ledger/inner选择/原meta和state trace SHA/状态策略/覆盖，报告F1≥.85、SAE≤.30和新功率晋级路径；依然research_only、未做standalone部署回放、未集成生产sidecar。原状态本来未通过户不会因trace保护而宣称通过。
 - 新增test_v3_power_minloop.py：完整块/缺口/等户权重、固定参数/标签独立/窗口未来独立、边界和非法物理输入、授权/协议保护，以及fake估计器下128fit角色/选择/trace保持/ZIP剔权重的端到端测试。**测试未执行**；仅AST解析与git diff --check，不运行pytest/训练/推理/权重加载。
 - 指南§22给完整PowerShell命令、成本/物理确认/失败停机及回收方式。当前最小版无自动中断续训，明确可能重复fit成本，严禁重复试种子。新CLI不存在已获收益证据，需用户本地运行回收。
+
+## [2026-09-10] minloop本地1失败40通过：NumPy bool_报告序列化修复
+- pull确认c4f589c最新。用户本地四文件pytest实录1 failed/40 passed，失败在fake128fit端到端最后audit写report.json；NumPy比较累加wins形成numpy整型，`wins>=6`产生numpy.bool_，严格json.dumps拒绝。这是真实报告输出缺陷，非状态模型或训练数据错误。
+- 修复power_minloop_core.promote：组级比较先转Python bool再求和，所有checks统一在报告边界显式bool化，nonworsening_groups保持int。阈值、排序、模型、物理门禁不变，不放宽JSON或引入default=str。
+- 补numpy.float64输入下正反两类晋级结果严格JSON往返测试、原生bool/int断言，原fake端到端保留并加强report检查。模式B仅AST/git diff --check，未执行pytest/训练/推理；待用户本地复测。
+- 仅minloop新core和测试变化，原pf01冻结runtime未改；如仅停在测试，修复后测试通过再开始计划。若已创建pm01协议，core源码SHA已变，须保留原目录、另建新pm目录，禁止编辑protocol/hash绕过；原pf01无需重建。不声称修复已本地测试通过。

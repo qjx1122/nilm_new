@@ -143,12 +143,15 @@ def promote(candidate, baseline, ridge, mapping):
     mean = lambda d: float(np.mean([v['sae'] for v in d.values()]))
     passing = lambda d: {u for u,v in d.items() if v['sae'] <= .30}
     groups = set(mapping[u] for u in candidate)
-    wins = sum(np.mean([candidate[u]['sae'] for u in candidate if mapping[u] == g]) <=
-               np.mean([baseline[u]['sae'] for u in baseline if mapping[u] == g]) for g in groups)
+    wins = sum(bool(np.mean([candidate[u]['sae'] for u in candidate if mapping[u] == g]) <=
+                    np.mean([baseline[u]['sae'] for u in baseline if mapping[u] == g])) for g in groups)
     checks = dict(macro_sae_reduced_20pct=mean(candidate) <= .8*mean(baseline),
         net_two_passes=len(passing(candidate))-len(passing(baseline)) >= 2,
         retain_original_passes=passing(baseline) <= passing(candidate),
         six_groups_nonworsening=wins >= 6, worst_sae_nonworsening=max(v['sae'] for v in candidate.values()) <= max(v['sae'] for v in baseline.values()),
         ridge_macro_nonworsening=mean(candidate) <= mean(ridge), ridge_passes_nonworsening=len(passing(candidate)) >= len(passing(ridge)))
+    # numpy reductions/comparisons can yield numpy.bool_, which strict JSON
+    # deliberately rejects. Keep this public report boundary Python-native.
+    checks = {name: bool(value) for name, value in checks.items()}
     return dict(path_a_all_users_sae_passed=all(v['sae'] <= .30 for v in candidate.values()),
         path_b_checks=checks, path_b_passed=all(checks.values()), nonworsening_groups=int(wins))

@@ -191,6 +191,10 @@ def test_nested_run_locks_inner_choice_and_preserves_state_bytes(tmp_path,monkey
     assert report['state_trace_unchanged']
     assert report['selected_power_foundation_passed']
     assert not report['deployment_qualified']
+    for gate in report['gates'].values():
+        assert all(type(v) is bool for v in gate['path_b_checks'].values())
+        assert type(gate['nonworsening_groups']) is int
+    json.dumps(report,allow_nan=False)
     ledger=json.loads((root/'results/fit_ledger.json').read_text())
     assert len(ledger)==128
     assert all(not set(r['train_users']) & set(r['held_users']) for r in ledger)
@@ -210,3 +214,18 @@ def test_nested_run_locks_inner_choice_and_preserves_state_bytes(tmp_path,monkey
 def test_diagnostic_only_plan_cannot_start_candidates():
     with pytest.raises(ValueError,match='contained-target confirmation'):
         runner.run(SimpleNamespace(allow_candidate_fits=True),dict(contained_target_confirmed=False))
+
+
+@pytest.mark.parametrize('sae',[.1,.5])
+def test_promotion_report_is_strict_json_with_numpy_inputs(sae):
+    candidate={str(i):dict(sae=np.float64(sae)) for i in range(8)}
+    baseline={str(i):dict(sae=np.float64(.5)) for i in range(8)}
+    mapping={str(i):str(i) for i in range(8)}
+    gate=promote(candidate,baseline,baseline,mapping)
+    assert all(type(v) is bool for v in gate['path_b_checks'].values())
+    assert type(gate['path_a_all_users_sae_passed']) is bool
+    assert type(gate['path_b_passed']) is bool
+    assert type(gate['nonworsening_groups']) is int
+    assert gate['nonworsening_groups']==8
+    assert json.loads(json.dumps(gate,allow_nan=False))==gate
+    assert gate['path_b_passed'] is (sae==.1)

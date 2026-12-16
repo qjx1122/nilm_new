@@ -425,3 +425,8 @@
 - plan绑定源/环境/证据/原始CSV与模型资产SHA；prepare严格复现原矩阵和held行；diagnose8固定B1先复现后补train/val/test及分状态指标。C1块份额/C2背景Ridge各64fit，inner组选型且先锁定后outer；物理不适用/缺完整日则停，不用held调参或删户。
 - audit验证角色128ledger、原状态字节/策略与新标准/晋级规则，ZIP不传模型/训练特征；模型留本地。无生产sidecar接入/真实部署回放，不宣称已获收益。无自动中断续训的成本限制已披露。
 - 新增测试（含fake128fit端到端）与指南§22 PowerShell/预算/物理授权/回收；REPORT_TEST/STATUS追加。仅AST/git diff --check，按模式B未执行pytest/训练/推理或加载权重。
+
+## [2026-09-10] 续接：修复minloop bool_序列化
+- pull确认c4f589c最新，用户1 failed40 passed唯一失败为fake嵌套训练末端audit JSON不支持numpy.bool_。
+- promote组比较与所有checks显式转Python bool，原规则/阈值不变；补正反numpy输入严格JSON与原生类型测试，加强端到端report检查。不改原runtime/pf01，不放宽测试或JSON契约。
+- 模式B只AST/diff静态核查，无pytest/训练/推理。复测命令交付；若已有pm协议需新目录，禁止改SHA绕过冻结。
