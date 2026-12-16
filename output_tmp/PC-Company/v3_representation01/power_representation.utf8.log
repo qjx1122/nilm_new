@@ -1,0 +1,4 @@
+
+=== UTF-8 command: ['python', 'scripts/audit_v3_power_representation.py', '--root', 'outputs_v3/pm01', '--screen', 'outputs_v3/power_screen01', '--out', 'outputs_v3/power_representation01'] ===
+Representation audit completed; zero fits. Review report, no candidate promoted.
+=== exit code: 0 ===
