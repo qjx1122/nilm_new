@@ -2884,3 +2884,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Read-only generalization diagnosis failed' }
 3. B2不能当作已获支持的自然升级：若仍要评估，须先单独预注册、物理组cross-fit训练状态特征、原状态质量护栏、成本及明确停止条件；本轮机理显示仅硬门控不足，尤其不能用真实held状态训练/选择。先讨论基础机制而非直接启动新调参序列。
 
 复现只读审计：`python scripts/analyze_v3_foundation_evidence.py --zip output_tmp/PC-Company/v3_foundation/foundation_evidence.zip --out reports/PC_Company_foundation`（numpy/pandas依赖，无模型加载）。
+
+## [2026-09-10] G0/G1失败后机制诊断工具实施（模式B待本地测试）
+- pull确认5ad77af最新。按上一轮建议实施“先复核原状态选择与跨组幅值覆盖”，不把B1失败改成继续调参，不自动启动B2。
+- 新增scripts/diagnose_v3_foundation_transfer.py：先完整只读审计ZIP，再提取原选定状态策略的inner约束/宏最差F1与held实测；可选原pf01中NPZ经原清单SHA绑定后读取训练目标/特征，逐训练户幅值覆盖与逐维特征边际覆盖输出。缺训练数组时明确不可用；传错路径/哈希不符失败，不暗中重训。
+- 不改nilm/v3_runtime或run_v3_power_foundation冻结源码，不覆盖pf01；无pickle/权重加载、refit、预测或阈值搜索。inner选择分数非无偏评估、true_on与held统计仅事后诊断，不能转为按户路径/增益选择。原B1训练预测缺失仍明确，不声称已辨识欠拟合/过拟合。
+- 新增tests/test_v3_foundation_transfer.py覆盖数学、非法输入、错误私有路径与输出保护；本轮仅AST/git diff --check，未执行pytest/训练/推理或运行新诊断。指南§20给出本地测试与零fit诊断命令、预期字段和证据ZIP回收。当前基础结论仍未通过。

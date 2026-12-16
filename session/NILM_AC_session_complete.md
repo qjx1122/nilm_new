@@ -397,3 +397,8 @@
 - 新增analyze_v3_foundation_evidence.py，只读ZIP核验与重算；系统Python缺numpy且受PEP668管理，改用忽略的.venv安装numpy/pandas运行分析，无模型加载、训练、推理或pytest。72清单SHA/70源码仅换行差异/8组9户29203行/指标与状态策略trace一致。
 - B1宏rMAE -27.38%、SAE -9.83%，仍4/9且丢721/778，只有3/8组双误差不增，预注册失败；不改门槛不调参不部署。状态不变但721/753未达F1>.90，且无standalone回放。
 - 721/778/818主要真开机幅值高估，单硬门控不具充分机理依据；B2须另预注册cross-fit与预算。REPORT_TEST/STATUS更新，审计小表保存在reports/PC_Company_foundation，原output_tmp未更改。
+
+## [2026-09-10] 续接：按建议实施零fit机制诊断
+- pull确认5ad77af最新；新增diagnose_v3_foundation_transfer.py和单测，复用既有ZIP审计、提取inner状态策略表现，读取可选原NPZ前验证SHA/角色/行覆盖，输出逐训练户cap幅值及特征边际覆盖、带清单诊断ZIP。
+- 不改冻结源码和历史产物，无训练/推理/权重加载/阈值搜索；明确缺B1训练预测、held仅事后描述、inner选择偏差，B2未启动。
+- 指南§20提供模式B测试与本地运行/回收命令，REPORT_TEST/STATUS更新。仅静态AST/diff检查，运行效果待用户验证。

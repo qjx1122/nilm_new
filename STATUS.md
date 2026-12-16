@@ -354,3 +354,7 @@
 - pull至9b100cb读取v3_foundation：本地14+42测试通过，prepare/run/audit exit0；只读审计8组9户29203行、72清单SHA和70源码LF/CRLF一致，指标/策略trace重算通过。
 - B1宏rMAE .080988→.058817（-27.38%），宏SAE .379924→.342571（-9.83%），功率仍4/9；救回712/753、丢失721/778，双误差不增3/8组，foundation_passed=false。不精调/不部署。
 - 原状态trace保持但721 F1 .17104、753 .89154未过>.90，standalone部署未回放。报告详见REPORT_TEST末节、reports/PC_Company_foundation；新增只读ZIP分析脚本，无训练/推理/pytest执行。下一步先诊断/预注册，B2不自动启动。
+
+## [2026-09-10] 最新：失败后零fit迁移诊断已实现，待用户验证
+- 新增诊断CLI/测试，inner状态选择证据对照held结果，可选SHA绑定原NPZ做训练幅值与边际特征覆盖；不改冻结V3源码/原pf01，不重训不启用B2。
+- 模式B仅AST/静态检查，未运行新测试/诊断。下一步指南§20本地命令回传transfer_diagnostic.zip与日志；B1仍未通过，不精调不部署。

@@ -944,3 +944,30 @@ if ($LASTEXITCODE -ne 0) { throw 'audit failed' }
 `torch ... UserWarning: Torch was not compiled with flash attention` 表示当前PyTorch构建缺少该可选注意力加速实现；该警告本身不是CUDA不可用或训练失败的证据，不需要为此重装torch/改模型。Windows PowerShell可能把native stderr记录显示成红色 `NativeCommandError/RemoteException`，其显示不能替代子进程退出码。现有片段没有Python traceback或最终退出码，不能确认G0完成或失败。若进程仍在训练，允许其继续，不要启动另一份prepare；若已退出/主动中止，确认旧进程结束后按§19.1单阶段续跑。原native管道若已返回，可立即读取 `$LASTEXITCODE`，但运行其它native命令后该值会改变，不再代表先前训练。
 
 使用包装器时，stderr警告合并成普通UTF-8输出且原文保留，最终日志写入 `=== exit code: N ===`；0表示该阶段执行成功，非0需回传日志末尾与完整traceback。若日志还在增长但没有退出码标记，不要仅因这条警告重启训练。终端中回显命令出现 `\x0a`/GUID 与Python日志乱码不同，可能来自终端粘贴/集成；可在独立PowerShell窗口逐行执行，不影响已保存实验协议。
+
+## 20. G0/G1未通过后的机制诊断（不重训、不选新模型）
+
+`diagnose_v3_foundation_transfer.py`新增只读分析：先调用既有证据审计，随后输出各held户对应原选定状态策略的inner-OOF宏/最差F1、约束是否满足、held F1/召回/FPR；提供原策略完整参数但不搜索阈值、不产生新策略。inner与held是不同用户，inner分数参与过选择，不是无偏泛化分数，差值不是同户因果证据。
+
+可选`--reference-root outputs_v3/pf01`读取原有`references/hold_*/foundation_inputs.npz`，先逐文件按证据包清单SHA验证，再输出：
+- `amplitude_coverage.csv`：每个held户与每个训练户的cap归一化目标5%/95%区间比较，区分all/true_on；各训练户单独列出，避免样本多的户掩盖小户。true_on使用原meta阈值，只作事后描述，不可进入模型选择。
+- `feature_coverage.csv`：每维held样本落在训练5%/95%区间外的比例；仅为边际覆盖，不证明联合分布覆盖或导致误差的因果关系。
+
+只有便携ZIP时不传reference-root：状态诊断仍可做，但报告明确训练幅值/特征覆盖不可用。显式传入错误目录/哈希不符则失败，不能静默降级。不读取任何pickle/模型权重，不重建G0/B1；原B1训练预测未保存，工具明确其缺失，不能判定B1欠拟合/过拟合。本次不实施B2或新基础候选，也不修改B1已失败结论。
+
+PowerShell，仓库根目录，原nilm_v3环境（numpy/pandas/pytest已安装）：
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+python scripts/run_utf8_logged.py --log transfer_tests.utf8.log -- python -m pytest tests/test_v3_foundation_transfer.py tests/test_v3_power_foundation.py tests/test_utf8_logged_runner.py -q
+if ($LASTEXITCODE -ne 0) { throw 'diagnostic tests failed' }
+
+$Zip = 'output_tmp/PC-Company/v3_foundation/foundation_evidence.zip'
+$Out = 'outputs_v3/pf_diag01' # 新目录，不能放在pf01内；不要重跑plan/prepare/run
+python scripts/run_utf8_logged.py --log transfer_diagnostic.utf8.log -- python scripts/diagnose_v3_foundation_transfer.py --zip $Zip --reference-root outputs_v3/pf01 --out $Out
+if ($LASTEXITCODE -ne 0) { throw 'transfer diagnostic failed; preserve log' }
+Get-Content -Encoding UTF8 "$Out/diagnostic_summary.json"
+Import-Csv "$Out/state_transfer.csv" | Format-Table user_key,inner_constraints_satisfied,inner_macro_f1,inner_min_f1,held_f1,held_recall
+```
+
+若本机只保留ZIP，改用新目录并省略`--reference-root`，不是把缺失路径传进去。输出目录已存在时拒绝覆盖；失败可能留下部分诊断文件，请保留后用新目录复核。回传`$Out/transfer_diagnostic.zip`和`transfer_tests.utf8.log / transfer_diagnostic.utf8.log`。ZIP仅含诊断表/审计小表及SHA，不含原始CSV、特征数组或权重，仍含用户标识/敏感统计。预期additional_fits=0、b2_enabled=false、deployment_qualified=false；完整本地诊断还应private_coverage_status=complete。这些是诊断完成标志，不是模型提升或部署验收通过。
