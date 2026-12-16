@@ -1,0 +1,13 @@
+run,task,model,passed_users,expected_users,all_passed,coverage_complete
+foundation_8groups,state,selected_original_state,8,9,False,True
+foundation_8groups,power,baseline,4,9,False,True
+foundation_8groups,power,ridge,2,9,False,True
+foundation_8groups,power,b1,4,9,False,True
+v3a/20261214_120900_loo.zip,state,ridge,5,11,False,True
+v3a/20261214_120900_loo.zip,state,transformer,11,11,True,True
+v3a/20261214_120900_loo.zip,power,ridge,6,11,False,True
+v3a/20261214_120900_loo.zip,power,transformer,3,11,False,True
+v3b/20261211_192504_loo.zip,state,ridge,5,11,False,True
+v3b/20261211_192504_loo.zip,state,transformer,11,11,True,True
+v3b/20261211_192504_loo.zip,power,ridge,6,11,False,True
+v3b/20261211_192504_loo.zip,power,transformer,4,11,False,True

@@ -971,3 +971,20 @@ Import-Csv "$Out/state_transfer.csv" | Format-Table user_key,inner_constraints_s
 ```
 
 若本机只保留ZIP，改用新目录并省略`--reference-root`，不是把缺失路径传进去。输出目录已存在时拒绝覆盖；失败可能留下部分诊断文件，请保留后用新目录复核。回传`$Out/transfer_diagnostic.zip`和`transfer_tests.utf8.log / transfer_diagnostic.utf8.log`。ZIP仅含诊断表/审计小表及SHA，不含原始CSV、特征数组或权重，仍含用户标识/敏感统计。预期additional_fits=0、b2_enabled=false、deployment_qualified=false；完整本地诊断还应private_coverage_status=complete。这些是诊断完成标志，不是模型提升或部署验收通过。
+
+## 21. 当前绝对验收标准v2：F1≥85%、SAE≤30%
+
+本节按用户最新要求覆盖前文**绝对验收**数值：状态逐户F1≥.85（含等号），功率逐户SAE≤.30；Recall/FPR/rMAE/R²继续作为诊断指标，不再否决本次验收。保留全用户覆盖、每户唯一test结果、有限合法值要求，不能用宏平均替代逐户通过。
+
+新标准载体`configs/v3_acceptance.json`，统一新口径报告入口`scripts/reassess_v3_acceptance.py`。这是报告层政策更新，不回写历史冻结训练配置、不按held重新选择模型。旧`separate_acceptance.json`、旧LOO报告及G0/G1协议内的passed字段仍代表历史标准，**不是新标准验收结果**；今后对已有结果按本节入口输出`acceptance.json`。inner选模型护栏和G0/G1“明显提升”门槛属于不同目的，未随本次绝对标准自动放宽，不能将事后改标称作预注册基础试验通过。
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+python scripts/run_utf8_logged.py --log acceptance_v2_tests.utf8.log -- python -m pytest tests/test_v3_acceptance_v2.py -q
+if ($LASTEXITCODE -ne 0) { throw 'acceptance tests failed' }
+python scripts/run_utf8_logged.py --log acceptance_v2.utf8.log -- python scripts/reassess_v3_acceptance.py --foundation output_tmp/PC-Company/v3_foundation/foundation_evidence.zip --loo output_tmp/PC-Company/v3_group_oof/v3a/20261214_120900_loo.zip output_tmp/PC-Company/v3_group_oof/v3b/20261211_192504_loo.zip --out outputs_v3/acceptance_v2_01
+if ($LASTEXITCODE -ne 0) { throw 'reassessment failed' }
+Import-Csv outputs_v3/acceptance_v2_01/summary.csv | Format-Table
+```
+
+不重训/不推理，输出目录必须全新；exit0表示重评执行完成，不代表全部模型通过。G0/G1与历史A/B为不同训练运行/人群，不可逐行混拼来声称存在一个全通过包。B1只有功率，foundation ZIP未提供Ridge独立状态trace；最终v3f是全量训练包，不含外层LOO，不能用训练/验证代替未见组验收。研究reference F1不能冒充正式状态输出。

@@ -1,0 +1,8 @@
+{
+  "schema": "v3_acceptance/2",
+  "scope": "reporting_only_no_reselection",
+  "state": {"metric": "f1", "minimum_inclusive": 0.85},
+  "power": {"metric": "sae", "maximum_inclusive": 0.30},
+  "diagnostic_only": ["recall", "fpr", "relative_mae", "r2"],
+  "note": "Supersedes prior absolute acceptance criteria for new reporting. Historical frozen training/selection and foundation direction gates remain unchanged."
+}

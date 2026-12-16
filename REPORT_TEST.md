@@ -2941,3 +2941,26 @@ if ($LASTEXITCODE -ne 0) { throw 'Read-only generalization diagnosis failed' }
 4. 只有根据训练侧证据明确新机制后才另预注册基础候选与成本；保留原明显收益门槛。当前9户已多次查看，后续只能称开发screen；最终必须独立现场/未触碰评估集验收，不能假装709/870是全新盲测。
 
 复现本次纯表格审计（无第三方依赖）：`python scripts/analyze_v3_transfer_evidence.py --transfer output_tmp/PC-Company/v3_transfer/transfer_diagnostic.zip --foundation output_tmp/PC-Company/v3_foundation/foundation_evidence.zip --out reports/PC_Company_transfer`。
+
+## [2026-09-10] 用户更新绝对验收标准：状态F1≥.85、功率SAE≤.30，V3正式模型重评
+- pull确认144ec0f最新。按用户新要求将**当前报告层绝对验收**改为两项：逐户状态F1≥85%（边界含等号），逐户功率SAE≤30%。Recall/FPR/rMAE/R²保留为诊断、不再否决此次验收；完整覆盖/唯一test结果/合法有限值仍必需。
+- 新增configs/v3_acceptance.json及标准库reassess_v3_acceptance.py，覆盖主模型Transformer/Ridge/B1已有正式结果。未修改或重训模型、未改变inner选模/阈值、不改原冻结V3源码与G0/G1协议；旧报告历史passed明确保留为historical_passed，新结论单独输出reports/PC_Company_acceptance_v2。后续新口径必须使用该报告入口，旧runtime历史验收文件不能当作新口径结论。
+- 新增tests/test_v3_acceptance_v2.py覆盖F1=.85/SAE=.30、非有限/越界、诊断项不否决、缺户/重复/额外户、历史passed不复用。模式B未执行pytest；仅AST/静态diff并运行已有CSV/JSON算术重评，无训练/推理。
+
+### 新标准结果
+|数据运行|模型/输出|状态F1≥.85|功率SAE≤.30|
+|---|---|---:|---:|
+|当前foundation 8组9户|原正式选定输出|8/9|4/9|
+|当前foundation 8组9户|正式Ridge|状态证据缺失|2/9|
+|当前foundation 8组9户|固定B1|不适用（仅功率）|4/9|
+|历史V3-A 11户|Transformer|11/11|3/11|
+|历史V3-A 11户|Ridge|5/11|6/11|
+|历史V3-B 11户|Transformer|11/11|4/11|
+|历史V3-B 11户|Ridge|5/11|6/11|
+
+- foundation状态753 F1=.89154按新标准通过，721 F1=.17104仍失败；778不再因recall=.827而否决本次新验收。通过8户为712/717/734/753/778/815/818/828。
+- foundation原功率通过717/721/778/815；Ridge通过721/815；B1通过712/717/753/815；因此新标准未增加本次各功率输出通过数。B1仍失败721(SAE .71717)、734(.41387)、778(.41520)、818(.69814)、828(.42940)。
+- 历史A/B Transformer均逐户F1≥.85，**仅在各自历史LOO数据范围内状态通过**；不意味着当前重建折状态通过，也不能把历史状态与本次最优功率按户拼接部署。Ridge状态未通过709/712/721/753/828/870；两次历史Ridge功率未通过709/717/734/753/818。各户完整原值见新acceptance.json。
+- 历史A/B重新读取ZIP中正式deployed_state与外层metrics_calibrated_power_by_user test表，记录原ZIP SHA；完整声明用户集合优先site_map，无该文件则仅以记录用户集为范围，报告标注coverage_basis。原foundation清单SHA验证通过。v3f最终包无LOO状态汇总，不用训练分数冒充泛化验收；研究候选reference分数不混入正式状态排名。
+- 当前没有任何一套已证实全户状态与功率同时通过的配对包。G0/G1历史foundation_passed=false不重写，本次不是重新预注册基础门槛或证明新收益。历史结果后验放宽口径需如实标注，deployment_qualified仍false。
+- 复评和本地测试命令见指南§21；本轮不需要重跑G0/G1或迁移诊断。
