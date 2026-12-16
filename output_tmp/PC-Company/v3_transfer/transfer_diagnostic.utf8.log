@@ -1,0 +1,84 @@
+
+=== UTF-8 command: ['python', 'scripts/diagnose_v3_foundation_transfer.py', '--zip', 'output_tmp/PC-Company/v3_foundation/foundation_evidence.zip', '--reference-root', 'outputs_v3/pf01', '--out', 'outputs_v3/pf_diag01'] ===
+{
+  "baseline": {
+    "macro_rmae": 0.08098831328522234,
+    "macro_sae": 0.37992424577153766,
+    "worst_r2": -0.48658388892244075,
+    "passed_users": [
+      "800080270717_4206605257290",
+      "800080270721_4206626113953",
+      "800080270778_4200903422131",
+      "800080270815_4206668913762"
+    ]
+  },
+  "ridge": {
+    "macro_rmae": 0.08770105002095833,
+    "macro_sae": 0.5170624284178553,
+    "worst_r2": -1.527217739466149,
+    "passed_users": [
+      "800080270721_4206626113953",
+      "800080270815_4206668913762"
+    ]
+  },
+  "b1": {
+    "macro_rmae": 0.058816732289038054,
+    "macro_sae": 0.34257121699870363,
+    "worst_r2": -0.07644837991874809,
+    "passed_users": [
+      "800080270712_4206880368269",
+      "800080270717_4206605257290",
+      "800080270753_4206666832809",
+      "800080270815_4206668913762"
+    ]
+  },
+  "foundation_passed": false,
+  "checks": {
+    "eight_groups": true,
+    "rmae_reduced_20pct": true,
+    "sae_reduced_20pct": false,
+    "rescue_two_users": true,
+    "retain_baseline_passes": false,
+    "six_groups_nonworsening": false,
+    "worst_r2_nonworsening": true,
+    "no_worse_ridge_rmae": true,
+    "no_worse_ridge_sae": true,
+    "no_fewer_ridge_passes": true
+  },
+  "nonworsening_groups": 3,
+  "rows": 29203,
+  "groups": 8,
+  "users": 9,
+  "sha_checks": 72,
+  "source_matches": {
+    "exact": 70,
+    "newline_only": 0,
+    "different": []
+  },
+  "evidence_sha256": "15fdace4a8a6eea57c7a987e2b23c2d2b472c52800d5dfa5b678709b6f98dbc3",
+  "portable_trace_audit_passed": true,
+  "standalone_deployment_replayed": false,
+  "private_model_assets_independently_verified": false
+}
+{
+  "schema": "v3_foundation_transfer/1",
+  "scope": "posthoc_diagnostic_only",
+  "evidence_sha256": "15fdace4a8a6eea57c7a987e2b23c2d2b472c52800d5dfa5b678709b6f98dbc3",
+  "private_input_sha256": {
+    "4200008006073": "03d2e642e2a194fce271edeadb6b5337e6e55f5f76d299d061c8c1c46e380fae",
+    "4200903422131": "dfba4603821a2e86453c7e57dd8d6d25f9b83aa479fa475d83ca49e058c0fe73",
+    "4206605257290": "b44dd3c7597dd3f7ab1fb23eb41fb86ffcc2070c7d2ebf936ec98c497fd8f0fa",
+    "4206626113953": "f8e81da09889d1092961a8758008404c0d25950d2a75d09bd10475071b4149f8",
+    "4206666832809": "2fad94489245a89675ee1533b9fe8916a5549923da3a0e817d12e2e043966155",
+    "4206668913762": "3c10b81adb7c96c61afead9cf215edbcfcb33ff5db9bb7743fb4302d25cc7c01",
+    "4206814826241": "26b7bf9f272e883f1ffb590cb8e354f3a8fba8faf23741396d13e003f4b70de3",
+    "4206880368269": "f3c782a8896b68dcfa611c4abced1419485da8463789c4e0139c76d3ddb9f6f1"
+  },
+  "private_coverage_status": "complete",
+  "training_prediction_status": "unavailable_B1_model_and_training_predictions_not_persisted",
+  "additional_fits": 0,
+  "b2_enabled": false,
+  "deployment_qualified": false,
+  "caution": "Marginal coverage does not establish joint support or causality; no tuning/model choice from held labels."
+}
+=== exit code: 0 ===

@@ -1,0 +1,7 @@
+
+=== UTF-8 command: ['python', '-m', 'pytest', 'tests/test_v3_foundation_transfer.py', 'tests/test_v3_power_foundation.py', 'tests/test_utf8_logged_runner.py', '-q'] ===
+
+=== UTF-8 command: ['python', '-m', 'pytest', 'tests/test_v3_foundation_transfer.py', 'tests/test_v3_power_foundation.py', 'tests/test_utf8_logged_runner.py', '-q'] ===
+..........................                                               [100%]
+26 passed in 47.69s
+=== exit code: 0 ===
