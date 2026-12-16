@@ -446,3 +446,9 @@
 - pull当前会话分支后新增scripts/audit_minloop_measurement.py与tests/test_minloop_measurement_audit.py；不改冻结source集合。
 - 核对SHA及旧评分bus/truth，固定违反点邻域、全部用户完整日/缺失覆盖（三层分开），记录来源/配置/实际聚合。没有lag搜索、状态对齐修改、标签裁剪、倍率或门禁调整。
 - 指南§22.6含PowerShell UTF8测试/运行/回收。仅AST/diff静态验证，未pytest/fit/推理。待本机回传再判断，不重跑已完成B1。
+
+### 2026-09-10 回收measurement诊断结果
+- git pull至43826e9，读取v3_measurement ZIP及两日志。本机6passed/0.21s、审计exit0/0fit；本会话未执行pytest/模型。
+- 标准库复核ZIP7文件SHA、6点三采样均值/原目标通道和；生成reports/PC_Company_measurement01四份汇总，脚本SHA按Windows CRLF一致。
+- 原评分281完整日0超额；过滤前51超额完整日全部未保留到canonical。量测语义风险有形态支持但未证实唯一因果，不修改倍率/状态/标签/旧门禁。
+- REPORT_TEST/STATUS已追加。下一步不重跑B1/同一核查、不按held搜索时间偏移；需计量定义证据后另定协议，当前C1/C2继续阻断。
