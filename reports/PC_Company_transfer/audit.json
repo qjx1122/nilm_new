@@ -1,0 +1,14 @@
+{
+  "transfer_sha256": "7302fdb57d50696589c2cf7fc2619b0ef7319b350e6627b2bf3d2031877a1a4f",
+  "manifest_sha_checks": 8,
+  "foundation_sha256": "15fdace4a8a6eea57c7a987e2b23c2d2b472c52800d5dfa5b678709b6f98dbc3",
+  "private_binding_checks": 9,
+  "state_rows": 9,
+  "amplitude_rows": 140,
+  "feature_rows": 576,
+  "raw_training_arrays_recomputed": false,
+  "model_inference_run": false,
+  "audit_passed": true,
+  "unique_private_bindings": 8,
+  "inner_guard_satisfied_groups": 1
+}
