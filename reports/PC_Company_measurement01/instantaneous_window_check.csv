@@ -1,0 +1,7 @@
+user_key,timestamp,target,native_bus_points,window_max_bus,max_bus_minus_target,any_native_bus_strictly_greater_than_target,window_rule,criterion
+800080270734_4206814826241,2026-07-12T08:15:00,1320.0,3,1435.968,115.96800000000007,True,"[t,t+15min)",any native instantaneous bus > target; strict; no tolerance
+800080270734_4206814826241,2026-07-12T08:30:00,1470.0,3,1469.552,-0.44800000000009277,False,"[t,t+15min)",any native instantaneous bus > target; strict; no tolerance
+800080270734_4206814826241,2026-07-15T23:00:00,1470.0,3,1520.168,50.16799999999989,True,"[t,t+15min)",any native instantaneous bus > target; strict; no tolerance
+800080270734_4206814826241,2026-07-17T07:45:00,1470.0,3,1412.592,-57.4079999999999,False,"[t,t+15min)",any native instantaneous bus > target; strict; no tolerance
+800080270734_4206814826241,2026-07-18T07:45:00,1470.0,3,1436.696,-33.30400000000009,False,"[t,t+15min)",any native instantaneous bus > target; strict; no tolerance
+800080270828_4206880368269,2026-07-02T21:30:00,1384.0,3,1545.584,161.58400000000006,True,"[t,t+15min)",any native instantaneous bus > target; strict; no tolerance

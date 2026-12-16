@@ -452,3 +452,7 @@
 - 标准库复核ZIP7文件SHA、6点三采样均值/原目标通道和；生成reports/PC_Company_measurement01四份汇总，脚本SHA按Windows CRLF一致。
 - 原评分281完整日0超额；过滤前51超额完整日全部未保留到canonical。量测语义风险有形态支持但未证实唯一因果，不修改倍率/状态/标签/旧门禁。
 - REPORT_TEST/STATUS已追加。下一步不重跑B1/同一核查、不按held搜索时间偏移；需计量定义证据后另定协议，当前C1/C2继续阻断。
+
+### 2026-09-10 应用用户确认的瞬时bus窗口存在性规则
+- 已git pull，远程无新增。按用户“15分钟窗有一个bus瞬时采样>目标即可”复核既有六点；固定[t,t+15min)不改时间戳，3通过3未通过。
+- 新增instantaneous_window_check.csv并追加REPORT_TEST/STATUS；不推断分路语义、不把新规则混同旧均值上界，不改冻结runtime/状态/倍率/标签/容差，未pytest/训练/推理。
