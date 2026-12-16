@@ -1,0 +1,21 @@
+{
+  "schema": "v3_power_screen_candidate/1",
+  "id": "candidate_05",
+  "description": "joint point and train complete-day mean objective",
+  "freeze_state": true,
+  "sampling": "all original train rows; equal total weight per user; no resampling",
+  "loss": "point_mse_plus_daily_mean_mse_equal_weight",
+  "model": "energy_linear",
+  "parameters": {
+    "alpha": 1.0
+  },
+  "calibration": "none; nonnegative output; no bus upper clipping",
+  "validation": {
+    "state_f1_min": 0.85,
+    "power_sae_max": 0.3,
+    "macro_sae_reduction_min": 0.2,
+    "net_passes_min": 2,
+    "retain_baseline_passes": true,
+    "min_nonworsening_group_fraction": 0.75
+  }
+}

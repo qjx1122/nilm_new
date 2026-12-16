@@ -418,3 +418,8 @@
 - PC-Company历史11户实际选定路由：V1/V3A/V3B宏F1=.94165/.94687/.94928，状态均11/11；按当前SAE单门槛功率4/11、4/11、5/11（不是旧多指标门槛）。B较V1宏rMAE恶化5.85%、宏SAE略恶化，无大幅整体收益证据。
 - 最新9户foundation不能与历史11户直接比较；B1仅相对同screen基线rMAE降27.38%、SAE降9.83%，通过户4/9不变，仍未过基础方向门槛。
 - 新量测决定不等于新模型提升。详见REPORT_TEST及reports/PC_Company_V3_power/current_v1_v3_summary.csv；本轮仅已有汇总算术复算，无训练/推理/pytest。
+
+### 2026-09-10 六功率基础方向筛选代码交付（待本机验证）
+- 新exp/baseline+candidate_01～06独立配置：Ridge/HGB/ExtraTrees/RBF/日均值约束/hurdle，共享数据/公共实现，不改冻结runtime/V1/V2或旧C1/C2。
+- 原V3正式state/power为基线，原状态不训练/不输入新模型/不回接新功率；0fit dry-run校验SHA、划分、分布、完整训练日/类别，显式授权才384次模型fit调用（448估计器），inner选型锁定后outer预测。
+- 显著基础收益门槛未过不精调；当前无实测提升，原9户状态8/9如实披露，研究trace保持不等于生产回放。模式B仅静态检查，命令见指南§23/exp README，回收screen_evidence.zip与UTF8日志。

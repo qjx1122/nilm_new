@@ -1,0 +1,12 @@
+{
+  "schema": "v3_power_screen_baseline/1",
+  "description": "Original V3 full formal state and selected power trace; no refit",
+  "freeze_state": true,
+  "sampling": "original scored rows; preserve every user",
+  "loss": "original frozen training objective, not changed",
+  "validation": {
+    "state_f1_min": 0.85,
+    "power_sae_max": 0.3
+  },
+  "source": "original minloop protocol reference_root/references/hold_*/foundation_trace.csv"
+}

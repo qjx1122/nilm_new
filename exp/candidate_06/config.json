@@ -1,0 +1,27 @@
+{
+  "schema": "v3_power_screen_candidate/1",
+  "id": "candidate_06",
+  "description": "soft train-only on probability times on amplitude; independent of frozen state",
+  "freeze_state": true,
+  "sampling": "classifier: all train rows equal user totals; amplitude: original train on rows only, preserving their user weights; no resampling",
+  "loss": "binary_logloss_plus_on_mse",
+  "model": "hurdle",
+  "parameters": {
+    "learning_rate": 0.1,
+    "max_iter": 100,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 20,
+    "l2_regularization": 0.0,
+    "early_stopping": false,
+    "random_state": 42
+  },
+  "calibration": "none; nonnegative output; no bus upper clipping",
+  "validation": {
+    "state_f1_min": 0.85,
+    "power_sae_max": 0.3,
+    "macro_sae_reduction_min": 0.2,
+    "net_passes_min": 2,
+    "retain_baseline_passes": true,
+    "min_nonworsening_group_fraction": 0.75
+  }
+}

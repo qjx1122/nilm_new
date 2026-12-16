@@ -466,3 +466,8 @@
 - pull已最新；复算Company历史正式11户选定state/power路由，新增current_v1_v3_summary.csv，当前F1/SAE验收而非旧pass。
 - 结论：状态小幅提高但非大幅；功率宏误差没有整体改善。最新9户B1仅局部点误差提升，不得和11户V1跨范围算收益。Home对照亦未体现稳定普遍收益。
 - 追加REPORT_TEST/STATUS，未训练/推理/pytest，不将最新代码/量测接受决定当实测性能。
+
+### 2026-09-10 原V3状态保护的六基础功率方案实施
+- 先pull068b14b；新增exp差异配置、两共享脚本和测试。完整链路归因/机制风险/固定参数见exp/README.md，PowerShell dry-run/测试/训练/回收见指南§23。
+- 原runtime/状态/数据/倍率/时间对齐/旧协议不改；新screen取消均值包含前提但不删已接受三点。六模型统一输入、inner角色内scaler/kernel、等户权重，先基础筛选后调优；原state元数据/trace字节保持，不冒充生产入口回放。
+- 8组预计448估计器fit，dry-run 0fit；当前只静态检查未pytest/训练/推理，不声称已提高。下一步用户本机先tests+dry-run审阅，再明确allow-fits，返回ZIP/UTF8日志。

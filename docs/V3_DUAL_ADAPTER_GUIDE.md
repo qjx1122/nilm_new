@@ -1092,3 +1092,37 @@ Import-Csv "$Out/daily_energy.csv" | Group-Object coverage,complete | Select-Obj
 ```
 
 预期：additional_fits=0、users=9、unique_violation_rows=6、两项reproduced=true；实际数字以日志为准，不满足须停查，不能当成功。运行需要原训练环境和本机raw/reference，默认读旧protocol路径；仅搬迁目录可用`--data-root/--reference-root`指定，仍强制原文件SHA，无绕过选项。输出ZIP含邻域计量值，按既有私有数据方式传递，勿公开上传原始数据。回传 `$Out/measurement_evidence.zip` 和两份UTF8日志，不传权重/NPZ。C1/C2仍停止，本工具不自动批准后续训练。
+
+## 23. 原状态冻结、六类功率基础方案筛选（新独立协议）
+
+详细全链路归因、六方案差异/风险、冻结边界见`exp/README.md`。目录`exp/baseline`及`candidate_01`～`candidate_06`只存独立配置；公共代码复用，原runtime/V1/V2/pm01/pf01均不改。不是解除旧C1/C2门禁，而是新screen不再采用不兼容的均值bus硬上界。用户接受的三点保留全部评分，既不删点也不从三点拟合容差。
+
+**重要：代码实现不代表指标已提高。** 先dry-run审阅，后明确授权运行基础版；在模式B下以下pytest/训练由用户本机执行，本轮只静态检查。原环境需包含numpy/pandas/scikit-learn/pyyaml/torch，与原pm01环境冻结一致。不安装新模型库。
+
+```powershell
+git pull --ff-only origin arena/01a0896c-nilm-new
+$Root = 'outputs_v3/pm01'
+$Out = 'outputs_v3/power_screen01' # 全新输出，不在原实验/raw/reference/exp下
+python scripts/run_utf8_logged.py --log power_screen_tests.utf8.log -- python -m pytest tests/test_v3_power_screen.py -q
+if ($LASTEXITCODE -ne 0) { throw 'power screen tests failed' }
+python scripts/run_utf8_logged.py --log power_screen_dryrun.utf8.log -- python scripts/run_v3_power_screen.py --root $Root --out $Out --dry-run
+if ($LASTEXITCODE -ne 0) { throw 'dry-run failed: preserve evidence, do not train' }
+Get-Content -Encoding UTF8 "$Out/plan.json"
+# 查看distributions.json与roles.json；确认原状态资产和已知未达标户，不能把8/9写成11/11。
+```
+
+预期dry-run `additional_fits=0`，8组情况下`planned_estimator_fits=448`（384次候选fit调用，hurdle各含2个估计器），6个候选，原state_baseline完整披露。dry-run只检验/记录数据及分布，不加载估计器、不训练、不重跑B1、不重prepare。全非有限值、缺角色/用户、跨物理组泄漏、负target、无完整train日/无两种train状态均提前失败；超均值bus不再是新协议阻断项。分布漂移只报告，不据held调配置或删样本。
+
+审阅后才执行（不是仅为dry-run的一部分）：
+
+```powershell
+python scripts/run_utf8_logged.py --log power_screen_run.utf8.log -- python scripts/run_v3_power_screen.py --root $Root --out $Out --allow-fits
+if ($LASTEXITCODE -ne 0) { throw 'screen failed; preserve partial results, no selective retries' }
+Get-Content -Encoding UTF8 "$Out/results/report.json"
+```
+
+新plan绑定配置/新代码/旧protocol/prepared SHA，运行前后核验原raw/reference/冻结源码；禁止修改后继续复用plan。失败无自动续训，勿删中间结果后反复挑种子。新runner不读取旧diagnostic模型，不重复已有8次B1重现；candidate_02是统一输入下新对照，与原B1完整特征非同一实验。
+
+回传：`$Out/screen_evidence.zip`和三份`power_screen_*.utf8.log`。若先仅执行dry-run，回传`plan.json/distributions.json/roles.json`和两份日志即可；不要传私有NPZ/权重。ZIP包括完整逐点功率/原状态trace，仅按既有私有回收方式传递。先看`clear_foundation_improvement`，必须显著收益门槛全部满足才讨论精调；绝对SAE全通过不自动证明相对基线大幅提升。候选outer结果为诊断，不能据此选全局赢家；选型只用inner，平局按ID，所有fold choice先锁后outer预测。
+
+本runner不生成生产部署模型，只生成研究功率输出。`state_trace_bytes_preserved=true`只说明原trace/meta字节保持且源资产未变；`standalone_state_replay_verified=false`、`deployment_qualified=false`仍保留。真实部署必须另做原服务同输入逐点回放，尤其原状态依赖功率阈值/融合时，绝不能把新功率接回旧状态路由。
