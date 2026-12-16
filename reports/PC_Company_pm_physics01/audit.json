@@ -1,0 +1,47 @@
+{
+  "input_sha256": {
+    "by_user.csv": "c3d900a4491e8d4258e5efc5b09f7b474ed4e29c8047cea886ca754b35f52f06",
+    "diagnostic/report.json": "45b6638baba6159fc22c54e96506ddf1825632098f242d2c63c28fd31d8a10c2",
+    "examples.csv": "e6fd40123a668e920bd969ea719f6f43866b8198d03ef8f7bf639d66023f3683",
+    "minloop_physics.utf8.log": "34ba7c2dffbbdfacbbb04b1a1c4692ffef16566a9ec389c8826b304642389c07",
+    "minloop_physics_tests.utf8.log": "7bb1381e231ec98a5fff45370362d48f2247be09eae8dab4e17415339ae77930",
+    "report.json": "d2ee91f350a37a12f81aea828551bea1d65490186bd331752c4fcfbfdea4e290"
+  },
+  "audit_passed": true,
+  "diagnostic_zero_fits": true,
+  "b1_fixed_fits": 8,
+  "b1_held_metrics_match_foundation": true,
+  "physical_records": 135,
+  "violation_records": 16,
+  "example_rows": 48,
+  "unique_violation_rows": 6,
+  "held_rows": 29203,
+  "unique_violation_fraction": 0.00020545834332089168,
+  "negative_target": 0,
+  "negative_bus": 0,
+  "aggregates": {
+    "train": {
+      "user_fold_records": 63,
+      "passed": 63,
+      "macro_sae": 0.0057931237683002835,
+      "macro_rmae": 0.008094799723366217,
+      "worst_r2": 0.9601412975703346
+    },
+    "val": {
+      "user_fold_records": 63,
+      "passed": 56,
+      "macro_sae": 0.12754075807070214,
+      "macro_rmae": 0.03295835605254203,
+      "worst_r2": -0.49709232762532385
+    },
+    "test": {
+      "user_fold_records": 9,
+      "passed": 4,
+      "macro_sae": 0.34257121699870363,
+      "macro_rmae": 0.058816732289038054,
+      "worst_r2": -0.07644837991874787
+    }
+  },
+  "private_raw_arrays_independently_verified": false,
+  "note": "Uploaded reports/table arithmetic verified; original private protocol, prepared manifest and matrix bytes not supplied here. Source-recorded SHA values are bindings, not an independent matrix reproduction."
+}
