@@ -3201,3 +3201,23 @@ dry-run零fit：验证旧protocol/environment/raw/reference/prepared SHA、分�
 模式B：本轮仅AST/JSON配置解析与git diff --check；没有pytest、训练/推理、没有安装依赖或加载权重。测试覆盖六模型有限非负/输入不变、标签不进预测特征、角色/缺失拒绝、mock dry-run零fit与nested选择/预算/状态复制/拒绝覆盖。未有新模型实测，不能承诺“大幅提升已实现”；交付可验证的改造和先验止损门槛，待本机证据判断方向。
 
 静态链路细查补充：prepared CSV中的C2_COLUMNS来自原data['X']，其中pbus/lag/rolling功率列**已经按原cap归一化**，与物理bus列不同；新features直接保留这些列，不二次除cap。训练目标truth/cap、预测乘cap仅各执行一次。测试显式保护该单位边界，避免把归一化重复处理误当新特征收益。
+
+## 2026-09-10 六功率基础方案测试/dry-run回传复核
+
+先pull至7aef007，读取output_tmp/PC-Company/v3_power_screen五文件。本机日志：9 passed in 6.95s、测试exit0；dry-run passed/zero fits、exit0。此处测试会拟合小型合成数据模型，dry-run本身additional_fits=0；不能把测试中的合成拟合当真实候选训练已完成。本会话仅标准库读取汇总/算术核验，未运行pytest/真实训练/推理。
+
+独立复核：
+- plan中2脚本+7配置共9份SHA均与当前仓库Windows CRLF字节一致；六份嵌入候选配置与仓库JSON语义完全一致。无必要修改screen源码或重做plan。
+- 8物理组/9户，56个outer-inner唯一角色全部核对：inner验证用户恰为该inner组，训练用户排除outer及inner组，712/828同组不拆开，无缺户/重复角色。
+- distributions共135个唯一outer/split/user条目；test角色与outer物理组一致，汇总数值有限、分位数有序；同一用户train/val统计跨其它outer一致，未见静默改划分。唯一scored覆盖29203点，与旧foundation一致。
+- protocol SHA fef7d2f...及prepared manifest SHA 75062979...与既有measurement回传一致。原私有raw/reference/prepared字节不在本仓库，本轮不冒充独立重校验该部分；其验证成功由本机dry-run日志支持。
+- 原状态8/9符合F1≥.85，721=.1710376283为既有基线失败，不是新模型引起，也不能因冻结就写全户状态合格。448计划估计器fit预算正确，真实候选训练尚未发生。
+
+分布风险（诊断，不用来改固定候选）：
+- inner验证相对其训练集合的范围外比例最大：pbus/p_lag_1约43.28%，1h滚动均值41.14%，6h约30.63%，ua约30.39%，uc约29.35%。存在幅度/电压域外推压力，不能把dry-run passed理解为分布相同或保证泛化成功；min/max范围内亦不等于分布一致。
+- 同户日期val/train的mean(target/cap)比：818=1.865、753=1.660、815=.623、734=.767；反映日期负荷变化，不是未见用户泛化因果证明，也不据此设置held校准gain。
+- ub/pfb范围外比例全0不代表这两列一定有效；既有schema有缺列置0，不能当健康证明。保持输入不变，避免在训练前看回传结果后另选特征。
+
+结论：**测试与dry-run已完成，可按冻结配置进入一次固定六候选功率research screen，无需重跑B1/prepare/dry-run，不精调、不改配置。** 这不是联合部署批准或收益证明。next command按指南§23对同一outputs_v3/power_screen01执行--allow-fits，预计384次候选fit调用/448估计器fit，0状态fit。运行失败保留日志/部分产物，不删除重试挑种子。回传screen_evidence.zip及power_screen_run.utf8.log；先看inner锁定选择、覆盖/状态保持与显著收益门槛，禁止从全候选outer挑赢家。
+
+本轮仅新增reports/PC_Company_power_screen_preflight/{audit.json,by_user.csv,feature_range_summary.csv}及三记录；不修改冻结脚本/config，保留已生成plan可用。

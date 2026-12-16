@@ -423,3 +423,8 @@
 - 新exp/baseline+candidate_01～06独立配置：Ridge/HGB/ExtraTrees/RBF/日均值约束/hurdle，共享数据/公共实现，不改冻结runtime/V1/V2或旧C1/C2。
 - 原V3正式state/power为基线，原状态不训练/不输入新模型/不回接新功率；0fit dry-run校验SHA、划分、分布、完整训练日/类别，显式授权才384次模型fit调用（448估计器），inner选型锁定后outer预测。
 - 显著基础收益门槛未过不精调；当前无实测提升，原9户状态8/9如实披露，研究trace保持不等于生产回放。模式B仅静态检查，命令见指南§23/exp README，回收screen_evidence.zip与UTF8日志。
+
+### 2026-09-10 六方案preflight回传通过，可进入固定筛选
+- pull7aef007；本机9测试通过/6.95s，dry-run exit0、0fit。核验9份新源码配置SHA与Windows CRLF一致，56 inner角色/135分布角色/9户29203点覆盖无异常，旧protocol/prepared摘要一致。
+- 分布仍有域偏移：pbus内层验证超训练范围最高43.28%，818/753日期val均值高于train；只报告，不据此改候选/筛户。原状态8/9、721既有失败保留。
+- 可在原power_screen01执行--allow-fits（448估计器fit/0状态fit），无需重跑B1或dry-run；尚无真实候选收益。回收screen_evidence.zip与运行UTF8日志；研究screen非部署批准。无源码/config变更，原plan仍可用。

@@ -471,3 +471,8 @@
 - 先pull068b14b；新增exp差异配置、两共享脚本和测试。完整链路归因/机制风险/固定参数见exp/README.md，PowerShell dry-run/测试/训练/回收见指南§23。
 - 原runtime/状态/数据/倍率/时间对齐/旧协议不改；新screen取消均值包含前提但不删已接受三点。六模型统一输入、inner角色内scaler/kernel、等户权重，先基础筛选后调优；原state元数据/trace字节保持，不冒充生产入口回放。
 - 8组预计448估计器fit，dry-run 0fit；当前只静态检查未pytest/训练/推理，不声称已提高。下一步用户本机先tests+dry-run审阅，再明确allow-fits，返回ZIP/UTF8日志。
+
+### 2026-09-10 审阅六基础方案tests/dry-run回传
+- pull7aef007，五文件位于output_tmp/PC-Company/v3_power_screen。9passed/6.95s、dry-run0fit/exit0；本会话无pytest/模型执行。
+- 标准库核验Windows CRLF下9份脚本/config哈希、6候选配置语义、56 inner角色物理组隔离、135分布角色、29203 scored行及原协议摘要；输出reports/PC_Company_power_screen_preflight三份复核文件。
+- 域外推/日期漂移仍存在，非dry-run失败；不改冻结代码或参数以保留当前plan。可按原命令allow-fits做448估计器基础筛选，0状态fit，状态721原失败不隐藏；回传ZIP/日志后再判收益。
