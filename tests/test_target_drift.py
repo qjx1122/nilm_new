@@ -238,17 +238,16 @@ def test_whole_period_power_bins_weighted_from_daily():
     target = pd.Series([0., 10., np.nan, 100., 200., 300.], index=idx)
     daily = daily_power_bins(target, 10, edges=[0, 10, 100, 200])
     pooled = aggregate_power_bins(daily)
-    assert len(pooled) == 5
-    assert sum(r["bin_points"] for r in pooled) == 5
+    assert len(pooled) == 3  # [10,100), [100,200), [200,+inf)
+    assert sum(r["bin_points"] for r in pooled) == 4
     assert np.isclose(sum(r["bin_ratio"] for r in pooled), 1.)
     assert all(r["analyzed_days"] == 2 and r["total_missing_points"] == 1 for r in pooled)
-    assert pooled[1]["bin_points"] == 1  # zero in [0,10)
-    assert pooled[2]["bin_points"] == 1  # exact boundary 10 in [10,100)
+    assert all(r["total_on_points"] == 4 and r["total_off_points"] == 1 for r in pooled)
+    assert pooled[0]["bin_points"] == 1  # exact threshold included
     assert pooled[-1]["bin_points"] == 2
     assert pooled[-1]["bin_mean_w"] == 250
-    assert pooled[-1]["bin_ratio"] == .4  # pooled 2/5, not mean(0/2,2/3)
+    assert pooled[-1]["bin_ratio"] == .5  # pooled 2/4, not daily mean
     assert pooled[-1]["bin_observed_days"] == 1
-    assert pooled[0]["bin_mean_w"] is None and pooled[0]["bin_points"] == 0
     assert np.isclose(sum(r["bin_energy_proxy_kwh"] for r in pooled), 610 * .25 / 1000)
     assert aggregate_power_bins([]) == []
 
@@ -261,6 +260,20 @@ def test_power_bin_validation_and_tails():
             validate_power_bin_edges(edges)
     series = pd.Series([-2., 0., 10., np.inf], index=pd.date_range("2026-01-01", periods=4, freq="15min"))
     rows = daily_power_bins(series, 10, edges=[0, 10])
-    assert [r["bin_points"] for r in rows] == [1, 1, 1]
+    assert [r["bin_points"] for r in rows] == [1]
     assert sum(r["bin_on_points"] for r in rows) == 1
-    assert rows[0]["power_bin_lower_w"] is None and rows[-1]["power_bin_upper_w"] is None
+    assert rows[0]["power_bin_lower_w"] == 10 and rows[-1]["power_bin_upper_w"] is None
+
+
+def test_on_power_bins_no_on_and_nonstandard_threshold():
+    from nilm.analysis.target_drift import daily_power_bins, aggregate_power_bins
+    idx = pd.date_range("2026-01-01", periods=5, freq="15min")
+    rows = daily_power_bins(pd.Series([0., 5., 20., 25., np.nan], index=idx), 25, edges=[0, 10, 100])
+    assert rows[0]["power_bin_lower_w"] == 25
+    assert sum(r["bin_points"] for r in rows) == 1
+    assert rows[0]["bin_mean_w"] == 25
+    off = daily_power_bins(pd.Series(0., index=idx), 25, edges=[0, 10, 100])
+    pooled = aggregate_power_bins(off)
+    assert all(r["bin_ratio"] is None and r["power_bin_status"] == "NO_ON_SAMPLES" for r in pooled)
+    assert all(r["total_on_points"] == 0 and r["on_observed_days"] == 0 for r in pooled)
+    assert all(r["bin_points"] == 0 and r["bin_mean_w"] is None and r["bin_energy_proxy_kwh"] == 0 for r in pooled)

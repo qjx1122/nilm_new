@@ -78,7 +78,7 @@ def main(argv=None):
     parser.add_argument("--min-samples", type=int, default=96)
     parser.add_argument("--min-coverage", type=float, default=.8)
     parser.add_argument("--power-bin-edges", nargs="+", type=float, default=list(DEFAULT_POWER_BIN_EDGES),
-                        help="每日目标功率区间边界（W），严格递增；自动增加正负无穷尾区间")
+                        help="每日目标开机功率区间边界（W），仅保留高于实际开启阈值的边界，严格递增；自动增加正负无穷尾区间")
     args = parser.parse_args(argv)
     try:
         validate_power_bin_edges(args.power_bin_edges)
@@ -189,12 +189,13 @@ def main(argv=None):
         required = ["user_key", "stage", "channel"]
         if key == "daily_power_bins":
             required += ["date", "on_thr_w", "power_bin_id", "power_bin_label", "power_bin_lower_w",
-                         "power_bin_upper_w", "daily_expected_points", "daily_valid_points", "daily_missing_points",
+                         "power_bin_upper_w", "daily_expected_points", "daily_valid_points", "daily_missing_points", "daily_on_points", "daily_off_points", "power_bin_status",
                          "bin_points", "bin_ratio", "bin_observed_minutes", "bin_mean_w", "bin_min_w", "bin_max_w",
                          "bin_on_points", "bin_energy_proxy_kwh"]
         if key == "power_bins":
             required += ["start", "end_exclusive", "on_thr_w", "analyzed_days", "total_expected_points",
-                         "total_valid_points", "total_missing_points", "power_bin_id", "power_bin_label",
+                         "total_valid_points", "total_missing_points", "total_on_points", "total_off_points",
+                         "on_observed_days", "power_bin_status", "power_bin_id", "power_bin_label",
                          "power_bin_lower_w", "power_bin_upper_w", "bin_observed_days", "bin_points", "bin_ratio",
                          "bin_observed_minutes", "bin_mean_w", "bin_min_w", "bin_max_w", "bin_on_points", "bin_energy_proxy_kwh"]
         columns = list(dict.fromkeys(required + [k for r in records for k in r]))
@@ -225,14 +226,14 @@ def main(argv=None):
         source_sha256=source_hashes, numpy=np.__version__, pandas=pd.__version__, artifacts=manifests), ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     (output / "README.md").write_text(
         "# 目标负荷时序漂移分析\n\n"
-        "power_bins.csv是每用户每阶段整个筛选时间段的目标功率区间汇总，基于每日明细累加，"
-        "占比按全时段有效采样点数计算，不平均每日占比。实际纳入天数不含无数据日及低分日；"
-        "开始/结束日期仅表示跨度，不保证每天都有合格数据。"
-        "daily_power_bins.csv按质量达标日统计target功率数值区间，不是设备真实档位识别；"
-        "区间为左含右不含，自动含正负无穷尾区间，各日边界固定，零值属于包含0的区间。"
-        "区间占比以当天有效目标点为分母，日内缺失不当成0；空区间仍输出0点、均值留空。"
-        "观测时长为点数乘采样分钟，不是连续运行时长，估算电量不补缺失、不等于电表读数。"
-        "只输出target以免单分路重复计数；边界及采样间隔见manifest.arguments。\n\n"
+        "power_bins.csv是每用户每阶段整个筛选时间段的目标开机功率区间汇总，daily_power_bins.csv为每日明细。"
+        "仅统计有限且功率>=实际目标开启阈值的采样点，关机点不纳入区间或估算电量。"
+        "区间从实际开启阈值起，左含右不含，只保留高于阈值的配置边界，末区间至正无穷；不是设备真实档位识别。"
+        "占比=区间开机点数/全时段开机点数，按每日点数累加而非平均每日占比。"
+        "全关合格日保留日明细及总量上下文，但不贡献开机样本；无开机样本时状态NO_ON_SAMPLES、占比留空。"
+        "实际纳入天数不含无数据日及低分日，起止日期只表示跨度；各用户阈值不同可能导致区间下界不同。"
+        "观测时长为点数乘采样分钟，不是连续运行时长；电量仅为开机样本估算、不补缺失。"
+        "只输出target避免重复累计组成分路，实际阈值见表，配置边界及采样间隔见manifest.arguments。\n\n"
         "所有CSV表头为中文，编码UTF-8 BOM；文件名和数据值保持原样。csv_headers.json提供英文字段到中文表头的完整对照。"
         "分析通道中target表示配置的目标负荷（单分路或多分路之和），p1/p2等为组成分路，不是额外独立证据。"
         "数据阶段train/infer分别表示训练数据/推理数据；状态OK/FAILED/DATA_QUALITY_FAILED/INSUFFICIENT_DATA分别表示成功/执行失败/质量不达标/比较样本不足。"

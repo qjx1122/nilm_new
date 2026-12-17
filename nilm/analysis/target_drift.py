@@ -244,28 +244,33 @@ def validate_power_bin_edges(edges):
 
 
 def daily_power_bins(target, threshold, sample_minutes=15, edges=None):
-    """Disjoint [left,right) bins on finite daily target samples, not device states.
+    """Disjoint [left,right) bins on finite ON target samples (power >= threshold).
 
     Call with the quality-selected target. Missing samples are not zero or energy.
     Include empty bins so daily proportions have a stable, comparable schema.
     """
     boundaries = validate_power_bin_edges(DEFAULT_POWER_BIN_EDGES if edges is None else edges)
-    cuts = np.r_[-np.inf, boundaries, np.inf]
+    if not np.isfinite(threshold) or threshold <= 0:
+        raise ValueError("开机功率统计阈值须为有限正数")
+    cuts = np.r_[threshold, boundaries[boundaries > threshold], np.inf]
     rows = []
     for day, samples in target.groupby(target.index.normalize()):
         finite = samples[np.isfinite(samples)]
         if not len(finite):
             continue
-        assignments = np.searchsorted(boundaries, finite.to_numpy(), side="right")
+        active = finite[finite >= threshold]
+        assignments = np.searchsorted(cuts[1:-1], active.to_numpy(), side="right")
         for number, (left, right) in enumerate(zip(cuts[:-1], cuts[1:])):
-            values = finite.iloc[np.flatnonzero(assignments == number)]
+            values = active.iloc[np.flatnonzero(assignments == number)]
             rows.append(dict(channel="target", date=str(day.date()), power_bin_id=number,
                 power_bin_label=f"[{'-∞' if np.isneginf(left) else f'{left:g}'}, {'+∞' if np.isposinf(right) else f'{right:g}'}) W",
                 power_bin_lower_w=None if not np.isfinite(left) else float(left),
                 power_bin_upper_w=None if not np.isfinite(right) else float(right),
                 daily_expected_points=len(samples), daily_valid_points=len(finite),
+                daily_on_points=len(active), daily_off_points=len(finite) - len(active),
+                power_bin_status="OK" if len(active) else "NO_ON_SAMPLES",
                 daily_missing_points=len(samples) - len(finite),
-                bin_points=len(values), bin_ratio=len(values) / len(finite),
+                bin_points=len(values), bin_ratio=len(values) / len(active) if len(active) else None,
                 bin_observed_minutes=len(values) * sample_minutes,
                 bin_mean_w=float(values.mean()) if len(values) else None,
                 bin_min_w=float(values.min()) if len(values) else None,
@@ -284,6 +289,7 @@ def aggregate_power_bins(daily_rows):
     days = {row["date"]: row for row in daily_rows}
     total_valid = sum(row["daily_valid_points"] for row in days.values())
     total_expected = sum(row["daily_expected_points"] for row in days.values())
+    total_on = sum(row["daily_on_points"] for row in days.values())
     rows = []
     for number in sorted({row["power_bin_id"] for row in daily_rows}):
         group = [row for row in daily_rows if row["power_bin_id"] == number]
@@ -292,11 +298,14 @@ def aggregate_power_bins(daily_rows):
         nonempty = [row for row in group if row["bin_points"]]
         rows.append(dict(channel="target", start=dates[0],
             end_exclusive=str((pd.Timestamp(dates[-1]) + pd.Timedelta(days=1)).date()),
-            analyzed_days=len(dates), total_expected_points=total_expected,
+            analyzed_days=len(dates), on_observed_days=sum(row["daily_on_points"] > 0 for row in days.values()),
+            total_on_points=total_on, total_off_points=total_valid - total_on,
+            power_bin_status="OK" if total_on else "NO_ON_SAMPLES",
+            total_expected_points=total_expected,
             total_valid_points=total_valid, total_missing_points=total_expected - total_valid,
             power_bin_id=number, power_bin_label=first["power_bin_label"],
             power_bin_lower_w=first["power_bin_lower_w"], power_bin_upper_w=first["power_bin_upper_w"],
-            bin_observed_days=len(nonempty), bin_points=count, bin_ratio=count / total_valid,
+            bin_observed_days=len(nonempty), bin_points=count, bin_ratio=count / total_on if total_on else None,
             bin_observed_minutes=sum(row["bin_observed_minutes"] for row in group),
             bin_mean_w=sum(row["bin_mean_w"] * row["bin_points"] for row in nonempty) / count if count else None,
             bin_min_w=min(row["bin_min_w"] for row in nonempty) if count else None,
