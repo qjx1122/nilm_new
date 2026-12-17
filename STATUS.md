@@ -523,3 +523,7 @@
 ### 2026-09-10 单用户产物按时间清理脚本
 - pull ea373b7已最新；新增cleanup_single_user_outputs.py，支持日期或精确秒、单/多用户、data用户或配置用户批量、train/infer/all。默认dry-run，删除需--execute --yes。
 - 严格时间戳目录/链接与危险根保护，保留data/配置/父目录/批量汇总；本轮未执行删除。新增临时目录回归及指南，AST/diff通过，pytest与模型均未运行。
+
+### 2026-09-10 目标负荷内部/时序漂移分析工具
+- pull66ef615；新增analyze_target_drift独立只读脚本，支持单/多户、data所有/配置所有，train/infer/all。配置真实目标与缩放、固定参考及后续/相邻比较、分布/开关条件/日历画像、缺失覆盖及可追溯产物。
+- auto仅参考段目标分析阈值，无bus条件；不等同正式训练回放，不推断漂移原因，不输出IID显著性；瞬时功率电量仅proxy。8项合成回归已新增但未执行pytest/实际分析，AST/diff检查。

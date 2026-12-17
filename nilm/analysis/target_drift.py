@@ -1,0 +1,153 @@
+"""Descriptive within-user target drift, with frozen reference distributions.
+
+No IID p-values, model selection, causal attribution or automatic data correction.
+Missing points remain missing. Energy is a nominal rectangular sampled-power proxy.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+
+def distribution_change(reference, current, bins=10):
+    a = np.sort(np.asarray(reference, float))
+    b = np.sort(np.asarray(current, float))
+    a, b = a[np.isfinite(a)], b[np.isfinite(b)]
+    if not len(a) or not len(b):
+        return {}
+    grid = np.unique(np.concatenate([a, b]))
+    ca = np.searchsorted(a, grid, side="right") / len(a)
+    cb = np.searchsorted(b, grid, side="right") / len(b)
+    # Exact empirical 1D Wasserstein distance; KS is an effect size, not a p-value.
+    wasserstein = float(np.sum(np.abs(ca[:-1] - cb[:-1]) * np.diff(grid)))
+    edges = np.r_[-np.inf, np.unique(np.quantile(a, np.linspace(0, 1, bins + 1))), np.inf]
+    pa = np.histogram(a, edges)[0].astype(float) + 1e-6
+    pb = np.histogram(b, edges)[0].astype(float) + 1e-6
+    pa, pb = pa / pa.sum(), pb / pb.sum()
+    midpoint = (pa + pb) / 2
+    scale = max(float(np.quantile(a, .75) - np.quantile(a, .25)), abs(float(a.mean())), 1e-9)
+    return dict(ks_distance=float(np.max(np.abs(ca - cb))), wasserstein=wasserstein,
+                wasserstein_over_reference_scale=wasserstein / scale,
+                psi=float(np.sum((pb - pa) * np.log(pb / pa))),
+                js_divergence=float(.5 * np.sum(pa * np.log(pa / midpoint) + pb * np.log(pb / midpoint))),
+                histogram_edges_json=__import__("json").dumps(
+                    [None if not np.isfinite(x) else float(x) for x in edges]),
+                mean_change=float(b.mean() - a.mean()),
+                mean_change_over_reference_scale=float((b.mean() - a.mean()) / scale),
+                median_change=float(np.median(b) - np.median(a)))
+
+
+def summarize(series, threshold=None, sample_minutes=15):
+    finite = series[np.isfinite(series)]
+    result = dict(expected_points=len(series), valid_points=len(finite),
+                  missing_points=len(series) - len(finite),
+                  coverage=len(finite) / len(series) if len(series) else 0.)
+    if not len(finite):
+        return result
+    result.update(mean=float(finite.mean()), std=float(finite.std(ddof=0)),
+                  minimum=float(finite.min()), maximum=float(finite.max()),
+                  negative_ratio=float((finite < 0).mean()), zero_ratio=float((finite == 0).mean()),
+                  sampled_energy_proxy=float(finite.sum() * sample_minutes / 60 / 1000))
+    for q in (1, 5, 10, 25, 50, 75, 90, 95, 99):
+        result[f"p{q:02d}"] = float(finite.quantile(q / 100))
+    if threshold is not None:
+        on = finite[finite >= threshold]
+        off = finite[finite < threshold]
+        result.update(on_ratio=len(on) / len(finite), on_points=len(on), off_points=len(off),
+                      on_mean=float(on.mean()) if len(on) else None,
+                      on_p50=float(on.median()) if len(on) else None,
+                      on_p95=float(on.quantile(.95)) if len(on) else None,
+                      off_mean=float(off.mean()) if len(off) else None)
+        # NaN breaks runs; never join sessions across gaps or day boundaries.
+        active = (series >= threshold) & series.notna()
+        boundary = (active != active.shift()) | (series.index.to_series().diff() != pd.Timedelta(minutes=sample_minutes)) | (series.index.normalize() != series.index.normalize().to_series(index=series.index).shift())
+        lengths = active.groupby(boundary.cumsum()).agg(["first", "size"])
+        runs = lengths.loc[lengths["first"], "size"]
+        result.update(on_sessions=len(runs), on_session_median_points=float(runs.median()) if len(runs) else None)
+    return result
+
+
+def analyze_frame(frame, target_cols, threshold, window_days=7, reference_days=28,
+                  min_samples=96, min_coverage=.8, sample_minutes=15, time_spec=None):
+    """Return daily/window/profile/comparison/gap tables on a midnight-aligned grid."""
+    frame = frame.sort_index().replace([np.inf, -np.inf], np.nan)
+    if frame.empty:
+        raise ValueError("时间过滤后无分路数据")
+    step = pd.Timedelta(minutes=sample_minutes)
+    start, end = frame.index.min().normalize(), frame.index.max().normalize() + pd.Timedelta(days=1)
+    grid = pd.date_range(start, end, freq=step, inclusive="left")
+    if len(frame.index.difference(grid)):
+        raise ValueError("分路时间戳未对齐指定采样网格，请调整--sample-minutes；未自动移动或丢弃时间戳")
+    if time_spec:
+        from nilm.common.timefilter import apply_time_filter
+        grid = grid[apply_time_filter(grid, time_spec.get("include"), time_spec.get("exclude")).to_numpy()]
+    frame = frame.reindex(grid)
+    # Any missing component makes the aggregate target missing.
+    target = frame[target_cols].sum(axis=1, skipna=False)
+    channels = {"target": target, **{str(col): frame[col] for col in target_cols}}
+    reference_end = min(start + pd.Timedelta(days=reference_days), end)
+    daily, windows, profiles, comparisons, gaps = [], [], [], [], []
+    reference = {name: values.loc[values.index < reference_end] for name, values in channels.items()}
+    segments = [(start, reference_end, "reference")]
+    point = reference_end
+    while point < end:
+        right = min(point + pd.Timedelta(days=window_days), end)
+        segments.append((point, right, "monitor"))
+        point = right
+    for name, values in channels.items():
+        thr = threshold if name == "target" else None
+        previous = None
+        for number, (left, right, role) in enumerate(segments):
+            segment = values.loc[(values.index >= left) & (values.index < right)]
+            windows.append(dict(channel=name, window_id=number, role=role, start=str(left), end_exclusive=str(right),
+                                **summarize(segment, thr, sample_minutes)))
+            if role == "monitor":
+                for kind, other in (("reference", reference[name]), ("previous", previous)):
+                    stats_a, stats_b = summarize(other), summarize(segment)
+                    enough = (stats_a["valid_points"] >= min_samples and stats_b["valid_points"] >= min_samples
+                              and min(stats_a["coverage"], stats_b["coverage"]) >= min_coverage)
+                    row = dict(channel=name, window_id=number, comparison=kind,
+                               reference_start=str(other.index.min()), reference_end=str(other.index.max()),
+                               current_start=str(left), current_end_exclusive=str(right),
+                               reference_points=stats_a["valid_points"], current_points=stats_b["valid_points"],
+                               reference_coverage=stats_a["coverage"], current_coverage=stats_b["coverage"],
+                               status="OK" if enough else "INSUFFICIENT_DATA")
+                    if enough:
+                        row.update(distribution_change(other, segment))
+                        if thr is not None:
+                            a, b = other.dropna(), segment.dropna()
+                            row["on_ratio_change"] = float((b >= thr).mean() - (a >= thr).mean())
+                            for label, mask_a, mask_b in (("on", a >= thr, b >= thr), ("off", a < thr, b < thr)):
+                                row[label + "_reference_points"], row[label + "_current_points"] = int(mask_a.sum()), int(mask_b.sum())
+                                if min(mask_a.sum(), mask_b.sum()) >= min_samples:
+                                    row.update({label + "_" + key: value for key, value in distribution_change(a[mask_a], b[mask_b]).items()})
+                    comparisons.append(row)
+            previous = segment
+        for date, segment in values.groupby(values.index.normalize()):
+            daily.append(dict(channel=name, date=str(date.date()), **summarize(segment, thr, sample_minutes)))
+        for number, (left, right, role) in enumerate(segments):
+            segment = values.loc[(values.index >= left) & (values.index < right)]
+            for dimension, labels in (("hour", segment.index.hour), ("weekday", segment.index.dayofweek)):
+                for slot, samples in segment.groupby(labels):
+                    profiles.append(dict(channel=name, window_id=number, role=role, dimension=dimension, slot=int(slot),
+                                         **summarize(samples, thr, sample_minutes)))
+        missing = values.isna()
+        group = ((missing != missing.shift()) | (values.index.to_series().diff() != step)).cumsum()
+        for _, samples in values[missing].groupby(group[missing]):
+            gaps.append(dict(channel=name, start=str(samples.index.min()), end=str(samples.index.max()),
+                             missing_points=len(samples), nominal_minutes=len(samples) * sample_minutes))
+    # Derived descriptive calendar-pattern shift relative to the same calendar slot.
+    profile_table = pd.DataFrame(profiles)
+    for row in comparisons:
+        if row["status"] != "OK":
+            continue
+        for dimension in ("hour", "weekday"):
+            selected = profile_table[(profile_table.channel == row["channel"]) & (profile_table.dimension == dimension)]
+            base_id = 0 if row["comparison"] == "reference" else row["window_id"] - 1
+            a = selected[selected.window_id == base_id].set_index("slot")
+            b = selected[selected.window_id == row["window_id"]].set_index("slot")
+            joined = a[["mean", "valid_points"]].join(b[["mean", "valid_points"]], lsuffix="_a", rsuffix="_b").dropna()
+            if len(joined):
+                row[dimension + "_matched_slots"] = len(joined)
+                row[dimension + "_profile_mean_abs_change"] = float((joined.mean_a - joined.mean_b).abs().mean())
+    return {"daily": daily, "windows": windows, "profiles": profiles, "comparisons": comparisons, "gaps": gaps}

@@ -3557,3 +3557,9 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - 依据实际_new_outdir规范匹配YYYYMMDD_HHMMSS及同秒_n，时间指运行目录时间而非数据日期。默认预览，--execute与--yes须同时提供才永久删除。本轮没有执行任何用户输出删除。
 - 路径仅限指定output_root/合法用户/train或infer/合法时间戳目录；完整计划预检+删除前复查，拒绝链接/reparse/junction、危险根、data树和.git，保留父目录/历史批量汇总。多选择去重，空名单无回退，错误隔离非零退出；不扫描输出目录自动扩充用户。脚本不重写配置、不新增配置备份。
 - 新增tests/test_cleanup_single_user_outputs.py，覆盖临时目录dry/execute、精确秒后缀、日期与多户、data/配置白名单、额外用户保留、非运行目录保留、确认门禁、非法时间/路径/链接、空名单与重复选择。测试尚未执行；仅两文件AST与git diff --check。指南含预览/删除方式及本机pytest命令，提示训练模型删除对后续推理和历史引用的影响。
+
+## 2026-09-10 目标分路内部/时序漂移独立分析脚本
+- 用户重复请求先pull并增加详细分析，支持单/指定多户/data全部/仅配置全部。pull66ef615已最新。新增scripts/analyze_target_drift.py与nilm/analysis/target_drift.py，只读分路数据，支持配置目标/复合目标/缩放/时间过滤/哨兵、stage train/infer/all；没有明确目标不猜测或写入p1。不存在总线仍可分析。
+- 固定早期参考日历段+后续窗口，目标与组成分路日/窗/小时/星期分布、目标开关占比与条件幅值、KS效应量/精确经验W1/参考尺度归一W1/固定参考分箱PSI/JS/均值差、参考及相邻比较，缺失网格/gaps/覆盖/样本不足门禁。auto阈值只用参考目标、无bus上下文且冻结，仅诊断不等同生产校准。
+- 输出status/manifest/summary/daily/windows/comparisons/profiles/gaps/README；配置源码输入SHA、依赖版本、重复/非法时间库存和loader决策可追溯。不插值/裁负值/擅自重采样；复合任一缺失则目标缺失，配置排除不计丢点。energy只是瞬时功率采样矩形近似，不声称实测；序列自相关下不输出IID p值或未经验证告警阈值/因果结论。
+- 新增tests/test_target_drift.py八项合成fixture：同分布/常量/平移、参考和相邻、组件缺失与门禁、时间缺口/开段、配置排除、负值/阈值、四类用户选择、离网拒绝。AST三文件及diff检查；按模式B未运行pytest/真实分析/训练/推理，结果待本机回收。指南追加完整命令与限制；不改生产链路或原配置。

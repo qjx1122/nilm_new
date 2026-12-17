@@ -563,3 +563,8 @@
 - 用户中止初次请求后明确独立测试/清理脚本，需日期/具体时间、单/多用户、data全用户或配置名单。重新pull ea373b7已最新；实现独立cleanup_single_user_outputs.py及临时目录回归。
 - 默认只预览，执行需双确认；匹配实际输出时间戳与碰撞后缀，完整计划与删除前校验，拒绝危险根/链接，空名单无回退，不改训练链路或配置。提示删除训练产物可能破坏后续推理与旧引用。
 - 仅AST/diff检查，未运行pytest/训练/推理/实际删除。TUNING_GUIDE、REPORT_TEST、STATUS已更新。
+
+### 2026-09-10 目标分路内部漂移/时序漂移分析
+- 用户重复请求详细只读脚本及四种用户范围。pull66ef615已最新；新增target_drift分析模块和analyze_target_drift CLI；复用加载/目标/配置过滤/参考阈值解析，配置真目标不猜测，不依赖总线，不改生产。
+- 固定早期参考与相邻窗口效应量/分布、条件on-off、daily与小时/weekday、coverage/gaps；输出多表/summary/manifest SHA。明确auto无bus上下文、样本门禁、非IID/非因果/energy proxy、all分根不混。
+- 新增8合成fixture，AST/diff检查；未运行pytest/真实数据分析/训练推理。指南、REPORT_TEST、STATUS同步，等待用户本机模式B回收。

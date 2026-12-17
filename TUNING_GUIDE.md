@@ -1104,3 +1104,80 @@ python -m pytest tests/test_cleanup_single_user_outputs.py -q
 ```
 
 本轮沙盒仅语法/diff检查，没有执行清理、pytest、训练或推理。
+
+## 目标负荷分路内部/时序漂移详细分析（只读独立脚本）
+
+入口`scripts/analyze_target_drift.py`，不训练模型、不修改原始CSV、不写回或备份配置，
+不影响V1/V2/V3运行链路。分析“同一用户目标分路随时间是否变化”，不是跨用户泛化检验。
+
+### 用户范围与示例
+
+四种需求由三种互斥选择方式覆盖：`--user-key`一个或多个完整用户键，
+`--all-data-users`扫描data对应阶段目录，`--config-users-only`仅配置用户。
+配置文件必须指定，用于真实target_col、branch_scale、阈值及时间范围，不猜测目标分路。
+
+```powershell
+$env:PYTHONUTF8 = "1"
+$env:PYTHONIOENCODING = "utf-8"
+# 单用户；多用户直接在--user-key后继续填写用户键
+python scripts/analyze_target_drift.py --user-key 800080270733_4206673297219 --time-filter-config configs/time_filters-single.json --stage train
+# data目录全部用户：stage=all取trains与infers用户并集，逐阶段独立分析
+python scripts/analyze_target_drift.py --all-data-users --time-filter-config configs/time_filters-single.json --stage all
+# 只配置文件用户，不纳入data额外用户
+python scripts/analyze_target_drift.py --config-users-only --time-filter-config configs/time_filters-single.json --base-config configs/base_optimal.yaml --stage train --reference-days 28 --window-days 7 --min-samples 96 --min-coverage 0.8
+```
+
+默认data-root=data、output-root=outputs/target_drift、stage=train、sample-minutes=15。
+可用`--target-col p1+p2`覆盖所有选择用户的目标，`--on-thr 10`固定分析用阈值；
+只有确认所有选中用户均适用相同目标时才使用全局覆盖。
+当data用户无明确用户/_default target_col且无CLI覆盖时记录FAILED，不自动补p1配置。
+数据只读目标分路文件，不要求总线存在，支持复合目标并对每个组成分路单独统计。
+
+### 分析内容与产物
+
+输出到`outputs/target_drift/drift_<时间戳>/`：
+
+| 文件 | 内容 |
+|---|---|
+| `status.csv` | 所有用户/阶段成功或错误、日期范围、目标/阈值、重复与非法时间行、可用比较数 |
+| `manifest.json` | 配置/源码/输入文件SHA256、文件库存、加载报告、缩放、阈值决策、运行参数与依赖版本 |
+| `summary.md` | 按用户/阶段列出相对早期参考段变化较大的目标窗口及覆盖不足提示 |
+| `daily.csv` | 目标及组成分路逐日覆盖、均值/标准差/极值/P01~P99/零负值占比；目标开启占比/开启幅值/关机均值/日内开段统计 |
+| `windows.csv` | 参考段与后续窗口的同类统计 |
+| `comparisons.csv` | 当前窗口对固定参考段及相邻前窗：KS距离、精确经验一维Wasserstein、归一化W1、PSI、JS、均值/中位数差、目标开机占比差、条件on/off幅值变化、同小时/星期槽位均值差 |
+| `profiles.csv` | 每窗口的24小时与星期一至星期日（0~6）分组统计，辅助识别运行日程变化 |
+| `gaps.csv` | 目标/分路连续缺失的起止时间及缺失点数，不跨时间排除段合并 |
+| `README.md` | 指标定义/读表顺序及诊断限制 |
+
+### 统计和解读边界
+
+- 第一段默认28个日历天固定参考，后续按7天不重叠窗口，最后不足7天仍记录覆盖。
+  不按样本量重新随机切分，不用未来数据拟合参考分箱或阈值。
+- 原有CsvBranchLoader排序、重复时间保留首条的规则复用，重复/非法时间库存明确记录。
+  应用配置branch_scale及train/infer include/exclude；不插值、不裁负值、不移动时间戳。
+  复合目标任何组成分路缺失则目标缺失，不能把缺失当0。
+- 在指定固定采样网格统计缺失和覆盖，配置明确排除的时间不计缺失；离网时间戳报错，
+  不静默重采样。有效范围从实际数据首日至末日，不推测配置范围外未采到的历史。
+- `on_thr_w=auto`时仅用参考段目标调用现有阈值解析（无总线条件），冻结用于后续窗口，
+  决策理由/置信度存manifest。这是分析阈值，不承诺等同生产含总线校准；infer auto同样仅属事后诊断。
+- 至少96有效点且双方覆盖>=0.8才输出整体漂移统计，否则INSUFFICIENT_DATA；
+  on/off条件幅值还须双方各有足够子集样本。组件行不独立套用整体目标开关阈值。
+- PSI/JS固定使用参考分位数分箱及两端尾箱、平滑；常量参考可比较，但不套用通用“显著漂移”阈值。
+  KS是效应量，无IID p值，考虑到时序自相关不假设样本独立。多窗口排序只用于探索，不是模型挑选。
+- 开机占比变化可能来自季节/工况，开启条件幅值变化也不证明设备故障、倍率错误或传感器漂移。
+  小时/星期画像为匹配槽位描述，不是已消除季节性或协变量差异的因果估计。
+- sampled_energy_proxy=有效采样功率之和×名义间隔小时/1000，单位沿用配置缩放后的分路功率
+  （运行链路约定W则为kWh近似）；瞬时采样及缺失场景下不是实测电量，不填补缺测电量。
+- 开机段按采样网格/自然日/缺失分断，边界段可能截断；没有监测窗口不等于没有漂移。
+- 不执行总线对齐/质量day_gate/模型train-val-test分割，因此不是正式训练链路回放。
+  `--stage all`分别分析两个数据根，不把重叠train/infer数据拼接，也不声称已做跨域假设检验。
+- 用户/阶段异常隔离继续批量，任一失败返回非零；无标签的infer无分路时明确失败，不生成虚构诊断。
+
+本机模式B验证（新增合成fixture；本轮沙盒未运行pytest或实际数据分析）：
+
+```powershell
+python -m pytest tests/test_target_drift.py -q
+```
+
+建议先回收status、summary、comparisons、daily、manifest，结合gaps/profiles解释，
+勿直接据某个PSI/KS数值删除数据或调整生产参数。
