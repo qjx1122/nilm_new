@@ -550,3 +550,7 @@
 ### 2026-09-10 batch_metrics两种scope解释
 - 用户要求pull并详细分析raw_on_thr与decision+runs。pull84f9a52已最新；实际链路确认分类真值阈值不变、预测阈值和游程不同，raw功率已约束，runs非训练次数/pbus_mode。
 - 记录整体chain回归空白是汇总实现、daily链回归保持y/p、整体计数聚合非日均、六参数上下文和按模型/split读表；无用户实际指标附件，不虚构具体结果。仅文档追加REPORT_TEST、STATUS及会话，无训练/推理/pytest/功能修改。
+
+### 2026-09-10 指标表参数来源合并与列精简
+- 用户中止仅daily版本后改为batch_metrics和batch_daily_metrics共同删除12请求/配置列，合并六source为无路径文件名param_source。重新pull7096b4e已最新，复用中止留下的未提交改动扩展实现。
+- 两表共用最终投影，支持Windows/POSIX、同名去重/缺失空白/异名分号，空表头一致；其他列/表/训练算法不变。新增回归但未跑pytest/模型，AST/diff检查。指南/REPORT_TEST/STATUS同步。

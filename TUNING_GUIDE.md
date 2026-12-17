@@ -1020,3 +1020,21 @@ python scripts/run_batch_users.py --time-filter-config configs/time_filters-sing
 ```powershell
 python -m pytest tests/test_config_users_only.py tests/test_parameterized_batch_cli.py tests/test_batch_report.py tests/test_batch.py -q
 ```
+
+
+## 指标汇总列精简（batch_metrics与batch_daily_metrics）
+
+两张指标表均保留六项实际值：`on_thr_w`、`decision_thr_w`、`post_min_on`、
+`post_fill_short_off`、`pbus_mode`、`split_strategy`；不再输出这六项的
+`*_requested`、`*_configured`共12列。六个`*_source`列合并为一个`param_source`，
+只显示文件名（通常为`meta.json`），不包含目录路径。Windows与POSIX路径均支持。
+同名来源去重；异常情况下有不同来源文件名时用分号连接，全部来源缺失则留空。
+空指标表也输出相同新表头。既有`source`（每日评估文件来源）、`output_dir`等
+其他溯源列不属于此次删除范围，保持不变；状态表、时间段表、指标数值不变。
+此规则替代前文两张指标表输出参数请求/配置/六来源列的旧说明。
+
+本机模式B验证：
+
+```powershell
+python -m pytest tests/test_batch_report.py tests/test_parameterized_batch_cli.py tests/test_config_users_only.py tests/test_batch.py -q
+```

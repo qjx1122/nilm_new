@@ -35,6 +35,25 @@ def _write(path, rows, required):
         writer.writerows(rows)
 
 
+def _compact_metric_row(row):
+    """Compact parameter provenance for both overall and daily metric exports."""
+    row = dict(row)
+    sources = []
+    for param in PARAMS:
+        row.pop(param + "_requested", None)
+        row.pop(param + "_configured", None)
+        source = row.pop(param + "_source", "")
+        if source:
+            # Accept Windows provenance even when reading an archive on POSIX.
+            name = str(source).replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+            if name and name not in sources:
+                sources.append(name)
+    # Normally all six parameters come from meta.json. Preserve distinct names
+    # if a future artifact uses more than one file, without leaking directories.
+    row["param_source"] = ";".join(sources)
+    return row
+
+
 def create_summary_dir(output_root):
     """Reserve one second-resolution directory without overwriting another run."""
     root = Path(output_root) / "batch"
@@ -217,10 +236,10 @@ def write_batch_report(directory, statuses, config=None):
                      "model", "evaluation_status", "report_warning"]
     _write(directory / "batch_status.csv",
            [{key: row.get(key, "") for key in status_fields} for row in summaries], status_fields)
-    _write(directory / "batch_metrics.csv", metrics,
-           ["user_key", "mode", "status", "output_dir", "model", "split", "metric_scope", *PARAMS, *METRICS])
-    _write(directory / "batch_daily_metrics.csv", daily_metrics,
-           ["user_key", "mode", "status", "output_dir", "model", "split", "date", "metric_scope", *PARAMS, *METRICS])
+    _write(directory / "batch_metrics.csv", [_compact_metric_row(row) for row in metrics],
+           ["user_key", "mode", "status", "output_dir", "model", "split", "metric_scope", *PARAMS, "param_source", *METRICS])
+    _write(directory / "batch_daily_metrics.csv", [_compact_metric_row(row) for row in daily_metrics],
+           ["user_key", "mode", "status", "output_dir", "model", "split", "date", "metric_scope", *PARAMS, "param_source", *METRICS])
     _write(directory / "batch_data_periods.csv", ranges,
            ["user_key", "mode", "status", "output_dir", "split", "start", "end", "rows", "labeled_rows", "dates_json", "configured_periods"])
     return str(directory / "batch_status.csv")

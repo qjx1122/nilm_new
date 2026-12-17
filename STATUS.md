@@ -511,3 +511,7 @@
 ### 2026-09-10 metric_scope语义核查
 - pull84f9a52；raw_on_thr=真实与预测均按on_thr二值化、无游程修正的能力指标（功率已走约束，不等同pbus_mode raw）；decision+runs=真实仍按on_thr、预测按decision再去短开/填短关的最终状态链。
 - 当前整体chain行仅混淆计数和分类指标，回归留空；daily chain可含原连续功率回归指标。六参数列是运行上下文，不表示raw行用了游程。详见REPORT_TEST，未改源码/运行模型或pytest。
+
+### 2026-09-10 两张指标表参数列精简
+- pull7096b4e已最新；batch_metrics及batch_daily_metrics均删六参数requested/configured共12列，六source列合并为仅文件名的param_source。六实际值、指标与另外两表不变。
+- 新增schema/跨平台路径/空表头回归，AST/diff检查；未执行pytest/模型，待本机验证。用户中止的仅daily改动已扩展为最终两表需求。

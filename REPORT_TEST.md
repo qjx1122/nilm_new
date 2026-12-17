@@ -3541,3 +3541,8 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - batch_daily_metrics的两口径直接汇集metrics_daily.csv/metrics_daily_chain.csv；daily chain函数对回归仍用原y/p，所以同模型/同日期/同有效样本两种scope的回归应一致（若都导出），状态指标可不同。这与整体chain回归列为空不矛盾。
 - 六参数列用于标识运行：raw行也附decision阈值/游程参数，但该行raw状态指标没有应用它们。on_thr_w同时定义两个scope真实标签；decision_thr仅预测链使用；pbus_mode和split_strategy在上游影响输入/模型/样本，非raw/chain区别本身。scope不改变split：看训练拟合train、验证val、留出test，不能混在一起比较或相加双计样本。
 - 生产开关效果优先读所选模型test/infer的decision+runs，连续功率误差读相同对象raw_on_thr的回归列；高链F1不保证低SAE，调决策阈值不直接修正功率幅值。链结果不保证一定优于raw，去短开可能漏报真实短事件，填短关可能制造误报。若decision=on且不发生游程修改、样本一致，两者分类结果应一致。未读取用户实际batch_metrics文件，不宣称其具体指标或异常已验证。
+
+## 2026-09-10 两张指标汇总表统一精简参数列
+- 用户先要求daily，随后中止并明确两表均适用；保留未提交改动重新pull7096b4e已最新。修改batch_metrics.csv与batch_daily_metrics.csv导出：移除六参数requested/configured共12列，六source列合并param_source，仅文件名。同名去重，Windows/POSIX路径均支持；若多不同文件名则分号连接，缺失留空。
+- 在最终写CSV前统一投影，避免旧日级产物自带上述列时重新带入；六项实际值、模型/分组/口径/指标及其他source/output_dir列不变。状态表/时间段表、训练推理算法、一次备份、四文件目录均不变，不回写历史CSV。
+- tests/test_batch_report增加两表schema/Windows与POSIX来源/缺失与多文件名/空表头回归。AST与diff检查，无pytest/训练/推理。指南已追加现行列规范及本机验证命令。

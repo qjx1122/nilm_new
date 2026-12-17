@@ -140,3 +140,43 @@ def test_summary_directory_same_second_no_overwrite(tmp_path, monkeypatch):
     second = create_summary_dir(tmp_path)
     assert first.name == "summary_20260910_123456"
     assert second.name == "summary_20260910_123457"
+
+
+def test_both_metric_exports_have_compact_columns(tmp_path):
+    out = artifact(tmp_path)
+    report = tmp_path / "report"
+    write_batch_report(report, [dict(user_key="u", mode="train", status="OK", output_dir=str(out))])
+    daily = rows(report / "batch_daily_metrics.csv")
+    overall = rows(report / "batch_metrics.csv")
+    for entry in daily + overall:
+        assert entry["param_source"] == "meta.json"
+        assert all(entry[p] != "" for p in PARAMS)
+        for param in PARAMS:
+            for suffix in ("_requested", "_configured", "_source"):
+                assert param + suffix not in entry
+
+
+def test_param_source_windows_posix_missing_and_distinct_names():
+    from nilm.pipeline.batch_report import _compact_metric_row
+    original = {"f1": .9, "on_thr_w": 10, "on_thr_w_requested": "auto",
+                "on_thr_w_source": r"C:\outputs\user\train\run\meta.json",
+                "decision_thr_w_source": "/outputs/user/infer/run/meta.json",
+                "split_strategy_source": "/another/run/meta.json"}
+    compact = _compact_metric_row(original)
+    assert compact["param_source"] == "meta.json"
+    assert compact["f1"] == .9 and compact["on_thr_w"] == 10
+    assert "on_thr_w_requested" in original  # helper does not mutate caller data
+    assert _compact_metric_row({})["param_source"] == ""
+    assert _compact_metric_row({"on_thr_w_source": "/a/one.json",
+                              "pbus_mode_source": r"C:\b\two.json"})["param_source"] == "one.json;two.json"
+
+
+def test_empty_metric_headers_follow_compact_schema(tmp_path):
+    write_batch_report(tmp_path, [])
+    for name in ("batch_metrics.csv", "batch_daily_metrics.csv"):
+        with (tmp_path / name).open(encoding="utf-8-sig", newline="") as f:
+            header = next(csv.reader(f))
+        assert header.count("param_source") == 1
+        assert all(param in header for param in PARAMS)
+        for param in PARAMS:
+            assert all(param + suffix not in header for suffix in ("_requested", "_configured", "_source"))
