@@ -88,19 +88,20 @@ def test_off_grid_timestamp_refused():
         analyze_frame(frame, ["p1"], 10)
 
 
-def test_quality_full_grid_gap_fails_and_exclusion_not_missing():
+def test_quality_only_observed_days_and_exclusion_not_missing():
     from nilm.analysis.target_drift import gate_target_quality
     idx = pd.date_range("2026-01-01", periods=96 * 3, freq="15min")
     frame = pd.DataFrame({"p1": 10.}, index=idx).drop(idx[96:192])
     quality = dict(min_score=70, min_coverage=.15, max_missing_rate=.9, min_days=1)
     result = gate_target_quality(frame, ["p1"], quality)
-    assert not result["passed"] and result["frame"].empty
-    assert result["overall"][0]["coverage_rate"] == 2 / 3
+    assert result["passed"] and len(result["frame"]) == 192
+    assert result["overall"][0]["coverage_rate"] == 1
+    assert result["no_data_days"] == ["2026-01-02"]
     excluded = gate_target_quality(frame, ["p1"], quality, time_spec={"exclude": [["2026-01-02", "2026-01-02"]]})
     assert excluded["passed"] and len(excluded["frame"]) == 192
 
 
-def test_quality_bad_day_removed_only_after_full_range_passes():
+def test_quality_bad_day_removed_without_full_range_veto():
     from nilm.analysis.target_drift import gate_target_quality
     idx = pd.date_range("2026-01-01", periods=96 * 3, freq="15min")
     frame = pd.DataFrame({"p1": 10.}, index=idx)
@@ -134,7 +135,8 @@ def test_quality_failure_skips_threshold_and_analysis(tmp_path, monkeypatch):
     directory.mkdir(parents=True)
     idx = pd.date_range("2026-01-01", periods=96 * 3, freq="15min")
     frame = pd.DataFrame({"time": idx, "p1": 10.})
-    frame = frame.drop(range(96, 192))
+    frame.loc[0:191, "p1"] = np.nan
+    frame.loc[[0, 96], "p1"] = 10.
     frame.to_csv(directory / "4206880368269-260101-260103.csv", index=False)
     cfg = tmp_path / "users.json"
     cfg.write_text(json.dumps({user: {"target_col": "p1", "on_thr_w": "auto"}}))
@@ -151,3 +153,46 @@ def test_quality_failure_skips_threshold_and_analysis(tmp_path, monkeypatch):
     assert pd.read_csv(report / "daily.csv").empty
     assert not pd.read_csv(report / "quality.csv").empty
     assert "未定阈值" in (report / "summary.md").read_text(encoding="utf-8")
+
+
+def test_analysis_omits_no_target_days_and_empty_calendar_windows():
+    idx = pd.date_range("2026-01-01", periods=96 * 6, freq="15min")
+    frame = pd.DataFrame({"p1": np.nan, "p2": 100.}, index=idx)
+    frame.loc[idx[:96], "p1"] = 0.  # observed all-off day
+    frame.loc[idx[-96:], "p1"] = 20.
+    frame.loc[idx[-95], "p1"] = np.nan  # within-day missing retained
+    result = analyze_frame(frame, ["p1", "p2"], 10, reference_days=1, window_days=1, min_samples=1)
+    target_days = [r for r in result["daily"] if r["channel"] == "target"]
+    assert [r["date"] for r in target_days] == ["2026-01-01", "2026-01-06"]
+    assert target_days[1]["missing_points"] == 1
+    assert len([r for r in result["windows"] if r["channel"] == "target"]) == 2
+    assert all(r["missing_points"] == 1 for r in result["gaps"])
+    assert all(r["current_start"].startswith("2026-01-06") for r in result["comparisons"])
+
+
+def test_daily_score_selection_ignores_overall_veto_and_min_days():
+    from nilm.analysis.target_drift import gate_target_quality
+    idx = pd.date_range("2026-01-01", periods=96 * 10, freq="15min")
+    frame = pd.DataFrame({"p1": np.nan}, index=idx)
+    frame.loc[idx[:96], "p1"] = 0.
+    for day in range(1, 10):
+        frame.loc[idx[day * 96], "p1"] = 10.
+    result = gate_target_quality(frame, ["p1"], dict(min_score=70, min_days=100,
+                               min_coverage=1., max_missing_rate=0.))
+    assert result["passed"]
+    assert result["qualified_days"] == ["2026-01-01"]
+    assert len(result["rejected_days"]) == 9
+    assert len(result["frame"]) == 96
+    assert result["overall"][0]["quality_score"] < 70
+
+
+def test_daily_score_boundary_and_composite_component_scores():
+    from nilm.analysis.target_drift import gate_target_quality
+    idx = pd.date_range("2026-01-01", periods=96, freq="15min")
+    frame = pd.DataFrame({"p1": np.nan}, index=idx)
+    frame.loc[idx[:48], "p1"] = 0.
+    assert gate_target_quality(frame, ["p1"], {"min_score": 50})["passed"]
+    assert not gate_target_quality(frame, ["p1"], {"min_score": 50.01})["passed"]
+    composite = pd.DataFrame({"p1": -10., "p2": 100.}, index=idx)
+    result = gate_target_quality(composite, ["p1", "p2"], {"min_score": 70})
+    assert not result["passed"]  # positive sum cannot hide a bad component

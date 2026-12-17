@@ -132,7 +132,9 @@ def main(argv=None):
                 quality_days.extend(dict(user_key=user, stage=stage, **record) for record in quality_gate["daily"])
                 status.update(target_col="+".join(cols), quality_passed=quality_gate["passed"],
                               qualified_days=len(quality_gate["qualified_days"]),
-                              rejected_days=len(quality_gate["rejected_days"]))
+                              rejected_days=len(quality_gate["rejected_days"]),
+                              observed_days=len(quality_gate["observed_days"]),
+                              no_data_days=len(quality_gate["no_data_days"]))
                 if not quality_gate["passed"]:
                     status.update(status="DATA_QUALITY_FAILED", message="; ".join(quality_gate["reasons"]))
                     statuses.append(status)
@@ -180,7 +182,7 @@ def main(argv=None):
         pd.DataFrame(records, columns=columns).to_csv(output / (key + ".csv"), index=False, encoding="utf-8-sig")
     source_hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in
                      [Path(args.time_filter_config), Path(args.base_config), Path(__file__), ROOT / "nilm/analysis/target_drift.py", ROOT / "nilm/data_io/validator.py"]}
-    summary = ["# 用户内部/时序漂移描述性分析", "", "先核查status、覆盖率和gaps，再解释变化；不作因果归因或自动报警。", ""]
+    summary = ["# 用户内部/时序漂移描述性分析", "", "仅分析有目标数据且当天分路质量得分达标的日期；覆盖率仅针对所选日期，不代表全日历覆盖。无数据/低分日期见manifest和quality_daily。先核查status、覆盖率和gaps；不作因果归因或自动报警。", ""]
     for status in statuses:
         summary += [f"## {status['user_key']} / {status['stage']}", "", f"状态：{status['status']}；{status.get('message', '')}", ""]
         selected = [row for row in tables["comparisons"] if row["user_key"] == status["user_key"]
@@ -202,7 +204,7 @@ def main(argv=None):
         source_sha256=source_hashes, numpy=np.__version__, pandas=pd.__version__, artifacts=manifests), ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     (output / "README.md").write_text(
         "# Target temporal drift audit\n\nRead status.csv first. Comparisons are exploratory effect sizes, not IID significance tests or causal diagnoses. "
-        "Mandatory target/component quality gates run first; quality failures have no drift rows. Bad-quality days are excluded. Reference is the first qualified reference-days calendar span; monitor windows never refit histogram bins/threshold. "
+        "Only days with finite aggregate target data are eligible; all-zero days count as observed. Within-day missing slots remain missing. Calendar windows are not compressed; empty windows are omitted. Target/component daily scores must reach quality.min_score; overall quality is diagnostic only, not a veto. No passing days means no drift rows. Bad-quality days are excluded. Reference is the first qualified reference-days calendar span; monitor windows never refit histogram bins/threshold. "
         "Compare overall vs on/off conditional changes and hour/weekday profiles; check coverage and gaps before interpreting drift. "
         "PSI/JS use reference-quantile bins including tail bins and smoothing; do not apply universal alarm thresholds. "
         "Energy is sampled-power rectangular proxy in configured scaled units/1000, not measured energy. "

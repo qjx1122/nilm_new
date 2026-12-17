@@ -1221,3 +1221,15 @@ python -m pytest tests/test_target_drift.py -q
 ```powershell
 python -m pytest tests/test_target_drift.py -q
 ```
+
+## 更新：漂移分析仅使用有目标数据且当天得分达标的日期
+
+本节替代上节“整段先判”的分析门禁口径（不改变生产训练门禁）：
+
+- 时间配置过滤后，目标当天至少有1个有限有效点才是候选日。复合目标须同一时刻所有组成分路均有效；完整零日仍是有数据日。
+- 用现有validator的逐日质量评分公式（`_day_score`），按实际采样间隔对应的每天预期点数评分，保留当天缺失、异常负值惩罚。目标与每个组成分路当天得分均须`>= quality.min_score`，用户级配置覆盖base，缺省50。
+- **只将合格日期送入阈值计算和全部漂移统计**。整段质量得分只作诊断，不再因整体差、长缺口、min_days或整体缺失/覆盖阈值否决其中的好日；窗口比较本身的min_samples/min_coverage仍生效。
+- 当天只有少量数据不等于合格；例如96点/日只有48点有效、无异常时得分50。完整全零日得分100。配置排除了部分时段也不会凭剩下少量点冒充完整高分日。
+- 无数据日期不进入分析分母、daily/windows/profiles/gaps；得分不达标日期同样排除。无合格日记DATA_QUALITY_FAILED，不定阈值、不分析。quality_daily保留有数据日的评分/原因，manifest分别记录observed_days、no_data_days、qualified_days、rejected_days，status记录对应数量。
+- 参考/周窗保留真实日历日期，不拼接跨空窗的日期；完全无合格样本的窗口不输出，previous比较指向前一个实际有样本窗口并记录reference_window_id。报告覆盖率仅代表所选合格日期，不能解释为全日历覆盖率；长缺口通过manifest无数据日期审计，不当作关闭或插值填补。
+- 旧回传不改写，需要重新运行脚本得到新口径结果。命令不变。本轮仅AST/diff静态验证，合成回归交本机执行。
