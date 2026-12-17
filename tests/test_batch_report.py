@@ -50,6 +50,8 @@ def test_four_files_train_daily_metrics_and_resolved_params(tmp_path):
     assert abs(float(chain["f1"]) - 20 / 30) < 1e-10
     daily = rows(report / "batch_daily_metrics.csv")
     assert len(daily) == 3
+    assert {r["source"] for r in daily} == {"metrics_daily.csv", "metrics_daily_chain.csv"}
+    assert {r["source"] for r in metrics} == {"metrics_by_split.csv", "metrics_daily_chain.csv"}
     for entry in metrics + daily:
         assert all(entry[p] != "" for p in PARAMS)
         assert entry["split_strategy"] == "auto_blocks"
@@ -85,6 +87,8 @@ def test_infer_metrics_daily_and_linked_train_parameters(tmp_path):
         assert entry["split_strategy"] == "auto_blocks"
         assert entry["decision_thr_w"] == "22"
         assert entry["post_fill_short_off"] == "0"
+        assert entry["param_source"] == "meta.json;../run/meta.json"
+        assert entry["source"] in {"offline_metrics.json", "metrics_daily.csv"}
 
 
 def test_corrupt_and_empty_always_four_files(tmp_path):
@@ -123,6 +127,7 @@ def test_unlabeled_infer_and_state_fallback_excludes_days(tmp_path):
         "2025-06-02 00:00:00,10,1,0\n2025-06-03 00:00:00,,,0\n")
     write_batch_report(report, [status])
     assert abs(float(rows(report / "batch_metrics.csv")[0]["f1"]) - 2 / 3) < 1e-10
+    assert rows(report / "batch_metrics.csv")[0]["source"] == "predictions/inference_result.csv"
     assert rows(report / "batch_data_periods.csv")[0]["labeled_rows"] == "2"
 
 
@@ -157,18 +162,21 @@ def test_both_metric_exports_have_compact_columns(tmp_path):
 
 
 def test_param_source_windows_posix_missing_and_distinct_names():
-    from nilm.pipeline.batch_report import _compact_metric_row
-    original = {"f1": .9, "on_thr_w": 10, "on_thr_w_requested": "auto",
-                "on_thr_w_source": r"C:\outputs\user\train\run\meta.json",
-                "decision_thr_w_source": "/outputs/user/infer/run/meta.json",
-                "split_strategy_source": "/another/run/meta.json"}
+    from nilm.pipeline.batch_report import _compact_metric_row, _relative_source
+    original = {"output_dir": r"C:\outputs\user\infer\run", "f1": .9, "on_thr_w": 10,
+                "on_thr_w_requested": "auto",
+                "on_thr_w_source": r"C:\outputs\user\infer\run\meta.json",
+                "split_strategy_source": r"C:\outputs\user\train\old\meta.json",
+                "source": r"C:\outputs\user\infer\run\predictions\inference_result.csv"}
     compact = _compact_metric_row(original)
-    assert compact["param_source"] == "meta.json"
+    assert compact["param_source"] == "meta.json;../../train/old/meta.json"
+    assert compact["source"] == "predictions/inference_result.csv"
     assert compact["f1"] == .9 and compact["on_thr_w"] == 10
-    assert "on_thr_w_requested" in original  # helper does not mutate caller data
+    assert "on_thr_w_requested" in original
     assert _compact_metric_row({})["param_source"] == ""
-    assert _compact_metric_row({"on_thr_w_source": "/a/one.json",
-                              "pbus_mode_source": r"C:\b\two.json"})["param_source"] == "one.json;two.json"
+    assert _relative_source("/a/run/meta.json", "/a/run") == "meta.json"
+    assert _relative_source("outputs/u/run/predictions/x.csv", "outputs/u/run") == "predictions/x.csv"
+    assert _relative_source(r"D:\other\meta.json", r"C:\outputs\run") == ""
 
 
 def test_empty_metric_headers_follow_compact_schema(tmp_path):
@@ -177,6 +185,7 @@ def test_empty_metric_headers_follow_compact_schema(tmp_path):
         with (tmp_path / name).open(encoding="utf-8-sig", newline="") as f:
             header = next(csv.reader(f))
         assert header.count("param_source") == 1
+        assert header.count("source") == 1
         assert all(param in header for param in PARAMS)
         for param in PARAMS:
             assert all(param + suffix not in header for suffix in ("_requested", "_configured", "_source"))

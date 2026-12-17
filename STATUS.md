@@ -515,3 +515,7 @@
 ### 2026-09-10 两张指标表参数列精简
 - pull7096b4e已最新；batch_metrics及batch_daily_metrics均删六参数requested/configured共12列，六source列合并为仅文件名的param_source。六实际值、指标与另外两表不变。
 - 新增schema/跨平台路径/空表头回归，AST/diff检查；未执行pytest/模型，待本机验证。用户中止的仅daily改动已扩展为最终两表需求。
+
+### 2026-09-10 指标来源相对路径
+- pull7b3b344；两张指标表source和param_source均相对本行output_dir，overall明确补充评估文件来源；跨目录训练meta保留../而不只剩文件名，路径/分隔。
+- 来源缺失/跨盘不可表示时空白；不改实际参数/指标/其他两表。回归用例已更新，AST/diff检查，无pytest或模型运行。

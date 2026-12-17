@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import csv
 import json
+import ntpath
+import posixpath
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -35,6 +37,23 @@ def _write(path, rows, required):
         writer.writerows(rows)
 
 
+def _relative_source(source, output_dir):
+    """Express project-relative/absolute provenance against the row's run dir.
+
+    Windows paths are handled lexically even on POSIX (and vice versa).
+    Cross-drive Windows paths have no relative representation, so remain blank.
+    """
+    if not source or not output_dir:
+        return ""
+    source, output_dir = str(source), str(output_dir)
+    flavor = ntpath if (ntpath.splitdrive(source)[0] or ntpath.splitdrive(output_dir)[0]
+                        or "\\" in source or "\\" in output_dir) else posixpath
+    try:
+        return flavor.relpath(source, output_dir).replace("\\", "/")
+    except ValueError:
+        return ""
+
+
 def _compact_metric_row(row):
     """Compact parameter provenance for both overall and daily metric exports."""
     row = dict(row)
@@ -44,13 +63,13 @@ def _compact_metric_row(row):
         row.pop(param + "_configured", None)
         source = row.pop(param + "_source", "")
         if source:
-            # Accept Windows provenance even when reading an archive on POSIX.
-            name = str(source).replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
-            if name and name not in sources:
-                sources.append(name)
-    # Normally all six parameters come from meta.json. Preserve distinct names
-    # if a future artifact uses more than one file, without leaking directories.
+            relative = _relative_source(source, row.get("output_dir"))
+            if relative and relative not in sources:
+                sources.append(relative)
+    # Keep distinct source paths: inference can inherit split information from
+    # a different training directory even when both files are named meta.json.
     row["param_source"] = ";".join(sources)
+    row["source"] = _relative_source(row.get("source"), row.get("output_dir"))
     return row
 
 
@@ -126,15 +145,16 @@ def write_batch_report(directory, statuses, config=None):
             detail = []
             if mode == "train":
                 for entry in _csv(out / "metrics_by_split.csv"):
-                    detail.append({**common, "metric_scope": "raw_on_thr", **entry})
+                    detail.append({**common, "metric_scope": "raw_on_thr", **entry,
+                                   "source": str(out / "metrics_by_split.csv")})
                 if not detail:
                     for name, values in _json(out / "metrics.json").items():
-                        detail.append({**common, "model": name, "split": "test", "metric_scope": "raw_on_thr",
+                        detail.append({**common, "model": name, "split": "test", "metric_scope": "raw_on_thr", "source": str(out / "metrics.json"),
                                        **{k: v.get("macro", "") for k, v in values.items() if isinstance(v, dict)}})
             else:
                 values = _json(out / "offline_metrics.json")
                 if values:
-                    detail.append({**common, "model": model, "split": "infer", "metric_scope": "raw_on_thr",
+                    detail.append({**common, "model": model, "split": "infer", "metric_scope": "raw_on_thr", "source": str(out / "offline_metrics.json"),
                                    **{k: v.get("macro", "") for k, v in values.items() if isinstance(v, dict)}})
             for entry in detail:
                 if entry.get("model") == model and entry.get("split") == ("test" if mode == "train" else "infer"):
@@ -150,10 +170,11 @@ def write_batch_report(directory, statuses, config=None):
                 for entry in _csv(out / filename):
                     daily_metrics.append({**common, **params, "model": model or "",
                                           "split": mode, "metric_scope": scope,
-                                          "source": str(out / filename), **entry})
+                                          **entry, "source": str(out / filename)})
             row["evaluation_status"] = "AVAILABLE" if detail else "NO_METRICS_OR_LABELS"
             # Aggregate confusion counts, never average daily F1/SAE/R2.
             groups = {}
+            chain_source = str(out / "metrics_daily_chain.csv")
             for entry in _csv(out / "metrics_daily_chain.csv"):
                 if not all(entry.get(k) not in (None, "") for k in ("tp", "fp", "fn", "tn")):
                     continue
@@ -165,6 +186,7 @@ def write_batch_report(directory, statuses, config=None):
             # sufficient for an exact confusion matrix (no rounded-power thresholding).
             if not groups:
                 prediction_path = out / "predictions" / ("train_predictions.csv" if mode == "train" else "inference_result.csv")
+                chain_source = str(prediction_path)
                 excluded_days = set(_json(out / "excluded_days.json").get("excluded_days", []))
                 if prediction_path.is_file():
                     with prediction_path.open(encoding="utf-8-sig", newline="") as f:
@@ -189,7 +211,7 @@ def write_batch_report(directory, statuses, config=None):
                 tp, fp, fn, tn = [counts[k] for k in ("tp", "fp", "fn", "tn")]
                 precision = tp / (tp + fp) if tp + fp else (1. if not fn else 0.)
                 recall = tp / (tp + fn) if tp + fn else 1.
-                chain = {**common, "model": name, "split": split, "metric_scope": "decision+runs",
+                chain = {**common, "model": name, "split": split, "metric_scope": "decision+runs", "source": chain_source,
                          **counts, "precision": precision, "recall": recall,
                          "f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.,
                          "accuracy": (tp + tn) / (tp + fp + fn + tn) if tp + fp + fn + tn else ""}
@@ -237,9 +259,9 @@ def write_batch_report(directory, statuses, config=None):
     _write(directory / "batch_status.csv",
            [{key: row.get(key, "") for key in status_fields} for row in summaries], status_fields)
     _write(directory / "batch_metrics.csv", [_compact_metric_row(row) for row in metrics],
-           ["user_key", "mode", "status", "output_dir", "model", "split", "metric_scope", *PARAMS, "param_source", *METRICS])
+           ["user_key", "mode", "status", "output_dir", "model", "split", "metric_scope", *PARAMS, "source", "param_source", *METRICS])
     _write(directory / "batch_daily_metrics.csv", [_compact_metric_row(row) for row in daily_metrics],
-           ["user_key", "mode", "status", "output_dir", "model", "split", "date", "metric_scope", *PARAMS, "param_source", *METRICS])
+           ["user_key", "mode", "status", "output_dir", "model", "split", "date", "metric_scope", *PARAMS, "source", "param_source", *METRICS])
     _write(directory / "batch_data_periods.csv", ranges,
            ["user_key", "mode", "status", "output_dir", "split", "start", "end", "rows", "labeled_rows", "dates_json", "configured_periods"])
     return str(directory / "batch_status.csv")

@@ -3546,3 +3546,8 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - 用户先要求daily，随后中止并明确两表均适用；保留未提交改动重新pull7096b4e已最新。修改batch_metrics.csv与batch_daily_metrics.csv导出：移除六参数requested/configured共12列，六source列合并param_source，仅文件名。同名去重，Windows/POSIX路径均支持；若多不同文件名则分号连接，缺失留空。
 - 在最终写CSV前统一投影，避免旧日级产物自带上述列时重新带入；六项实际值、模型/分组/口径/指标及其他source/output_dir列不变。状态表/时间段表、训练推理算法、一次备份、四文件目录均不变，不回写历史CSV。
 - tests/test_batch_report增加两表schema/Windows与POSIX来源/缺失与多文件名/空表头回归。AST与diff检查，无pytest/训练/推理。指南已追加现行列规范及本机验证命令。
+
+## 2026-09-10 指标来源改为相对output_dir路径
+- 用户中止“文件路径”要求并明确为相对文件路径；重新pull7b3b344已最新，前次仅查看无改动。本轮两张指标表source/param_source统一相对本行output_dir，统一/分隔；缺失和Windows跨盘无法构造相对路径时空白，不伪造同目录来源。
+- overall raw明确补充来源metrics_by_split.csv/旧metrics.json/offline_metrics.json；overall chain追溯metrics_daily_chain计数或predictions下导出状态文件；daily来源保持实际读取文件且不被旧entry.source覆盖。param_source按完整相对路径去重，infer关联训练meta保留../跨目录来源，不再按同文件名错误合并。
+- 更新来源回归：整体/每日/预测回退、推理训练meta链接、Windows/POSIX、相对data路径、跨盘/缺失、空表头。AST两文件与diff检查，未执行pytest/训练/推理。仅两指标表导出路径变更，其他表/原模型与历史CSV不动。

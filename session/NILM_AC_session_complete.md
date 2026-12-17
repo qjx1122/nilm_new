@@ -554,3 +554,7 @@
 ### 2026-09-10 指标表参数来源合并与列精简
 - 用户中止仅daily版本后改为batch_metrics和batch_daily_metrics共同删除12请求/配置列，合并六source为无路径文件名param_source。重新pull7096b4e已最新，复用中止留下的未提交改动扩展实现。
 - 两表共用最终投影，支持Windows/POSIX、同名去重/缺失空白/异名分号，空表头一致；其他列/表/训练算法不变。新增回归但未跑pytest/模型，AST/diff检查。指南/REPORT_TEST/STATUS同步。
+
+### 2026-09-10 source与param_source相对output_dir
+- 用户中止前次路径请求后明确相对路径；重新pull7b3b344已最新（前次只读无改动）。实现两表共同相对路径转换，补全overall raw/chain源文件，daily防止旧source覆盖；infer继承meta用../真实相对来源保留。
+- 更新fixture及指南，AST/diff检查，无pytest/训练/推理；其他表与历史CSV不动，专题/STATUS追加。

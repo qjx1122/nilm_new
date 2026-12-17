@@ -1038,3 +1038,15 @@ python -m pytest tests/test_config_users_only.py tests/test_parameterized_batch_
 ```powershell
 python -m pytest tests/test_batch_report.py tests/test_parameterized_batch_cli.py tests/test_config_users_only.py tests/test_batch.py -q
 ```
+
+## 指标来源路径更新：相对于每行output_dir
+
+`batch_metrics.csv`与`batch_daily_metrics.csv`中的`source`、`param_source`
+统一保存相对于该行`output_dir`的文件路径，替代上一节仅文件名的param_source规则。
+例如`source=metrics_daily.csv`、`metrics_daily_chain.csv`，或状态回退来源
+`predictions/inference_result.csv`；`param_source=meta.json`。
+整体raw来源也明确写入metrics_by_split.csv、旧产物metrics.json或infer的offline_metrics.json。
+推理若从其他训练目录继承切分信息，将保留真实相对路径，例如
+`meta.json;../../train/<训练运行目录>/meta.json`，不会把不同目录的同名meta.json合并丢失。
+路径统一使用`/`，支持Windows/POSIX；来源缺失或Windows跨盘无法表示相对路径时留空。
+不修改output_dir自身、状态/时间段表或历史CSV；六实际参数与评估数值不变。
