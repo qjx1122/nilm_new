@@ -3506,3 +3506,10 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - auto_run增加批量配置备份作用域：首用户前备份一次，此后新用户补配置及最终写回均只写JSON并复用初始备份；作用域finally恢复，不影响独立运行单用户时原备份行为。既有备份保留，参数化空用户任务不备份。
 - 保留no-resume和force区别；no-resume透传给底层，不作为显式auto写回授权。逐户异常隔离，新增参数化批量CSV；请求阶段缺_DONE视失败，强制/禁续跑须出现新_DONE，整体返回非零防止旧产物误报成功。stage train不运行推理或扫描。
 - 新增tests/test_parameterized_batch_cli.py（8个参数化测试实例），覆盖mock转发/一次备份/累积保存/异常隔离/旧路径/参数校验/旧_DONE。只执行AST语法检查及git diff --check；按模式B没有运行pytest/训练/推理，不能声称测试通过。TUNING_GUIDE追加PowerShell用法及本机验证命令。
+
+## 2026-09-10 批量训练/推理统一详细汇总
+- pull42dbd36已最新。新增只读nilm/pipeline/batch_report.py，普通run_batch及参数化批量均生成batch_summary.csv、batch_model_metrics.csv、batch_data_periods.csv。每用户/阶段保留状态、错误、产物目录；主模型test/infer原始能力指标与判决链指标明确区分，模型/split长表保留全部已有指标。
+- 六项参数读取实际meta，split_strategy读取resolved_mode；推理切分从其明确train_dir链接读取，无标签/未导出指标留空；请求值、归档配置值及源路径分别列示，保存后不会丢失原CLI的auto请求。模型专有阈值/游程映射保留JSON。配置范围与实际预测行起止/日期列表/标签覆盖分开，不把非连续日宣称连续覆盖。
+- 链F1按日级计数汇总，缺计数时从导出状态（不是四舍五入功率重判）聚合，并应用infer excluded_days；不平均日级F1/SAE/R²。失败不借历史指标，resume明确标记复用；坏产物汇总warning隔离，空任务输出表头。
+- 参数化模式回收本轮子任务batch_status，获取真实质量失败/跳过及精确目录，最终报告在同步后读取；stage=all纳入infer扫描用户。batch目录增加微秒避免串行子任务同秒覆盖，普通任务扫描错误仅记录请求阶段；不改模型和定参策略，一次备份约定保持。
+- 新增tests/test_batch_report.py五项无训练fixture测试，覆盖训练模型分层指标、实际日期和resolved参数、失败/复用、无标签推理及训练链接、坏产物隔离/空表、导出状态回退与排除天。仅AST语法及git diff --check，未运行pytest/训练/推理。TUNING_GUIDE附本机验证/推理命令。

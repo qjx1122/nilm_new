@@ -528,3 +528,8 @@
 ### 2026-09-10 批量单用户模型训练参数与一次备份实现
 - 用户重申批量入口支持六项auto/数值配置和save-config，并首用户前仅备份一次。pull6c7e29b已最新；实现run_batch_users参数化串行复用auto入口，作用域内共享一次原JSON备份；旧无覆盖批量路径及独立单用户行为保留。
 - no-resume不当成force授权；新_DONE检测、用户失败隔离与总体非零退出/CSV。新增8实例mock测试，未执行pytest/模型；AST/diff通过。本机验证及执行命令追加TUNING_GUIDE，专题追加REPORT_TEST并更新STATUS。
+
+### 2026-09-10 批量独立用户模型运行结果总表
+- 用户要求pull并汇总全部训练/推理状态、指标、数据时间段和六项自动定参值。pull42dbd36已最新；实现共享只读报告模块，接普通batch与参数化最终收口，保留每用户阶段状态及精确产物来源。
+- 三表：summary、model_metrics、data_periods；区分原始/链口径、train/val/test/infer、请求auto与resolved值，无标签/失败不造指标，resume标记；链计数聚合不平均日级指标，日期列表保留不连续事实。保持首用户前一次备份，不改模型算法。
+- 新增5项fixture测试但按模式B未执行pytest/训练/推理；AST与diff检查，指南本机命令和报告/STATUS已追加。

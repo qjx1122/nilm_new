@@ -75,7 +75,7 @@ def run_batch(time_filter_config_path: str | Path,
     random.seed(seed)
     np.random.seed(seed)
 
-    batch_dir = output_root / "batch" / datetime.now().strftime("%Y%m%d_%H%M%S")
+    batch_dir = output_root / "batch" / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     batch_dir.mkdir(parents=True, exist_ok=True)
     (batch_dir / "time_filter_config.json").write_text(
         Path(time_filter_config_path).read_text(encoding="utf-8"), encoding="utf-8")
@@ -95,6 +95,8 @@ def run_batch(time_filter_config_path: str | Path,
     }
     wanted = set(user_keys) if user_keys else None
     for mode, scan_map in scans.items():
+        if mode not in stages:
+            continue
         for uk, r in scan_map.items():
             if not r.ok:
                 if wanted is not None and uk not in wanted:
@@ -149,9 +151,12 @@ def run_batch(time_filter_config_path: str | Path,
         table = pd.DataFrame([asdict(r) for r in rows])[STATUS_COLUMNS]
     else:
         table = pd.DataFrame(columns=STATUS_COLUMNS)
+    from nilm.pipeline.batch_report import write_batch_report
+    summary_csv = write_batch_report(batch_dir, [asdict(r) for r in rows], tcfg)
+    log.info("用户指标/时间段/定参汇总 -> %s", summary_csv)
     status_csv = batch_dir / "batch_status.csv"
     table.to_csv(status_csv, index=False, encoding="utf-8")
     ok_n = int((table["status"] == Status.OK).sum()) if not table.empty else 0
     log.info("批量执行完成：%d 行，OK %d，状态表 -> %s", len(table), ok_n, status_csv)
-    return {"batch_dir": str(batch_dir), "status_csv": str(status_csv), "rows": rows,
+    return {"summary_csv": summary_csv, "batch_dir": str(batch_dir), "status_csv": str(status_csv), "rows": rows,
             "summary": table["status"].value_counts().to_dict() if not table.empty else {}}

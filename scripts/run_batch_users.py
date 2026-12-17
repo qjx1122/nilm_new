@@ -44,13 +44,19 @@ def run_parameterized_batch(args) -> int:
     cfg = load_time_filter_config(cfg_path)
     scans = scan_root(Path(args.data_root) / (INFERS_DIR if args.stage == "infer" else TRAINS_DIR),
                       "infer" if args.stage == "infer" else "train")
+    if args.stage == "all":
+        scans += scan_root(Path(args.data_root) / INFERS_DIR, "infer")
     keys = ([args.user_key] if args.user_key else
             sorted(set(list_user_keys(cfg) if args.stage != "infer" else []) |
                    {r.user_key for r in scans}))
     if not keys:
         log.warning("未发现待执行用户；不备份配置")
+        from nilm.pipeline.batch_report import write_batch_report
+        empty_dir = Path(args.output_root) / "batch" / ("parameterized_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f"))
+        log.info("空任务汇总: %s", write_batch_report(empty_dir, [], cfg))
         return 0
     rows = []
+    stage_rows = []
     # One backup per invocation, BEFORE any user's overlay/save/new-user writes.
     with single.batch_config_backup(cfg_path):
         for key in keys:
@@ -70,6 +76,7 @@ def run_parameterized_batch(args) -> int:
             modes = ("train", "infer") if args.stage == "all" else (args.stage,)
             before = {mode: set((Path(args.output_root) / key / mode).glob("*/_DONE"))
                       for mode in modes}
+            before_reports = set((Path(args.output_root) / "batch").glob("*/batch_status.csv"))
             try:
                 code = single.main(argv)
                 status, message = ("FINISHED", "检查各用户底层批量状态表和_DONE确认训练是否通过")
@@ -89,6 +96,29 @@ def run_parameterized_batch(args) -> int:
                 status, message = "FAILED", str(exc)
                 log.exception("用户 %s 执行失败，继续后续用户", key)
             rows.append(dict(user_key=key, status=status, message=message))
+            # Child reports identify exact attempted directories, including quality failures.
+            found = {}
+            after_reports = set((Path(args.output_root) / "batch").glob("*/batch_status.csv"))
+            for child_report in sorted(after_reports - before_reports):
+                with child_report.open(encoding="utf-8-sig", newline="") as f:
+                    for record in csv.DictReader(f):
+                        if record.get("user_key") == key and record.get("mode") in modes:
+                            found[record["mode"]] = record
+            for mode in modes:
+                record = found.get(mode)
+                if record is None:
+                    after = set((Path(args.output_root) / key / mode).glob("*/_DONE"))
+                    fresh = after - before[mode]
+                    chosen = sorted(fresh or (after if not (args.force or args.no_resume) else set()))
+                    record = dict(user_key=key, mode=mode, status="FAILED", message=message, output_dir="")
+                    if chosen:
+                        record.update(status="OK" if fresh else "SKIPPED_RESUME",
+                                      output_dir=str(chosen[-1].parent))
+                record["orchestration_status"] = status
+                record["orchestration_message"] = message
+                stage_rows.append(record)
+                if record["status"] not in {"OK", "SKIPPED_RESUME"}:
+                    rows[-1].update(status="FAILED")
     root = Path(args.output_root)
     root.mkdir(parents=True, exist_ok=True)
     report = root / ("parameterized_batch_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f") + ".csv")
@@ -96,6 +126,20 @@ def run_parameterized_batch(args) -> int:
         writer = csv.DictWriter(f, fieldnames=["user_key", "status", "message"])
         writer.writeheader()
         writer.writerows(rows)
+    from nilm.pipeline.batch_report import write_batch_report
+    # Read final artifacts AFTER single-user threshold synchronization/save has finished.
+    summary_dir = root / "batch" / ("parameterized_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f"))
+    import copy
+    report_config = copy.deepcopy(cfg)
+    param_names = dict(zip([dest for dest, _ in OVERRIDE_FLAGS],
+                          ["on_thr_w", "decision_thr_w", "post_min_on", "post_fill_short_off", "pbus_mode", "split_strategy"]))
+    for key in keys:
+        entry = report_config.setdefault(key, {})
+        for dest, _ in OVERRIDE_FLAGS:
+            if getattr(args, dest) is not None:
+                entry[param_names[dest]] = getattr(args, dest)
+    summary_csv = write_batch_report(summary_dir, stage_rows, report_config)
+    log.info("用户指标/时间段/定参汇总: %s", summary_csv)
     log.info("参数化批量调用汇总: %s", report)
     return int(any(row["status"] == "FAILED" for row in rows))
 

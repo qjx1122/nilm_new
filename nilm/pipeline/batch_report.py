@@ -1,0 +1,187 @@
+"""Read-only single-user batch reporting. Never selects models or searches old runs."""
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+
+PARAMS = ("on_thr_w", "decision_thr_w", "post_min_on", "post_fill_short_off",
+          "pbus_mode", "split_strategy")
+METRICS = ("mae", "rmse", "r2", "sae", "mape", "f1", "accuracy", "precision", "recall")
+
+
+def _json(path):
+    if not path.is_file():
+        return {}
+    value = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(value, dict):
+        raise ValueError(f"expected JSON object: {path}")
+    return value
+
+
+def _csv(path):
+    if not path.is_file():
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def _write(path, rows, required):
+    fields = list(dict.fromkeys(list(required) + [k for row in rows for k in row]))
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def write_batch_report(directory, statuses, config=None):
+    """One summary row per user/stage; detailed model/split metrics and date coverage.
+
+    Only exact output_dir from this invocation is read. Failed rows never acquire
+    historical metrics. SKIPPED_RESUME explicitly reports the reused artifact.
+    Missing labels/metrics remain blank, not zero. CSV BOM supports Excel.
+    """
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    summaries, metrics, ranges = [], [], []
+    for item in statuses:
+        row = dict(item)
+        key, mode = row.get("user_key", ""), row.get("mode", "")
+        common = {k: row.get(k, "") for k in ("user_key", "mode", "status", "output_dir")}
+        notes = []
+        row["evaluation_status"] = "REPORT_INCOMPLETE"
+        try:
+            cfg = {}
+            if config:
+                from nilm.pipeline.user_config import resolve_user_config
+                try:
+                    cfg = resolve_user_config(key, config)
+                except Exception as exc:
+                    notes.append(f"configuration: {exc}")
+            row["configured_periods"] = json.dumps(cfg.get(mode, {}), ensure_ascii=False)
+            for param in PARAMS:
+                row[param + "_requested"] = cfg.get(param, "")
+            out = Path(row["output_dir"]) if row.get("output_dir") else None
+            if row.get("status") not in {"OK", "SKIPPED_RESUME"} or out is None:
+                row["evaluation_status"] = "NOT_COMPLETED"
+                continue
+            row["artifact_reused"] = row.get("status") == "SKIPPED_RESUME"
+            meta = _json(out / "meta.json")
+            model = meta.get("best_model") if mode == "train" else meta.get("model")
+            row["model"] = model or ""
+            train_meta = meta
+            if mode == "infer":
+                train_dir = meta.get("train_dir")
+                train_meta = _json(Path(train_dir) / "meta.json") if train_dir else {}
+                row["training_artifact"] = train_dir or ""
+            for param in PARAMS:
+                source = train_meta if mode == "infer" and param == "split_strategy" else meta
+                row[param] = (source.get("split_decision", {}).get("resolved_mode", source.get(param, ""))
+                              if param == "split_strategy" else source.get(param, ""))
+                row[param + "_configured"] = source.get(param + "_configured", "")
+                if param == "split_strategy":
+                    row[param + "_configured"] = source.get("split_strategy", "")
+                row[param + "_source"] = (str(Path(meta["train_dir"]) / "meta.json")
+                                           if source is train_meta and mode == "infer" and meta.get("train_dir")
+                                           else str(out / "meta.json"))
+            # Preserve model-specific parameter maps rather than claiming all models share a threshold.
+            for name in ("model_decision_thr_w", "model_postprocess_params", "split_decision"):
+                row[name] = json.dumps(train_meta.get(name, {}), ensure_ascii=False)
+            detail = []
+            if mode == "train":
+                for entry in _csv(out / "metrics_by_split.csv"):
+                    detail.append({**common, "metric_scope": "raw_on_thr", **entry})
+                if not detail:
+                    for name, values in _json(out / "metrics.json").items():
+                        detail.append({**common, "model": name, "split": "test", "metric_scope": "raw_on_thr",
+                                       **{k: v.get("macro", "") for k, v in values.items() if isinstance(v, dict)}})
+            else:
+                values = _json(out / "offline_metrics.json")
+                if values:
+                    detail.append({**common, "model": model, "split": "infer", "metric_scope": "raw_on_thr",
+                                   **{k: v.get("macro", "") for k, v in values.items() if isinstance(v, dict)}})
+            for entry in detail:
+                if entry.get("model") == model and entry.get("split") == ("test" if mode == "train" else "infer"):
+                    for name in METRICS:
+                        row["raw_" + name] = entry.get(name, "")
+            metrics.extend(detail)
+            row["evaluation_status"] = "AVAILABLE" if detail else "NO_METRICS_OR_LABELS"
+            # Aggregate confusion counts, never average daily F1/SAE/R2.
+            groups = {}
+            for entry in _csv(out / "metrics_daily_chain.csv"):
+                if not all(entry.get(k) not in (None, "") for k in ("tp", "fp", "fn", "tn")):
+                    continue
+                group = (entry.get("model") or model, entry.get("split") or mode)
+                sums = groups.setdefault(group, dict.fromkeys(("tp", "fp", "fn", "tn"), 0.))
+                for name in sums:
+                    sums[name] += float(entry[name])
+            # Some historical metric lists omit counts; exported final states are
+            # sufficient for an exact confusion matrix (no rounded-power thresholding).
+            if not groups:
+                prediction_path = out / "predictions" / ("train_predictions.csv" if mode == "train" else "inference_result.csv")
+                excluded_days = set(_json(out / "excluded_days.json").get("excluded_days", []))
+                if prediction_path.is_file():
+                    with prediction_path.open(encoding="utf-8-sig", newline="") as f:
+                        for entry in csv.DictReader(f):
+                            truth_state = entry.get("target_state", "")
+                            if truth_state.lower() in ("", "nan", "none") or entry.get("timestamp", "")[:10] in excluded_days:
+                                continue
+                            actual = float(truth_state) >= .5
+                            states = ({model: entry.get("pred_state", "")} if mode == "infer" else
+                                      {k[len("pred_state_"):]: v for k, v in entry.items() if k.startswith("pred_state_")})
+                            for name, value in states.items():
+                                if value.lower() in ("", "nan", "none"):
+                                    continue
+                                predicted = float(value) >= .5
+                                sums = groups.setdefault((name, entry.get("split") or mode),
+                                                         dict.fromkeys(("tp", "fp", "fn", "tn"), 0.))
+                                bucket = ("tp" if actual else "fp") if predicted else ("fn" if actual else "tn")
+                                sums[bucket] += 1
+            for (name, split), counts in groups.items():
+                tp, fp, fn, tn = [counts[k] for k in ("tp", "fp", "fn", "tn")]
+                precision = tp / (tp + fp) if tp + fp else (1. if not fn else 0.)
+                recall = tp / (tp + fn) if tp + fn else 1.
+                chain = {**common, "model": name, "split": split, "metric_scope": "decision+runs",
+                         **counts, "precision": precision, "recall": recall,
+                         "f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.,
+                         "accuracy": (tp + tn) / (tp + fp + fn + tn) if tp + fp + fn + tn else ""}
+                metrics.append(chain)
+                if name == model and split == ("test" if mode == "train" else "infer"):
+                    row.update({"chain_" + k: chain[k] for k in ("f1", "precision", "recall", "accuracy")})
+            prediction = out / "predictions" / ("train_predictions.csv" if mode == "train" else "inference_result.csv")
+            coverage = {}
+            excluded = set(_json(out / "excluded_days.json").get("excluded_days", []))
+            # Stream predictions: no feature/model arrays are loaded or rewritten.
+            if prediction.is_file():
+                with prediction.open(encoding="utf-8-sig", newline="") as f:
+                    for entry in csv.DictReader(f):
+                        stamp = entry.get("timestamp", "")
+                        if not stamp:
+                            continue
+                        split = entry.get("split") or mode
+                        cov = coverage.setdefault(split, {"start": stamp, "end": stamp, "rows": 0, "days": set(), "labeled_rows": 0})
+                        cov["start"], cov["end"] = min(cov["start"], stamp), max(cov["end"], stamp)
+                        cov["rows"] += 1
+                        cov["days"].add(stamp[:10])
+                        if entry.get("target", "").lower() not in ("", "nan", "none") and stamp[:10] not in excluded:
+                            cov["labeled_rows"] += 1
+            for split, cov in coverage.items():
+                ranges.append({**common, "split": split, **{k: v for k, v in cov.items() if k != "days"},
+                               "dates_json": json.dumps(sorted(cov["days"])), "source": str(prediction)})
+                for name in ("start", "end", "rows", "labeled_rows"):
+                    row[split + "_" + name] = cov[name]
+            if not meta:
+                notes.append("meta.json missing")
+        except Exception as exc:
+            notes.append(f"{type(exc).__name__}: {exc}")
+        finally:
+            row["report_warning"] = "; ".join(notes)
+            summaries.append(row)
+    _write(directory / "batch_summary.csv", summaries,
+           ["user_key", "mode", "status", "message", "output_dir", "model", "evaluation_status",
+            *PARAMS, *["raw_" + name for name in METRICS], "chain_f1", "report_warning"])
+    _write(directory / "batch_model_metrics.csv", metrics,
+           ["user_key", "mode", "status", "output_dir", "model", "split", "metric_scope", *METRICS])
+    _write(directory / "batch_data_periods.csv", ranges,
+           ["user_key", "mode", "status", "output_dir", "split", "start", "end", "rows", "labeled_rows", "dates_json"])
+    return str(directory / "batch_summary.csv")
