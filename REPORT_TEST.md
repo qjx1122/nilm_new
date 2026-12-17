@@ -3527,3 +3527,8 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - 配置A/B而data/trains存在B/C，则依次尝试A/B/C；A缺数据报状态，B使用指定JSON配置，C会被auto入口补入指定JSON并使用默认target p1与默认时间范围，可能继续训练；不应把指定JSON当过滤白名单。缺总线/分路等目录扫描状态会记录，候选不等于训练成功。
 - 沙盒仓库没有configs/time_filters-single.json，因此不能列出该本机文件的实际用户数或训练名单，也不替用户创建该配置。若本机也缺文件会在加载时失败，不会自动回退time_filters.json。ensure_user_config部分日志硬编码time_filters.json字样，但实际读写的是命令传入路径；本命令写回的是time_filters-single.json。
 - 若只需一户，可显式加--user-key；若需仅配置文件中全部用户，当前批量命令无直接配置白名单开关，需后续修改或明确用户列表逐个调用，不能只删配置条目以为排除data额外用户。
+
+## 2026-09-10 配置文件用户白名单开关实现
+- pull76dd12f已最新。新增run_batch_users --config-users-only，普通/参数化批量及train/infer/all均支持；默认行为不变。显式名单来自list_user_keys，去重排序，data额外用户不运行、不补配置、不计入状态；指定user-key须属于配置名单，否则执行前报错。
+- run_batch增加config_users_only可选参数，空集合与未限定(None)分开，避免空白名单误跑全部data。白名单infer缺数据也逐户报DATA_MISSING_BUS，all每请求阶段均记录，不因其他阶段已有记录丢失缺数据状态。参数化路径冻结启动时名单，复用现有单户/一次备份/临时状态回传/四CSV报告机制。
+- tests/test_config_users_only.py新增7个参数化实例：普通train/infer/all排除额外目录与缺数据、参数化infer排序与不插入额外配置、显式越界用户拒绝且无备份、普通CLI转发、空名单无回退。只做三文件AST与git diff --check；未执行pytest/训练/推理，待本机模式B回收。指南附完整训练/推理命令。

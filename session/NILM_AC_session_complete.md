@@ -542,3 +542,7 @@
 ### 2026-09-10 配置文件与data扫描用户来源分析
 - 用户问指定time_filters-single的auto批量训练究竟按配置还是data选户。pull成功至3bade3d；代码确认train取配置与data/trains并集排序，infer扫描data/infers，all取三者并集；不是按JSON顺序或仅配置白名单。
 - 额外data用户会经auto ensure补默认配置并写入所传single路径；缺数据用户保留失败状态。single文件沙盒不存在，未猜测本机用户名单；只分析未修改选择逻辑、未运行模型/pytest。已追加REPORT_TEST、更新STATUS。
+
+### 2026-09-10 配置用户白名单功能
+- 用户要求增加只训练配置内全部用户、排除data额外用户。pull76dd12f已最新；新增可选--config-users-only，统一普通/参数化train/infer/all，保留默认行为。配置缺数据计状态，空名单不回退data，与显式user-key结合须属于名单。
+- 保持单次备份/四文件汇总；新增7实例mock测试，AST和diff检查，无pytest/模型运行。使用及本机命令追加TUNING_GUIDE，专题报告与STATUS同步。

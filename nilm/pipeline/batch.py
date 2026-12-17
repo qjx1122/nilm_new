@@ -60,7 +60,8 @@ def run_batch(time_filter_config_path: str | Path,
               user_keys: list[str] | None = None,
               resume: bool = True,
               force: bool = False,
-              write_reports: bool = True) -> dict:
+              write_reports: bool = True,
+              config_users_only: bool = False) -> dict:
     """批量（或单用户）执行入口。返回 {'batch_dir','status_csv','rows'}。
 
     force=True：强制重新训练/推理——忽略已完成产物（``_DONE``）重新执行，
@@ -76,13 +77,16 @@ def run_batch(time_filter_config_path: str | Path,
     random.seed(seed)
     np.random.seed(seed)
 
+    cfg_keys = set(list_user_keys(tcfg))
+    if config_users_only and user_keys is not None and set(user_keys) - cfg_keys:
+        raise UserConfigError("config_users_only: 指定用户不在配置文件中: " +
+                              ",".join(sorted(set(user_keys) - cfg_keys)))
     from nilm.pipeline.batch_report import create_summary_dir, write_batch_report
     batch_dir = create_summary_dir(output_root) if write_reports else None
 
     if force:
         log.info("强制重跑模式（--force）：忽略已完成产物，全部重新训练/推理")
 
-    cfg_keys = set(list_user_keys(tcfg))
     rows: list[BatchRow] = []
 
     # —— 扫描两个数据根（§13），无效目录同样进状态表
@@ -90,7 +94,10 @@ def run_batch(time_filter_config_path: str | Path,
         "train": {r.user_key: r for r in scan_root(data_root / TRAINS_DIR, "train")},
         "infer": {r.user_key: r for r in scan_root(data_root / INFERS_DIR, "infer")},
     }
-    wanted = set(user_keys) if user_keys else None
+    wanted = set(user_keys) if user_keys is not None else None
+    if config_users_only:
+        wanted = cfg_keys if wanted is None else wanted & cfg_keys
+        log.info("仅配置用户模式：%d 户（排除data中的其他用户）", len(wanted))
     for mode, scan_map in scans.items():
         if mode not in stages:
             continue
@@ -101,16 +108,17 @@ def run_batch(time_filter_config_path: str | Path,
                 rows.append(_row(uk, mode, r.status, r.message))
     for mode in stages:
         scan_map = scans[mode]
-        keys = sorted(scan_map.keys() | (cfg_keys if mode == "train" else set()))
+        keys = sorted(wanted if config_users_only else
+                      scan_map.keys() | (cfg_keys if mode == "train" else set()))
         for uk in keys:
             if wanted is not None and uk not in wanted:
                 continue
             scan = scan_map.get(uk)
             if scan is None:
                 # train 根缺目录 = 无训练数据；infer 根缺目录 = 不参与推理
-                if mode == "train" and uk in cfg_keys:
+                if config_users_only or (mode == "train" and uk in cfg_keys):
                     rows.append(_row(uk, mode, Status.DATA_MISSING_BUS,
-                                     f"data/{TRAINS_DIR}/{uk} 不存在"))
+                                     f"data/{TRAINS_DIR if mode == 'train' else INFERS_DIR}/{uk} 不存在"))
                 continue
             if not scan.ok:
                 continue  # 已在上面记录过状态

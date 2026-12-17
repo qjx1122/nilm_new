@@ -985,3 +985,38 @@ python -m pytest tests/test_batch_report.py tests/test_parameterized_batch_cli.p
 ```powershell
 python scripts/run_batch_users.py --time-filter-config configs/time_filters.json --base-config configs/base_optimal.yaml --stage infer --force
 ```
+
+## 仅配置文件用户白名单：--config-users-only
+
+批量入口新增可选开关`--config-users-only`，适用普通批量与六项定参的参数化批量，
+支持`--stage train`、`infer`和`all`。启用后仅处理`--time-filter-config`指定JSON
+中的合法用户键（排除_default等保留键，支持已有_user_id_map映射），去重排序串行执行。
+数据仍从data/trains或data/infers读取，但data中其他用户不会训练、推理、补配置或进入批量状态表。
+配置用户缺少对应阶段数据时，记录DATA_MISSING_BUS，不静默剔除。
+
+```powershell
+python scripts/run_batch_users.py `
+  --time-filter-config configs/time_filters-single.json `
+  --base-config configs/base_optimal.yaml `
+  --data-root data --output-root outputs `
+  --config-users-only `
+  --on-thr auto --decision-thr auto --min-on auto --fill-off auto `
+  --pbus-mode auto --split-strategy auto `
+  --stage train --save-config --force
+```
+
+推理同样添加该开关即可：
+
+```powershell
+python scripts/run_batch_users.py --time-filter-config configs/time_filters-single.json --base-config configs/base_optimal.yaml --config-users-only --stage infer --force
+```
+
+- 不传该开关保持原选择行为：train为配置/data并集，infer为data/infers扫描用户。
+- 与`--user-key`同时传入时仅处理该配置用户；若不在配置名单则执行前报错，不扩充白名单。
+- 空白名单不回退data目录，不执行用户任务；参数化空任务不备份配置。
+- 四文件summary目录和首用户前仅备份一次的规则保持不变。
+- 本机回归（本轮未在沙盒运行pytest/训练/推理）：
+
+```powershell
+python -m pytest tests/test_config_users_only.py tests/test_parameterized_batch_cli.py tests/test_batch_report.py tests/test_batch.py -q
+```

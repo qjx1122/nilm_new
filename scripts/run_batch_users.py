@@ -44,8 +44,12 @@ def run_parameterized_batch(args) -> int:
                       "infer" if args.stage == "infer" else "train")
     if args.stage == "all":
         scans += scan_root(Path(args.data_root) / INFERS_DIR, "infer")
+    configured_users = set(list_user_keys(cfg))
+    if args.config_users_only and args.user_key and args.user_key not in configured_users:
+        raise ValueError(f"--config-users-only: 用户 {args.user_key} 不在指定配置文件中")
     keys = ([args.user_key] if args.user_key else
-            sorted(set(list_user_keys(cfg) if args.stage != "infer" else []) |
+            sorted(configured_users) if args.config_users_only else
+            sorted((configured_users if args.stage != "infer" else set()) |
                    {r.user_key for r in scans}))
     summary_dir = create_summary_dir(args.output_root)
     stage_rows = []
@@ -125,6 +129,8 @@ def main(argv=None) -> int:
     parser.add_argument("--data-root", default="data")
     parser.add_argument("--output-root", default="outputs")
     parser.add_argument("--base-config", default="configs/default.yaml")
+    parser.add_argument("--config-users-only", action="store_true",
+                        help="仅处理指定JSON中的用户；排除data额外用户，适用train/infer/all")
     parser.add_argument("--no-resume", action="store_true", help="禁用断点续跑")
     parser.add_argument("--force", action="store_true",
                         help="强制重新训练/推理：忽略已完成产物（_DONE）重新执行，"
@@ -153,7 +159,7 @@ def main(argv=None) -> int:
     info = run_batch(args.time_filter_config, base_config_path=args.base_config,
                      data_root=args.data_root, output_root=args.output_root,
                      stages=stages, user_keys=user_keys, resume=not args.no_resume,
-                     force=args.force, **({"write_reports": False} if args.batch_result_dir else {}))
+                     force=args.force, **({"config_users_only": True} if args.config_users_only else {}), **({"write_reports": False} if args.batch_result_dir else {}))
     if args.batch_result_dir:
         import json
         from dataclasses import asdict

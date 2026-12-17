@@ -503,3 +503,7 @@
 - pull至3bade3d；给定auto批量训练命令取指定JSON合法键与data/trains扫描键的并集，完整user_key排序，不是配置白名单。infer仅data/infers，all配置/两目录并集，显式user-key单户。
 - data额外用户可能被auto流程补写进指定JSON并按默认目标/时间尝试；time_filters-single文件名无特殊含义，日志部分time_filters.json字样不改变实际路径。仓库无该single文件，不推测本机名单。
 - 仅分析/文档，无训练/pytest/源码变更；细节见REPORT_TEST。
+
+### 2026-09-10 仅配置用户模式
+- pull76dd12f后新增--config-users-only，普通与参数化批量的train/infer/all均只处理指定JSON用户；data额外用户排除，缺数据逐阶段记录，越界user-key报错，空名单不回退data。默认逻辑不变。
+- 保持一次配置备份与统一四文件汇总。新增7实例mock选择测试及指南；AST/diff通过，pytest/训练/推理未执行。
