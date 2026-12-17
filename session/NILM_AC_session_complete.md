@@ -524,3 +524,7 @@
 ### 2026-09-10 单用户模型批量命令确认
 - 用户问auto_run六项auto、stage train、save-config、force是否批量。pull22c5c23已最新；实际代码确认只跑默认733或显式单一user-key。底层run_batch_users省略user-key才是批量逐户独立训练，默认base与auto入口不同，必须提示。
 - 已记录batch扫描与配置并集、状态表/质量失败、train阶段范围和写回副作用；提供直接batch与串行逐户auto两种使用方式。只做静态分析，无实际训练/推理/pytest，无功能修改。
+
+### 2026-09-10 批量单用户模型训练参数与一次备份实现
+- 用户重申批量入口支持六项auto/数值配置和save-config，并首用户前仅备份一次。pull6c7e29b已最新；实现run_batch_users参数化串行复用auto入口，作用域内共享一次原JSON备份；旧无覆盖批量路径及独立单用户行为保留。
+- no-resume不当成force授权；新_DONE检测、用户失败隔离与总体非零退出/CSV。新增8实例mock测试，未执行pytest/模型；AST/diff通过。本机验证及执行命令追加TUNING_GUIDE，专题追加REPORT_TEST并更新STATUS。

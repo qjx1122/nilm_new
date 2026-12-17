@@ -886,3 +886,43 @@ python scripts/run_batch_users.py --time-filter-config configs/time_filters.json
 ---
 
 *维护：稳定结论/方法论/SOP 变时整篇重写对账（BOOTSTRAP 收尾§2），不追加流水。疑问先看 `REPORT_TEST.md 18专题` 与 `REPORT.md 8条`，结论均可溯源。 questions: 随时提。*
+
+## 批量独立用户模型：CLI覆盖与一次配置备份
+
+`run_batch_users.py`现支持与`auto_run_steps2to5.py`一致的
+`--on-thr`、`--decision-thr`、`--min-on`、`--fill-off`、`--pbus-mode`、
+`--split-strategy`及`--save-config`。传入其中任何一项时，批量入口串行复用
+单用户编排（参数解析、overlay、自动定参、收口和写回），不训练共享泛化模型。
+未传这些参数时保留原批量执行路径。
+
+```powershell
+$env:PYTHONUTF8 = "1"
+$env:PYTHONIOENCODING = "utf-8"
+python scripts/run_batch_users.py `
+  --time-filter-config configs/time_filters.json `
+  --base-config configs/base_optimal.yaml `
+  --data-root data --output-root outputs `
+  --on-thr auto --decision-thr auto --min-on auto --fill-off auto `
+  --pbus-mode auto --split-strategy auto `
+  --stage train --save-config --force
+```
+
+- 不传`--user-key`遍历训练目录/配置用户并集；传入则仅执行指定用户。
+- 基础配置仍默认`configs/default.yaml`，需要与auto脚本默认一致时显式传`base_optimal.yaml`。
+- 每次参数化批量任务在首个用户执行前备份原JSON一次，后续所有用户写回共用该备份；
+  旧备份不覆盖。本轮无用户则不备份。不要并发运行写同一配置的批量任务。
+- 显式auto写回仍要求同时`--save-config --force`；`--no-resume`不等同该写回授权。
+  未传的参数沿用用户配置。auto执行期间仍可能生成overlay；新用户默认补配置沿用单用户行为。
+- `--stage train`只训练及窗口检查，不推理、不执行双链联合定参/独立阈值扫描。
+- 用户异常隔离，继续后续用户；参数化批量输出`outputs/parameterized_batch_<ts>.csv`，
+  任一异常或缺少完成产物返回非零。force/no-resume检查新_DONE，旧_DONE不能掩盖重跑失败。
+  子任务仍保留原批量状态表供定位质量失败。
+
+本机模式B验证（沙盒未执行pytest或模型训练）：
+
+```powershell
+python -m pytest tests/test_parameterized_batch_cli.py tests/test_batch.py tests/test_auto_thresholds.py -q
+```
+
+新增测试以mock隔离训练，覆盖参数传递、原配置仅备份一次且跨用户累积更新、异常隔离、
+no-resume不冒充force、旧入口兼容、非法参数、旧_DONE不掩盖失败。测试结果需以本机实录为准。

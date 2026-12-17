@@ -3500,3 +3500,9 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - 真正批量独立模型入口：`python scripts/run_batch_users.py --time-filter-config configs/time_filters.json --base-config configs/base_optimal.yaml --data-root data --output-root outputs --stage train --force`。显式base_optimal保持和auto入口一致；run_batch_users本身默认base为configs/default.yaml，直接换脚本但不带base会改变配置。
 - 不传user-key时，batch按训练扫描目录与合法配置用户键的并集顺序处理，逐户调用run_user_train；缺失数据、配置或质量失败记录状态，不代表每个用户一定训练成功。不是仅遍历配置白名单，也不是训练共享/pooled/V3模型。底层入口不支持auto_run那六个auto CLI参数或save-config；需用户配置预设auto，或外部循环逐户调用auto_run并显式user-key。
 - 若需保持原命令全部auto及写回语义，可在PowerShell对明确用户键数组foreach逐个调用auto_run，检查LASTEXITCODE失败即停。避免并行写同一time_filters.json；仅训练时定参来自训练侧，不包含infer联合收口。批量任务也应核对状态表与新_DONE，进程exit0并非全部用户成功的充分证据。
+
+## 2026-09-10 批量独立用户模型支持单用户CLI覆盖与一次备份
+- pull6c7e29b已最新；修改scripts/run_batch_users.py支持on-thr/decision-thr/min-on/fill-off/pbus-mode/split-strategy/save-config，解析器复用单用户数值/auto解析。任何新增参数启用串行逐户auto编排，避免复制自动定参与写回实现；未传则保持原run_batch路径。不修改V1 pooled/V2/V3功能。
+- auto_run增加批量配置备份作用域：首用户前备份一次，此后新用户补配置及最终写回均只写JSON并复用初始备份；作用域finally恢复，不影响独立运行单用户时原备份行为。既有备份保留，参数化空用户任务不备份。
+- 保留no-resume和force区别；no-resume透传给底层，不作为显式auto写回授权。逐户异常隔离，新增参数化批量CSV；请求阶段缺_DONE视失败，强制/禁续跑须出现新_DONE，整体返回非零防止旧产物误报成功。stage train不运行推理或扫描。
+- 新增tests/test_parameterized_batch_cli.py（8个参数化测试实例），覆盖mock转发/一次备份/累积保存/异常隔离/旧路径/参数校验/旧_DONE。只执行AST语法检查及git diff --check；按模式B没有运行pytest/训练/推理，不能声称测试通过。TUNING_GUIDE追加PowerShell用法及本机验证命令。

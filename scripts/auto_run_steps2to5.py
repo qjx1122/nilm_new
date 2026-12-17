@@ -26,6 +26,8 @@ Windows PowerShell (test_gpu)：
 """
 from __future__ import annotations
 import argparse, json, logging, subprocess, sys, glob
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,8 +53,31 @@ def _write_overlay(tf_path: Path, cfg: dict, user_key: str) -> Path:
     overlay.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
     return overlay
 
+_batch_backup = ContextVar("single_user_batch_backup", default=None)
+
+
+@contextmanager
+def batch_config_backup(tf_path: Path):
+    """Snapshot once before the first user; reuse it for all subsequent writes."""
+    tf_path = tf_path.resolve()
+    cfg = json.loads(tf_path.read_text(encoding="utf-8"))
+    backup = _write_cfg_with_backup(tf_path, cfg)
+    token = _batch_backup.set((tf_path, backup))
+    try:
+        yield backup
+    finally:
+        _batch_backup.reset(token)
+
+
 def _write_cfg_with_backup(tf_path: Path, cfg: dict) -> Path:
     """新用户补配置时备份原文件后写回（Windows 下 rename 目标已存在会 FileExistsError(183)，用时间戳+replace 兜底）"""
+    scope = _batch_backup.get()
+    if scope is not None:
+        original, backup = scope
+        if tf_path.resolve() != original:
+            raise ValueError("batch backup scope cannot write another config")
+        tf_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        return backup
     bak = tf_path.with_suffix(".bak.auto")
     if bak.exists():
         from datetime import datetime
@@ -166,7 +191,7 @@ def ensure_user_config(user_key: str, tf_path: Path, target_col=None, on_thr=Non
     log("  → 请按 TUNING_GUIDE §1 核实 target_col 是否为真实 pN（错则似 OQ-13/800 PAUSED 全返工）", "WARN")
     return tf_path
 
-def step2_train(user_key, tf, base, data_root, out_root, force):
+def step2_train(user_key, tf, base, data_root, out_root, force, no_resume=False):
     cmd = [sys.executable, "scripts/run_batch_users.py",
            "--time-filter-config", str(tf),
            "--base-config", str(base),
@@ -174,6 +199,7 @@ def step2_train(user_key, tf, base, data_root, out_root, force):
            "--output-root", str(out_root),
            "--user-key", user_key, "--stage", "train"]
     if force: cmd.append("--force")
+    if no_resume: cmd.append("--no-resume")
     sh(cmd)
     outs = sorted((out_root / user_key / "train").glob("*/_DONE")) if (out_root/user_key/"train").exists() else []
     if outs:
@@ -194,7 +220,7 @@ def step3_window_check(user_key, out_root):
     cross = int((s > pandas.Timedelta("23h45m")).sum())
     log(f"Step3 窗口自检 {f} → windows {len(w)} cross_gap {cross} max {s.max()} (期望 cross_gap 0, max 23.75h) {'✓' if cross==0 else '✗ W-1 污染'}")
 
-def step5_infer(user_key, tf, base, data_root, out_root, force):
+def step5_infer(user_key, tf, base, data_root, out_root, force, no_resume=False):
     cmd = [sys.executable, "scripts/run_batch_users.py",
            "--time-filter-config", str(tf),
            "--base-config", str(base),
@@ -202,6 +228,7 @@ def step5_infer(user_key, tf, base, data_root, out_root, force):
            "--output-root", str(out_root),
            "--user-key", user_key, "--stage", "infer"]
     if force: cmd.append("--force")
+    if no_resume: cmd.append("--no-resume")
     try:
         sh(cmd)
     except SystemExit as e:
@@ -596,6 +623,7 @@ def main(argv=None):
     ap.add_argument("--force", action="store_true", help="--force 忽略 _DONE 重跑")
     ap.add_argument("--skip-train", action="store_true", help="跳过 Step2（已有训练）")
     ap.add_argument("--skip-infer", action="store_true", help="跳过 Step5")
+    ap.add_argument("--no-resume", action="store_true", help="禁用断点续跑（不等同显式force定参写回授权）")
     args = ap.parse_args(argv)
 
     user_key = args.user_key
@@ -619,14 +647,14 @@ def main(argv=None):
     pre_inf_dones = set((out_root / user_key / "infer").glob("*/_DONE")) if (out_root / user_key / "infer").exists() else set()
 
     if ran_train:
-        step2_train(user_key, effective_tf, base, data_root, out_root, args.force)
+        step2_train(user_key, effective_tf, base, data_root, out_root, args.force, **({"no_resume": True} if args.no_resume else {}))
     if args.stage in ("all","train"):
         try:
             step3_window_check(user_key, out_root)
         except Exception as e:
             log(f"Step3 异常: {e}", "WARN")
     if ran_infer:
-        step5_infer(user_key, effective_tf, base, data_root, out_root, args.force)
+        step5_infer(user_key, effective_tf, base, data_root, out_root, args.force, **({"no_resume": True} if args.no_resume else {}))
 
     post_tr_dones = set((out_root / user_key / "train").glob("*/_DONE")) if (out_root / user_key / "train").exists() else set()
     post_inf_dones = set((out_root / user_key / "infer").glob("*/_DONE")) if (out_root / user_key / "infer").exists() else set()

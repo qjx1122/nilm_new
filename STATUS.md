@@ -483,3 +483,8 @@
 - pull22c5c23已最新；auto_run_steps2to5不传user-key仍仅默认733，不是全用户批量。
 - 真批量用run_batch_users（不传user-key），显式base_optimal保持原配置；若需六项auto+save-config原语义则串行循环auto_run并显式逐户键。train阶段不跑infer/扫描/双链联合定参，force+save-config会有配置写回副作用。
 - 详细边界见REPORT_TEST；仅静态审查，无源码/config变更，无训练/pytest。
+
+### 2026-09-10 批量独立用户模型CLI增强
+- run_batch_users支持七项单用户参数，参数化任务串行复用auto_run；首用户前备份一次，后续用户不重复备份。未传新增参数保留原路径，独立auto_run备份行为不变。
+- 保留force与no-resume授权区别；失败隔离/参数化汇总CSV/新_DONE检查。新增mock回归测试及TUNING_GUIDE命令。
+- AST、diff检查通过；pytest/训练/推理均未执行，待本机模式B验证。
