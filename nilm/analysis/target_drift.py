@@ -151,3 +151,76 @@ def analyze_frame(frame, target_cols, threshold, window_days=7, reference_days=2
                 row[dimension + "_matched_slots"] = len(joined)
                 row[dimension + "_profile_mean_abs_change"] = float((joined.mean_a - joined.mean_b).abs().mean())
     return {"daily": daily, "windows": windows, "profiles": profiles, "comparisons": comparisons, "gaps": gaps}
+
+
+def gate_target_quality(frame, target_cols, quality, sample_minutes=15, time_spec=None,
+                        allow_negative_power=False):
+    """Mandatory branch-only quality gate BEFORE thresholds or drift statistics.
+
+    Missing timestamps are explicit NaN on eligible slots; excluded calendar
+    intervals are not missing. No cleaning/interpolation repairs the input.
+    """
+    from nilm.common.timefilter import apply_time_filter
+    from nilm.data_io.validator import quality_report, assert_quality, QualityError
+
+    limits = dict(max_missing_rate=float(quality.get("max_missing_rate", .3)),
+                  min_coverage=float(quality.get("min_coverage", .5)),
+                  min_score=float(quality.get("min_score", 50)))
+    days_limit = float(quality.get("min_days", 14))
+    min_days = int(days_limit) if np.isfinite(days_limit) else 0
+    max_daily_missing = float(quality.get("max_daily_missing_rate", limits["max_missing_rate"]))
+    if (not np.isfinite(list(limits.values()) + [min_days, max_daily_missing]).all()
+            or not 0 <= limits["max_missing_rate"] <= 1 or not 0 <= limits["min_coverage"] <= 1
+            or not 0 <= limits["min_score"] <= 100 or min_days < 1 or days_limit != min_days or not 0 <= max_daily_missing <= 1):
+        raise ValueError("quality门槛非法：比例须在[0,1]、得分[0,100]、min_days>=1")
+    if frame.empty:
+        raise ValueError("无目标数据可进行质量检查")
+    start, end = frame.index.min().normalize(), frame.index.max().normalize() + pd.Timedelta(days=1)
+    grid = pd.date_range(start, end, freq=pd.Timedelta(minutes=sample_minutes), inclusive="left")
+    if len(frame.index.difference(grid)):
+        raise ValueError("分路时间戳未对齐采样网格，未移动或丢弃时间戳")
+    spec = time_spec or {}
+    grid = grid[apply_time_filter(grid, spec.get("include"), spec.get("exclude")).to_numpy()]
+    data = frame[target_cols].replace([np.inf, -np.inf], np.nan).reindex(grid)
+    target = data.sum(axis=1, skipna=False)
+    channels = {str(col): data[col] for col in target_cols}
+    channels["target"] = target
+    reports, daily, reasons = [], [], []
+    day_pass = {day: True for day in grid.normalize().unique()}
+
+    def check(values, name, missing_limit, coverage_limit):
+        # Shared score/outlier formula, but coverage here explicitly counts VALID
+        # eligible target points, not merely rows created by reindexing.
+        report = quality_report(values.to_frame(name="p1"), "branch", 1440 // sample_minutes,
+                                allow_negative_power=allow_negative_power)
+        report.update(channel=name, eligible_points=len(values), valid_points=int(values.notna().sum()),
+                      coverage_rate=float(values.notna().mean()) if len(values) else 0.)
+        try:
+            if report["valid_points"] == 0:
+                raise QualityError("目标分路无有效点")
+            assert_quality(report, missing_limit, coverage_limit, limits["min_score"])
+            report.update(qualified=True, reason="")
+        except QualityError as exc:
+            report.update(qualified=False, reason=str(exc))
+        return report
+
+    for name, values in channels.items():
+        report = check(values, name, limits["max_missing_rate"], limits["min_coverage"])
+        reports.append(report)
+        if not report["qualified"]:
+            reasons.append(f"{name}: {report['reason']}")
+        for day, samples in values.groupby(values.index.normalize()):
+            day_report = check(samples, name, max_daily_missing, limits["min_coverage"])
+            day_report["date"] = str(day.date())
+            daily.append(day_report)
+            day_pass[day] &= day_report["qualified"]
+    good_days = sorted(day for day, passed in day_pass.items() if passed)
+    bad_days = sorted(day for day, passed in day_pass.items() if not passed)
+    if len(good_days) < min_days:
+        reasons.append(f"合格日期{len(good_days)} < min_days={min_days}")
+    passed = not reasons
+    filtered = data[data.index.normalize().isin(good_days)] if passed else data.iloc[:0]
+    return dict(passed=passed, reasons=reasons, limits={**limits, "min_days": min_days,
+                "max_daily_missing_rate": max_daily_missing}, overall=reports, daily=daily,
+                qualified_days=[str(day.date()) for day in good_days],
+                rejected_days=[str(day.date()) for day in bad_days], frame=filtered)

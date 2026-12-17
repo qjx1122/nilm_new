@@ -86,3 +86,68 @@ def test_off_grid_timestamp_refused():
     frame = pd.DataFrame({"p1": [1.]}, index=pd.to_datetime(["2026-01-01 00:01:00"]))
     with pytest.raises(ValueError, match="网格"):
         analyze_frame(frame, ["p1"], 10)
+
+
+def test_quality_full_grid_gap_fails_and_exclusion_not_missing():
+    from nilm.analysis.target_drift import gate_target_quality
+    idx = pd.date_range("2026-01-01", periods=96 * 3, freq="15min")
+    frame = pd.DataFrame({"p1": 10.}, index=idx).drop(idx[96:192])
+    quality = dict(min_score=70, min_coverage=.15, max_missing_rate=.9, min_days=1)
+    result = gate_target_quality(frame, ["p1"], quality)
+    assert not result["passed"] and result["frame"].empty
+    assert result["overall"][0]["coverage_rate"] == 2 / 3
+    excluded = gate_target_quality(frame, ["p1"], quality, time_spec={"exclude": [["2026-01-02", "2026-01-02"]]})
+    assert excluded["passed"] and len(excluded["frame"]) == 192
+
+
+def test_quality_bad_day_removed_only_after_full_range_passes():
+    from nilm.analysis.target_drift import gate_target_quality
+    idx = pd.date_range("2026-01-01", periods=96 * 3, freq="15min")
+    frame = pd.DataFrame({"p1": 10.}, index=idx)
+    frame.loc[idx[96:144], "p1"] = np.nan
+    result = gate_target_quality(frame, ["p1"], dict(min_score=70, min_days=2, max_missing_rate=.5))
+    assert result["passed"]
+    assert result["rejected_days"] == ["2026-01-02"]
+    assert set(result["frame"].index.day) == {1, 3}
+
+
+def test_quality_composite_and_negative_policy():
+    from nilm.analysis.target_drift import gate_target_quality
+    idx = pd.date_range("2026-01-01", periods=96, freq="15min")
+    frame = pd.DataFrame({"p1": 100., "p2": np.nan}, index=idx)
+    result = gate_target_quality(frame, ["p1", "p2"], dict(min_days=1))
+    assert not result["passed"]
+    assert next(r for r in result["overall"] if r["channel"] == "target")["valid_points"] == 0
+    negative = pd.DataFrame({"p1": -1.}, index=idx)
+    assert not gate_target_quality(negative, ["p1"], dict(min_days=1))["passed"]
+    assert gate_target_quality(negative, ["p1"], dict(min_days=1), allow_negative_power=True)["passed"]
+    zeros = negative * 0
+    assert gate_target_quality(zeros, ["p1"], dict(min_days=1))["passed"]  # no invented all-off failure
+
+
+def test_quality_failure_skips_threshold_and_analysis(tmp_path, monkeypatch):
+    import json
+    from scripts import analyze_target_drift as script
+    from nilm.pipeline import auto_thresholds
+    user = A
+    directory = tmp_path / "data" / "trains" / user
+    directory.mkdir(parents=True)
+    idx = pd.date_range("2026-01-01", periods=96 * 3, freq="15min")
+    frame = pd.DataFrame({"time": idx, "p1": 10.})
+    frame = frame.drop(range(96, 192))
+    frame.to_csv(directory / "4206880368269-260101-260103.csv", index=False)
+    cfg = tmp_path / "users.json"
+    cfg.write_text(json.dumps({user: {"target_col": "p1", "on_thr_w": "auto"}}))
+    base = tmp_path / "base.yaml"
+    base.write_text("quality:\n  min_score: 90\n  min_days: 1\n")
+    monkeypatch.setattr(script, "analyze_frame", lambda *a, **kw: __import__("pytest").fail("must skip drift"))
+    monkeypatch.setattr(auto_thresholds, "resolve_train_on_thr_w", lambda *a, **kw: __import__("pytest").fail("must skip threshold"))
+    out = tmp_path / "out"
+    assert script.main(["--user-key", user, "--data-root", str(tmp_path / "data"),
+                        "--time-filter-config", str(cfg), "--base-config", str(base), "--output-root", str(out)]) == 1
+    report = next(out.iterdir())
+    assert pd.read_csv(report / "status.csv").iloc[0]["status"] == "DATA_QUALITY_FAILED"
+    assert pd.read_csv(report / "comparisons.csv").empty
+    assert pd.read_csv(report / "daily.csv").empty
+    assert not pd.read_csv(report / "quality.csv").empty
+    assert "未定阈值" in (report / "summary.md").read_text(encoding="utf-8")

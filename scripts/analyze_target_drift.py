@@ -22,7 +22,7 @@ from nilm.common.timefilter import filter_dataframe
 from nilm.data_io.csv_source import CsvBranchLoader
 from nilm.pipeline.user_config import list_user_keys, load_time_filter_config, resolve_user_config
 from nilm.preprocess.target import resolve_target_cols, build_target
-from nilm.analysis.target_drift import analyze_frame
+from nilm.analysis.target_drift import analyze_frame, gate_target_quality
 
 
 def select_users(args, cfg):
@@ -91,6 +91,7 @@ def main(argv=None):
     output.mkdir(parents=True, exist_ok=False)
     tables = {key: [] for key in ("daily", "windows", "profiles", "comparisons", "gaps")}
     statuses, manifests = [], []
+    quality_rows, quality_days = [], []
     for user in users:
         # Resolve existing explicit ID aliases without silently substituting p1.
         effective_cfg = dict(cfg)
@@ -122,6 +123,25 @@ def main(argv=None):
                 frame = frame.replace([np.inf, -np.inf], np.nan)
                 if frame.empty:
                     raise ValueError("配置时间过滤后无样本")
+                quality_cfg = {**(base.get("quality") or {}), **(user_cfg.get("quality") or {})}
+                quality_gate = gate_target_quality(frame, cols, quality_cfg, args.sample_minutes, spec,
+                    allow_negative_power=bool((base.get("preprocess") or {}).get("allow_negative_power", False)))
+                manifest.update(target_cols=cols, branch_scale=scale, time_filter=spec,
+                                quality_gate={key: value for key, value in quality_gate.items() if key != "frame"})
+                quality_rows.extend(dict(user_key=user, stage=stage, **record) for record in quality_gate["overall"])
+                quality_days.extend(dict(user_key=user, stage=stage, **record) for record in quality_gate["daily"])
+                status.update(target_col="+".join(cols), quality_passed=quality_gate["passed"],
+                              qualified_days=len(quality_gate["qualified_days"]),
+                              rejected_days=len(quality_gate["rejected_days"]))
+                if not quality_gate["passed"]:
+                    status.update(status="DATA_QUALITY_FAILED", message="; ".join(quality_gate["reasons"]))
+                    statuses.append(status)
+                    manifests.append(manifest)
+                    continue
+                frame = quality_gate["frame"]
+                # Keep excluded/bad dates out of all subsequent grids/statistics.
+                analysis_spec = {**spec, "exclude": list(spec.get("exclude") or []) +
+                                 [[day, day] for day in quality_gate["rejected_days"]]}
                 baseline = build_target(frame.loc[frame.index < frame.index.min().normalize() + pd.Timedelta(days=args.reference_days)], cols).dropna()
                 if len(baseline) < args.min_samples:
                     raise ValueError("参考段有效目标样本不足，不能建立可靠参考/阈值")
@@ -137,7 +157,7 @@ def main(argv=None):
                                 reference_threshold_context="reference target only; no bus context; diagnostic not production calibration",
                                 negative_policy="preserved", interpolation="none", power_unit="configured scaled branch power; runtime convention W")
                 result = analyze_frame(frame, cols, threshold, args.window_days, args.reference_days,
-                                       args.min_samples, args.min_coverage, args.sample_minutes, spec)
+                                       args.min_samples, args.min_coverage, args.sample_minutes, analysis_spec)
                 for key, records in result.items():
                     tables[key].extend(dict(user_key=user, stage=stage, on_thr_w=threshold, **record) for record in records)
                 target = build_target(frame, cols)
@@ -152,17 +172,23 @@ def main(argv=None):
             statuses.append(status)
             manifests.append(manifest)
     pd.DataFrame(statuses, columns=list(dict.fromkeys(["user_key", "stage", "status", "message"] + [k for r in statuses for k in r]))).to_csv(output / "status.csv", index=False, encoding="utf-8-sig")
+    for filename, records in (("quality.csv", quality_rows), ("quality_daily.csv", quality_days)):
+        columns = list(dict.fromkeys(["user_key", "stage", "channel", "qualified", "reason"] + [key for row in records for key in row]))
+        pd.DataFrame(records, columns=columns).to_csv(output / filename, index=False, encoding="utf-8-sig")
     for key, records in tables.items():
         columns = list(dict.fromkeys(["user_key", "stage", "channel"] + [k for r in records for k in r]))
         pd.DataFrame(records, columns=columns).to_csv(output / (key + ".csv"), index=False, encoding="utf-8-sig")
     source_hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in
-                     [Path(args.time_filter_config), Path(args.base_config), Path(__file__), ROOT / "nilm/analysis/target_drift.py"]}
+                     [Path(args.time_filter_config), Path(args.base_config), Path(__file__), ROOT / "nilm/analysis/target_drift.py", ROOT / "nilm/data_io/validator.py"]}
     summary = ["# 用户内部/时序漂移描述性分析", "", "先核查status、覆盖率和gaps，再解释变化；不作因果归因或自动报警。", ""]
     for status in statuses:
         summary += [f"## {status['user_key']} / {status['stage']}", "", f"状态：{status['status']}；{status.get('message', '')}", ""]
         selected = [row for row in tables["comparisons"] if row["user_key"] == status["user_key"]
                     and row["stage"] == status["stage"] and row["channel"] == "target"
                     and row["comparison"] == "reference" and row["status"] == "OK"]
+        if status["status"] == "DATA_QUALITY_FAILED":
+            summary += ["目标分路质量不达标：未定阈值、未进行漂移分析，参见quality.csv及quality_daily.csv。", ""]
+            continue
         if not selected:
             summary += ["无可可靠比较的后续窗口：可能时段不足或覆盖不足，不能据此判定无漂移。", ""]
         for row in sorted(selected, key=lambda r: r.get("wasserstein_over_reference_scale", 0), reverse=True)[:5]:
@@ -176,11 +202,11 @@ def main(argv=None):
         source_sha256=source_hashes, numpy=np.__version__, pandas=pd.__version__, artifacts=manifests), ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     (output / "README.md").write_text(
         "# Target temporal drift audit\n\nRead status.csv first. Comparisons are exploratory effect sizes, not IID significance tests or causal diagnoses. "
-        "Reference is the first reference-days calendar span; monitor windows never refit histogram bins/threshold. "
+        "Mandatory target/component quality gates run first; quality failures have no drift rows. Bad-quality days are excluded. Reference is the first qualified reference-days calendar span; monitor windows never refit histogram bins/threshold. "
         "Compare overall vs on/off conditional changes and hour/weekday profiles; check coverage and gaps before interpreting drift. "
         "PSI/JS use reference-quantile bins including tail bins and smoothing; do not apply universal alarm thresholds. "
         "Energy is sampled-power rectangular proxy in configured scaled units/1000, not measured energy. "
-        "NaNs/negative power retained, no interpolation, no bus alignment/day gates/model splits: this is NOT a production training replay. "
+        "NaNs/negative power not repaired, no interpolation, no bus alignment or production joint bus-day gates/model splits: this is NOT a production training replay. "
         "Component rows have no separate device on/off threshold; target rows describe the aggregate. "
         "stage=all analyzes each data root separately, not a concatenated train-vs-infer hypothesis test. "
         "No comparison rows means no later monitoring period, not proof of stability.\n", encoding="utf-8")

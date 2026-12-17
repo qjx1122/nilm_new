@@ -1188,3 +1188,36 @@ python -m pytest tests/test_target_drift.py -q
 训练为`predictions/train_predictions.csv`，推理为`predictions/inference_result.csv`。
 缺失来源留空，空表仍保留source列；路径/分隔规则复用指标表的跨平台转换。
 不修改output_dir、实际数据时间段、指标或历史CSV。
+
+## 漂移分析目标分路强制质量门禁（更新）
+
+`analyze_target_drift.py`现先检查质量，质量不达标不执行漂移分析，也不自动定开启阈值。
+此规则替代旧版本“只在比较窗口过滤覆盖率”的方式，原有命令无需新增开关。
+
+1. 合并`base-config.quality`和用户级`quality`（用户覆盖同名字段）。使用
+   `max_missing_rate`、`min_coverage`、`min_score`、`min_days`、`max_daily_missing_rate`。
+   缺省分别为0.3、0.5、50、14、max_missing_rate；未新增放宽门槛的CLI。
+2. 在时间配置过滤后的**完整允许采样网格**上检查每个组成分路及合成目标。
+   缺失时间戳算缺失；include/exclude明确排除的区间不算缺失。
+   覆盖率=有效点/允许网格点，质量得分/负功率异常规则复用既有validator；无有效点强制失败。
+3. 任一目标/组成分路整段质量失败，或全部组成与目标同时合格的日期不足min_days，
+   对应用户/阶段标为`DATA_QUALITY_FAILED`，不产生该对象的daily/windows/profiles/comparisons/gaps漂移行。
+   只输出status及质量证据，继续处理其他用户/阶段，整体返回非零。
+4. 整段通过后，逐日按min_score、min_coverage及max_daily_missing_rate筛选，
+   不合格日期不参与后续阈值和漂移分析，并从后续预期网格中排除，避免被重新当样本带回。
+   参考段从首个通过日期起算，仍是日历长度，不把分散日期压缩为连续时间。
+5. 新增`quality.csv`（目标及组成分路整段检查）、`quality_daily.csv`（逐日检查），
+   manifest记录实际门槛、合格/剔除日期、失败原因和validator源码SHA；summary对质量失败明确提示未分析。
+
+这里只判断目标分路，不要求总线质量，不改生产day_gate/gate_scope；这些生产开关不能绕过分析门禁。
+不插值或裁负值来人为修复质量；负功率按base preprocess.allow_negative_power判定。
+正常完整全零日期不是自动质量失败（零编码真实性仍不能仅靠统计识别），也不以“有无漂移”决定数据合格。
+全范围门禁默认先于逐日过滤：若长缺口导致整段不达标，不会只拿少数好日继续分析。
+若要分析确有依据的连续可用时间段，应明确配置对应include/exclude后重新运行，不应事后删难样本追求好指标。
+旧analyze_data回传和历史报告不自动修改，不宣称旧结果已经通过新门禁。
+
+本机模式B验证（本轮未执行pytest/真实数据分析）：
+
+```powershell
+python -m pytest tests/test_target_drift.py -q
+```
