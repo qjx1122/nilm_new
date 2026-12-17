@@ -3519,3 +3519,11 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - status汇集全部阶段状态，保留质量失败/异常/跳过；metrics与daily逐行包含六项实际参数，区分model/split/metric_scope；daily汇集原metrics_daily及metrics_daily_chain。时间段表含配置范围与预测实际日期/完整日期列表，失败实际范围空白。整体SAE/R²不取日均值，链F1仍聚合混淆计数。
 - 参数化任务不再通过逐用户batch_status持久化文件收集状态：给子进程传隐藏内部结果目录，run_batch(write_reports=False)只执行用户任务并回传临时JSON，父进程统一报告，TemporaryDirectory自动清理；上下文finally恢复。原独立用户模型产物不删除，不改模型/定参算法，首用户前一次配置备份保持。
 - 改写报告fixture为6项，新增/增强批量CLI回归覆盖四文件唯一目录、隐藏状态回传抑制子报告、真实失败码；原参数/一次备份回归保留。AST六文件与diff检查通过；按模式B未执行pytest、训练或推理，不能称测试已通过。指南最新节已替换为现行四文件规范，本机命令见TUNING_GUIDE。
+
+## 2026-09-10 time_filters-single与data用户选择来源核查
+- 远程pull成功快进至3bade3d；静态读取run_batch_users.run_parameterized_batch、batch.run_batch、scan_root、list_user_keys及auto_run.ensure_user_config。未运行训练/推理/pytest，无功能变更。
+- 用户给定六项auto与save-config会进入参数化批量路径；stage=train且未传user-key时用户候选=sorted(set(list_user_keys(指定JSON)) | 扫描data/trains一级目录的用户键集合)。去重后按完整user_key字符串升序串行，不按JSON书写顺序、目录创建顺序或配置文件名。time_filters-single只是文件名，不代表单用户/白名单。
+- stage=infer只取data/infers扫描集合；stage=all取配置、trains、infers并集。显式user-key覆盖候选只处理该用户。数据均从对应data目录读取，JSON提供用户配置/目标通道/时间过滤等，不提供训练CSV本身。
+- 配置A/B而data/trains存在B/C，则依次尝试A/B/C；A缺数据报状态，B使用指定JSON配置，C会被auto入口补入指定JSON并使用默认target p1与默认时间范围，可能继续训练；不应把指定JSON当过滤白名单。缺总线/分路等目录扫描状态会记录，候选不等于训练成功。
+- 沙盒仓库没有configs/time_filters-single.json，因此不能列出该本机文件的实际用户数或训练名单，也不替用户创建该配置。若本机也缺文件会在加载时失败，不会自动回退time_filters.json。ensure_user_config部分日志硬编码time_filters.json字样，但实际读写的是命令传入路径；本命令写回的是time_filters-single.json。
+- 若只需一户，可显式加--user-key；若需仅配置文件中全部用户，当前批量命令无直接配置白名单开关，需后续修改或明确用户列表逐个调用，不能只删配置条目以为排除data额外用户。

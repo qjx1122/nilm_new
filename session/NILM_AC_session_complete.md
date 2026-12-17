@@ -538,3 +538,7 @@
 - 用户指定统一summary_YYYYMMDD_hhmmss目录四文件status/metrics/daily_metrics/data_periods，且不要逐用户批量状态文件。pull2540fdf已最新；共享writer改名并新增daily，各指标行附六项实际定参，时间表保留配置和实际覆盖。
 - 参数化子任务改为write_reports=False与临时JSON回传，父任务只写一套四CSV；独立用户模型产物保留，历史报告不清理，备份仍首用户前一次。秒级目录冲突原子递增，避免覆盖。
 - 六文件AST与diff检查，报告fixture6项及批量CLI回归已调整但未执行pytest/训练/推理；指南现行章节已替换，REPORT_TEST追加、STATUS同步。
+
+### 2026-09-10 配置文件与data扫描用户来源分析
+- 用户问指定time_filters-single的auto批量训练究竟按配置还是data选户。pull成功至3bade3d；代码确认train取配置与data/trains并集排序，infer扫描data/infers，all取三者并集；不是按JSON顺序或仅配置白名单。
+- 额外data用户会经auto ensure补默认配置并写入所传single路径；缺数据用户保留失败状态。single文件沙盒不存在，未猜测本机用户名单；只分析未修改选择逻辑、未运行模型/pytest。已追加REPORT_TEST、更新STATUS。

@@ -498,3 +498,8 @@
 - pull2540fdf后重构为outputs/batch/summary_YYYYMMDD_hhmmss/{batch_status.csv,batch_metrics.csv,batch_daily_metrics.csv,batch_data_periods.csv}，新任务只生成这一套汇总，不再逐户落批量状态CSV；旧历史产物不动。
 - 整体/每日指标逐行包含六项实际参数，训练按模型/split、推理按实际模型；状态含失败/跳过，时间范围配置/实际分离。子任务状态通过自动清理临时JSON回传，最终同步后统一读取产物，配置一次备份不变。
 - 报告与CLI回归已更新，AST/diff通过；pytest/训练/推理未执行，需本机模式B验证。
+
+### 2026-09-10 用户候选来源确认
+- pull至3bade3d；给定auto批量训练命令取指定JSON合法键与data/trains扫描键的并集，完整user_key排序，不是配置白名单。infer仅data/infers，all配置/两目录并集，显式user-key单户。
+- data额外用户可能被auto流程补写进指定JSON并按默认目标/时间尝试；time_filters-single文件名无特殊含义，日志部分time_filters.json字样不改变实际路径。仓库无该single文件，不推测本机名单。
+- 仅分析/文档，无训练/pytest/源码变更；细节见REPORT_TEST。
