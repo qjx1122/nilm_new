@@ -3492,3 +3492,11 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 ### 4. 最小诊断闭环（建议，未执行）
 先复用现有模型，按用户导出四类独立集合：实际fit行、同户独立日期验证、inner held组、outer held组；明确角色、时间行和样本数。分别记录raw功率、非负裁剪后、融合/gain/offset后最终功率；同一物理单位计算MAE/cap、MAE/mean(target)、有符号bias/mean(target)、SAE、R²，并拆on/off的整户分母贡献。由此区分“优化器未拟合”“日期迁移”“跨户迁移”“后策略改变输出”。标签仅用于对应集合事后诊断，不能成为推理特征或outer选模依据。
 若fit差且raw差，优先检查已存在账本的实际trainable参数、梯度/更新、epoch0到selected改变量和残差饱和比例；若fit好held差，才进入固定学习器的完整64维+功率私有无标签尺度条件单因素基础验证。保持状态入口完整冻结，不重新训练已完成对照，不同时修改loss/结构/阈值，不降低已声明明显改善门槛。
+
+## 2026-09-10 单用户模型批量训练命令核查
+- 远程pull：22c5c23已最新。静态阅读scripts/auto_run_steps2to5.py、scripts/run_batch_users.py、nilm/pipeline/batch.py和user_config.py；未运行训练/推理/pytest，未修改源码或用户配置。
+- 用户所示命令应为`python scripts/auto_run_steps2to5.py ...`（不是聊天Markdown链接）。该脚本不是自动遍历用户的批量入口：main中`--user-key`默认800080270733_4206673297219，step2_train始终向run_batch_users传`--user-key user_key`。不传user-key仍只跑默认733；逗号拼接或重复此参数不能当用户列表。
+- `--stage train`执行Step2训练及Step3窗口检查，不执行推理、Step4扫描或双链联合阈值定参。加`--save-config --force`时会调用训练侧收口写回：满足新产物/元数据条件后将显式auto所得参数写回原JSON并备份；不能当作无副作用的试跑。覆盖配置可先生成overlay，新用户还可能补写默认配置。force绕过_DONE，新训练产物写新时间戳目录。
+- 真正批量独立模型入口：`python scripts/run_batch_users.py --time-filter-config configs/time_filters.json --base-config configs/base_optimal.yaml --data-root data --output-root outputs --stage train --force`。显式base_optimal保持和auto入口一致；run_batch_users本身默认base为configs/default.yaml，直接换脚本但不带base会改变配置。
+- 不传user-key时，batch按训练扫描目录与合法配置用户键的并集顺序处理，逐户调用run_user_train；缺失数据、配置或质量失败记录状态，不代表每个用户一定训练成功。不是仅遍历配置白名单，也不是训练共享/pooled/V3模型。底层入口不支持auto_run那六个auto CLI参数或save-config；需用户配置预设auto，或外部循环逐户调用auto_run并显式user-key。
+- 若需保持原命令全部auto及写回语义，可在PowerShell对明确用户键数组foreach逐个调用auto_run，检查LASTEXITCODE失败即停。避免并行写同一time_filters.json；仅训练时定参来自训练侧，不包含infer联合收口。批量任务也应核对状态表与新_DONE，进程exit0并非全部用户成功的充分证据。

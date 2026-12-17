@@ -478,3 +478,8 @@
 - 澄清fit、同户验证、inner/outer held：full64_energy训练63角色SAE均0.00637、rMAE均0.01965、R²均0.95110，不能称训练整体拟合差；held幅值迁移仍差。此成绩不冒充正式Transformer训练指标。
 - 已分析点MSE/BCE与逐户SAE分母错位、bus cap非目标容量、冻结表示/有界修正、早停回滚/历史选模目标、瞬时采样均值信息损失及on/off误差抵消；区分代码事实、实录与待验证假设。详见REPORT_TEST最新节。
 - 建议先同模型分集合raw→final诊断，不自动训练或调参；保留状态效果及现有失败门槛。
+
+### 2026-09-10 单用户批量训练入口核查
+- pull22c5c23已最新；auto_run_steps2to5不传user-key仍仅默认733，不是全用户批量。
+- 真批量用run_batch_users（不传user-key），显式base_optimal保持原配置；若需六项auto+save-config原语义则串行循环auto_run并显式逐户键。train阶段不跑infer/扫描/双链联合定参，force+save-config会有配置写回副作用。
+- 详细边界见REPORT_TEST；仅静态审查，无源码/config变更，无训练/pytest。

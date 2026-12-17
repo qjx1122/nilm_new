@@ -520,3 +520,7 @@
 - 用户要求先pull再分析具体原因；从b93f2a2快进至远程e7ff25d，工作区原干净。阅读实际V3及已有训练/验证账本，标准库复算63训练角色SAE/rMAE/R²；未运行pytest、训练或推理。
 - 重点纠正“训练用户=训练样本”的混淆：当前外置full64_energy拟合指标很好，held差；原正式Transformer无完整fit回放，不能冒称同样结论。分析损失/指标分母、尺度条件、冻结/限幅、早停/选模、窗口信息与幅值/on-off误差；无单因果断言。
 - 专题追加REPORT_TEST，更新STATUS；仅文档变更，建议同模型四集合raw/final诊断，未实现新实验，后续不得自动重跑。
+
+### 2026-09-10 单用户模型批量命令确认
+- 用户问auto_run六项auto、stage train、save-config、force是否批量。pull22c5c23已最新；实际代码确认只跑默认733或显式单一user-key。底层run_batch_users省略user-key才是批量逐户独立训练，默认base与auto入口不同，必须提示。
+- 已记录batch扫描与配置并集、状态表/质量失败、train阶段范围和写回副作用；提供直接batch与串行逐户auto两种使用方式。只做静态分析，无实际训练/推理/pytest，无功能修改。
