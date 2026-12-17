@@ -1,0 +1,72 @@
+{
+  "input_files": {
+    "README.md": "7e4e360ce6336cbed22ff8f0e7524bab667f81a515580d5d3febb64e2ed06cb9",
+    "comparisons.csv": "ea1b4828613c03d65dee5c72b68fe413ab2d5ae44d0b8bad250e56116571c40d",
+    "daily.csv": "75fd55f5cc0c98e4c2282c1d47fee32760a65535010b6560931bad869c2cd212",
+    "gaps.csv": "0bc08aef3eae3ef38bffe92a459031436ff0a3d2339f5adc6a999f1975ecfec9",
+    "manifest.json": "327c695880af6c200f0d58df66e8d913ea64a0a732c891c042ecfd61318bb7a5",
+    "profiles.csv": "c1937d075d0c5a0e2ac7ea92a4a6b8fffdcb0c2a2d417ea2e2c30c680bed9777",
+    "status.csv": "7418dd6f5bdc283fb0631643bbfa18ef067744e630bb39e40407170dfa38ab35",
+    "summary.md": "e1d8fd60b4945890eae69a1e76a867bcef62c6d72088e711be3d102f67bf4eaf",
+    "windows.csv": "dd7598ea4321c386349d3b4d8a3ae1d13209e7171a923bdd7aedcc1054c319d0"
+  },
+  "row_counts": {
+    "daily": 1420,
+    "windows": 192,
+    "comparisons": 376,
+    "profiles": 5944,
+    "gaps": 72,
+    "status": 2
+  },
+  "users": [
+    {
+      "user_key": "800080252842_4206894986488",
+      "unique_target_comparisons": 94,
+      "reliable_target_reference": 11,
+      "reliable_target_previous": 8,
+      "daily_to_window_weighted_reconciliation": true,
+      "gap_conservation": true,
+      "single_component_marginal_duplicate_verified": true
+    },
+    {
+      "user_key": "800080252844_4206894986488",
+      "unique_target_comparisons": 94,
+      "reliable_target_reference": 10,
+      "reliable_target_previous": 7,
+      "daily_to_window_weighted_reconciliation": true,
+      "gap_conservation": true,
+      "single_component_marginal_duplicate_verified": true
+    }
+  ],
+  "source_checks": [
+    {
+      "manifest_path": "configs\\time_filters-single.json",
+      "local_path": "configs/time_filters-single.json",
+      "available": false,
+      "matches_after_LF_to_CRLF": null
+    },
+    {
+      "manifest_path": "configs\\base_optimal.yaml",
+      "local_path": "configs/base_optimal.yaml",
+      "available": true,
+      "matches_after_LF_to_CRLF": true
+    },
+    {
+      "manifest_path": "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\scripts\\analyze_target_drift.py",
+      "local_path": "scripts/analyze_target_drift.py",
+      "available": true,
+      "matches_after_LF_to_CRLF": true
+    },
+    {
+      "manifest_path": "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\nilm\\analysis\\target_drift.py",
+      "local_path": "nilm/analysis/target_drift.py",
+      "available": true,
+      "matches_after_LF_to_CRLF": true
+    }
+  ],
+  "limitations": [
+    "Private raw branch CSVs and time_filters-single.json not available; cannot independently recompute empirical KS/W1/PSI/JS or confirm zero-vs-missing encoding.",
+    "Audit uses standard-library arithmetic on uploaded aggregates; no training/inference/pytest.",
+    "Do not infer physical wiring, device identity, calibration changes or a precise change point hidden by the 231-day gap."
+  ]
+}

@@ -572,3 +572,8 @@
 ### 2026-09-10 batch_data_periods来源列统一
 - pull cfc7347已最新；按用户要求仅时间段表source改为output_dir相对路径，训练/推理预测文件明确，空来源与空表头一致。
 - 更新断言/指南/REPORT_TEST/STATUS，AST/diff检查，未运行pytest/训练推理，不改历史CSV。
+
+### 2026-09-10 用户2842/2844时序漂移回传
+- 用户指向output_tmp/analyze_data；pull876d920→b42675d新增九文件。读取全部回传，标准库复核日窗指标/缺口/比较门槛与差值，三源码base SHA经CRLF转换匹配。私有配置/原分路不可独立重算分布，未模型运行/pytest。
+- 识别231天共同空窗、target与单分路重复计数；2842需区分开启占比与六月幅值变化，2844关闭周相对参考差异不能当不断漂移、六月低覆盖不能判停机。互补日期现象非物理关系证据。
+- 生成reports/target_drift_2842_2844审计JSON及period/selected_windows两CSV，专题追加REPORT_TEST、STATUS更新；不重训/调阈值/删日期，后续优先真实逐点及模型split对齐而非猜测单因果。
