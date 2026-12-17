@@ -558,3 +558,8 @@
 ### 2026-09-10 source与param_source相对output_dir
 - 用户中止前次路径请求后明确相对路径；重新pull7b3b344已最新（前次只读无改动）。实现两表共同相对路径转换，补全overall raw/chain源文件，daily防止旧source覆盖；infer继承meta用../真实相对来源保留。
 - 更新fixture及指南，AST/diff检查，无pytest/训练/推理；其他表与历史CSV不动，专题/STATUS追加。
+
+### 2026-09-10 单用户模型输出清理工具
+- 用户中止初次请求后明确独立测试/清理脚本，需日期/具体时间、单/多用户、data全用户或配置名单。重新pull ea373b7已最新；实现独立cleanup_single_user_outputs.py及临时目录回归。
+- 默认只预览，执行需双确认；匹配实际输出时间戳与碰撞后缀，完整计划与删除前校验，拒绝危险根/链接，空名单无回退，不改训练链路或配置。提示删除训练产物可能破坏后续推理与旧引用。
+- 仅AST/diff检查，未运行pytest/训练/推理/实际删除。TUNING_GUIDE、REPORT_TEST、STATUS已更新。

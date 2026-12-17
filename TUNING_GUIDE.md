@@ -1050,3 +1050,57 @@ python -m pytest tests/test_batch_report.py tests/test_parameterized_batch_cli.p
 `meta.json;../../train/<训练运行目录>/meta.json`，不会把不同目录的同名meta.json合并丢失。
 路径统一使用`/`，支持Windows/POSIX；来源缺失或Windows跨盘无法表示相对路径时留空。
 不修改output_dir自身、状态/时间段表或历史CSV；六实际参数与评估数值不变。
+
+## 按运行日期/时间清理单用户模型产物（独立脚本）
+
+新增`scripts/cleanup_single_user_outputs.py`，仅清理
+`<output-root>/<user_key>/train|infer/YYYYMMDD_HHMMSS[_n]/`运行目录。
+**时间指输出目录名中的运行生成时间，不是CSV内的用户数据日期，也不是文件修改时间。**
+默认dry-run，仅列出候选；真正永久删除必须同时传`--execute --yes`。
+请先预览确认，停止相关训练/推理进程后再删除。删除不可恢复，不自动删关联推理或重建汇总。
+
+单用户指定日期（整天）：
+
+```powershell
+python scripts/cleanup_single_user_outputs.py --user-key 800080270733_4206673297219 --stage train --at 2026-09-10
+```
+
+精确时间点（秒），或指定多个用户/多个日期时间：
+
+```powershell
+python scripts/cleanup_single_user_outputs.py --user-key 800080270733_4206673297219 800080270712_4206880368269 --stage all --at 20260910_123456
+python scripts/cleanup_single_user_outputs.py --user-key 800080270733_4206673297219 --stage infer --at 2026-09-10 "2026-09-11 12:34:56"
+```
+
+按data目录用户批量选择（默认stage=all，取data/trains和data/infers用户并集；
+指定train或infer时只扫描对应数据根，不要求CSV完整；仅清理这些用户的输出，绝不删除data）：
+
+```powershell
+python scripts/cleanup_single_user_outputs.py --all-data-users --data-root data --output-root outputs --stage all --at 2026-09-10
+```
+
+仅按配置文件用户批量选择（data额外用户不参与，配置不修改、不备份）：
+
+```powershell
+python scripts/cleanup_single_user_outputs.py --config-users-only --time-filter-config configs/time_filters-single.json --stage train --at 2026-09-10
+```
+
+上述预览确认后，在同一命令末尾追加`--execute --yes`执行删除。
+三种用户选择方式互斥且必须指定一种；配置名单为空时不回退data。
+--at支持YYYY-MM-DD、YYYYMMDD、YYYYMMDD_HHMMSS、带引号的YYYY-MM-DD HH:MM:SS及T分隔时间；
+精确秒匹配同时包含同秒碰撞后缀目录（如20260910_123456_1），日期匹配整天。
+不支持通配符/默认删除全部历史，不处理latest、batch汇总目录或任意非时间戳目录。
+运行目录内已完成或失败产物都会删除，不以_DONE作为清理前提。
+
+安全边界：先校验完整计划，再逐目录删除前复查；拒绝目录层级中的符号链接/Windows reparse point、
+仓库根或其上级、data树及.git作为output-root。保留用户/stage父目录。
+清理训练产物会使后续推理缺失模型或改变latest选择；已有推理meta/批量汇总可能指向已删除产物，
+脚本不静默重写这些历史引用。失败继续处理后续目标并以非零退出；没有匹配目录则0项正常退出。
+
+本机模式B测试（测试仅操作pytest tmp_path临时目录，不触碰真实outputs）：
+
+```powershell
+python -m pytest tests/test_cleanup_single_user_outputs.py -q
+```
+
+本轮沙盒仅语法/diff检查，没有执行清理、pytest、训练或推理。

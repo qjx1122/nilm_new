@@ -519,3 +519,7 @@
 ### 2026-09-10 指标来源相对路径
 - pull7b3b344；两张指标表source和param_source均相对本行output_dir，overall明确补充评估文件来源；跨目录训练meta保留../而不只剩文件名，路径/分隔。
 - 来源缺失/跨盘不可表示时空白；不改实际参数/指标/其他两表。回归用例已更新，AST/diff检查，无pytest或模型运行。
+
+### 2026-09-10 单用户产物按时间清理脚本
+- pull ea373b7已最新；新增cleanup_single_user_outputs.py，支持日期或精确秒、单/多用户、data用户或配置用户批量、train/infer/all。默认dry-run，删除需--execute --yes。
+- 严格时间戳目录/链接与危险根保护，保留data/配置/父目录/批量汇总；本轮未执行删除。新增临时目录回归及指南，AST/diff通过，pytest与模型均未运行。
