@@ -533,3 +533,8 @@
 - 用户要求pull并汇总全部训练/推理状态、指标、数据时间段和六项自动定参值。pull42dbd36已最新；实现共享只读报告模块，接普通batch与参数化最终收口，保留每用户阶段状态及精确产物来源。
 - 三表：summary、model_metrics、data_periods；区分原始/链口径、train/val/test/infer、请求auto与resolved值，无标签/失败不造指标，resume标记；链计数聚合不平均日级指标，日期列表保留不连续事实。保持首用户前一次备份，不改模型算法。
 - 新增5项fixture测试但按模式B未执行pytest/训练/推理；AST与diff检查，指南本机命令和报告/STATUS已追加。
+
+### 2026-09-10 批量四文件汇总重做
+- 用户指定统一summary_YYYYMMDD_hhmmss目录四文件status/metrics/daily_metrics/data_periods，且不要逐用户批量状态文件。pull2540fdf已最新；共享writer改名并新增daily，各指标行附六项实际定参，时间表保留配置和实际覆盖。
+- 参数化子任务改为write_reports=False与临时JSON回传，父任务只写一套四CSV；独立用户模型产物保留，历史报告不清理，备份仍首用户前一次。秒级目录冲突原子递增，避免覆盖。
+- 六文件AST与diff检查，报告fixture6项及批量CLI回归已调整但未执行pytest/训练/推理；指南现行章节已替换，REPORT_TEST追加、STATUS同步。

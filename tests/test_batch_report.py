@@ -1,8 +1,10 @@
-"""Read-only reporting fixtures: no training or model inference."""
+"""Four-file reporting fixtures; no training or inference."""
 import csv
 import json
 
-from nilm.pipeline.batch_report import write_batch_report
+from nilm.pipeline.batch_report import write_batch_report, create_summary_dir, PARAMS
+
+FILES = {"batch_status.csv", "batch_metrics.csv", "batch_daily_metrics.csv", "batch_data_periods.csv"}
 
 
 def dump(path, value):
@@ -23,8 +25,10 @@ def artifact(tmp_path):
          "split_decision": {"resolved_mode": "auto_blocks"}})
     (out / "metrics_by_split.csv").write_text(
         "model,split,f1,sae\nridge,train,0.95,0.1\nridge,test,0.8,0.2\nother,test,0.9,0.3\n")
+    (out / "metrics_daily.csv").write_text(
+        "model,split,date,n_points,f1,sae\nridge,test,2025-01-03,96,0.8,0.2\n")
     (out / "metrics_daily_chain.csv").write_text(
-        "model,split,tp,fp,fn,tn\nridge,test,1,1,0,1\nridge,test,9,0,9,1\n")
+        "model,split,date,tp,fp,fn,tn\nridge,test,2025-01-03,1,1,0,1\nridge,test,2025-01-05,9,0,9,1\n")
     pred = out / "predictions"
     pred.mkdir()
     (pred / "train_predictions.csv").write_text(
@@ -33,79 +37,106 @@ def artifact(tmp_path):
     return out
 
 
-def test_train_summary_models_periods_and_resolved_params(tmp_path):
+def test_four_files_train_daily_metrics_and_resolved_params(tmp_path):
     out = artifact(tmp_path)
-    report = tmp_path / "report"
+    report = create_summary_dir(tmp_path / "outputs")
     write_batch_report(report, [dict(user_key="u", mode="train", status="OK", output_dir=str(out))])
-    summary = rows(report / "batch_summary.csv")[0]
-    assert summary["raw_f1"] == "0.8"
-    assert summary["raw_sae"] == "0.2"
-    assert abs(float(summary["chain_f1"]) - 20 / 30) < 1e-10
-    assert summary["split_strategy"] == "auto_blocks"
-    assert summary["decision_thr_w"] == "25"
-    assert summary["test_start"] == "2025-01-03 00:00:00"
-    assert summary["test_rows"] == "2"
+    assert {p.name for p in report.iterdir()} == FILES
+    metrics = rows(report / "batch_metrics.csv")
+    assert len(metrics) == 4
+    test = next(r for r in metrics if r["model"] == "ridge" and r["split"] == "test" and r["metric_scope"] == "raw_on_thr")
+    assert test["f1"] == "0.8" and test["sae"] == "0.2"
+    chain = next(r for r in metrics if r["metric_scope"] == "decision+runs")
+    assert abs(float(chain["f1"]) - 20 / 30) < 1e-10
+    daily = rows(report / "batch_daily_metrics.csv")
+    assert len(daily) == 3
+    for entry in metrics + daily:
+        assert all(entry[p] != "" for p in PARAMS)
+        assert entry["split_strategy"] == "auto_blocks"
+        assert entry["decision_thr_w"] == "25"
     periods = rows(report / "batch_data_periods.csv")
+    assert periods[1]["rows"] == "2"
     assert json.loads(periods[1]["dates_json"]) == ["2025-01-03", "2025-01-05"]
-    assert len(rows(report / "batch_model_metrics.csv")) == 4
 
 
-def test_failed_does_not_read_historical_metrics_and_skip_does(tmp_path):
+def test_all_statuses_failure_not_old_metrics_resume_explicit(tmp_path):
     out = artifact(tmp_path)
     report = tmp_path / "report"
-    write_batch_report(report, [dict(user_key="u", mode="train", status=status, output_dir=str(out))
-                               for status in ("FAILED", "SKIPPED_RESUME")])
-    failed, reused = rows(report / "batch_summary.csv")
-    assert failed["raw_f1"] == ""
+    write_batch_report(report, [dict(user_key=key, mode="train", status=status, output_dir=str(out))
+                               for key, status in (("failed", "FAILED"), ("skip", "SKIPPED_RESUME"))])
+    failed, reused = rows(report / "batch_status.csv")
     assert failed["evaluation_status"] == "NOT_COMPLETED"
     assert reused["artifact_reused"] == "True"
-    assert reused["raw_f1"] == "0.8"
+    assert all(r["user_key"] == "skip" for r in rows(report / "batch_metrics.csv"))
+    assert rows(report / "batch_data_periods.csv")[0]["start"] == ""
 
 
-def test_infer_without_labels_uses_linked_training_split(tmp_path):
+def test_infer_metrics_daily_and_linked_train_parameters(tmp_path):
     train = artifact(tmp_path)
     out = tmp_path / "infer"
     dump(out / "meta.json", {"model": "ridge", "train_dir": str(train), "on_thr_w": 10,
          "decision_thr_w": 22, "post_min_on": 1, "post_fill_short_off": 0, "pbus_mode": "raw"})
-    (out / "predictions").mkdir()
-    (out / "predictions" / "inference_result.csv").write_text(
-        "timestamp,target\n2025-06-01 00:00:00,\n")
+    dump(out / "offline_metrics.json", {"f1": {"macro": .8}, "sae": {"macro": .2}})
+    (out / "metrics_daily.csv").write_text("date,n_points,f1,sae\n2025-06-01,96,0.8,0.2\n")
     report = tmp_path / "report"
     write_batch_report(report, [dict(user_key="u", mode="infer", status="OK", output_dir=str(out))])
-    summary = rows(report / "batch_summary.csv")[0]
-    assert summary["split_strategy"] == "auto_blocks"
-    assert summary["decision_thr_w"] == "22"
-    assert summary["raw_f1"] == ""
-    assert summary["evaluation_status"] == "NO_METRICS_OR_LABELS"
-    assert summary["infer_labeled_rows"] == "0"
+    for entry in rows(report / "batch_metrics.csv") + rows(report / "batch_daily_metrics.csv"):
+        assert entry["model"] == "ridge" and entry["split"] == "infer"
+        assert entry["split_strategy"] == "auto_blocks"
+        assert entry["decision_thr_w"] == "22"
+        assert entry["post_fill_short_off"] == "0"
 
 
-def test_corrupt_artifact_isolated_and_empty_header(tmp_path):
+def test_corrupt_and_empty_always_four_files(tmp_path):
     out = tmp_path / "bad"
     out.mkdir()
     (out / "meta.json").write_text("bad json")
     report = tmp_path / "report"
     write_batch_report(report, [dict(user_key="u", mode="train", status="OK", output_dir=str(out)),
                                dict(user_key="v", mode="train", status="FAILED")])
-    summaries = rows(report / "batch_summary.csv")
+    summaries = rows(report / "batch_status.csv")
     assert "JSONDecodeError" in summaries[0]["report_warning"]
     assert len(summaries) == 2
-    write_batch_report(tmp_path / "empty", [])
-    assert rows(tmp_path / "empty" / "batch_summary.csv") == []
+    empty = tmp_path / "empty"
+    write_batch_report(empty, [])
+    assert {p.name for p in empty.iterdir()} == FILES
+    for path in empty.iterdir():
+        assert rows(path) == []
 
 
-def test_infer_export_states_fallback_excludes_invalid_days(tmp_path):
+def test_unlabeled_infer_and_state_fallback_excludes_days(tmp_path):
     out = tmp_path / "infer"
     dump(out / "meta.json", {"model": "ridge", "decision_thr_w": 20})
     dump(out / "excluded_days.json", {"excluded_days": ["2025-06-02"]})
     (out / "predictions").mkdir()
-    (out / "predictions" / "inference_result.csv").write_text(
+    prediction = out / "predictions" / "inference_result.csv"
+    prediction.write_text("timestamp,target,target_state,pred_state\n2025-06-01 00:00:00,,,0\n")
+    report = tmp_path / "report"
+    status = dict(user_key="u", mode="infer", status="OK", output_dir=str(out))
+    write_batch_report(report, [status])
+    assert rows(report / "batch_metrics.csv") == []
+    assert rows(report / "batch_daily_metrics.csv") == []
+    assert rows(report / "batch_status.csv")[0]["evaluation_status"] == "NO_METRICS_OR_LABELS"
+    prediction.write_text(
         "timestamp,target,target_state,pred_state\n"
         "2025-06-01 00:00:00,10,1,1\n2025-06-01 00:15:00,0,0,1\n"
         "2025-06-02 00:00:00,10,1,0\n2025-06-03 00:00:00,,,0\n")
-    report = tmp_path / "report"
-    write_batch_report(report, [dict(user_key="u", mode="infer", status="OK", output_dir=str(out))])
-    summary = rows(report / "batch_summary.csv")[0]
-    assert abs(float(summary["chain_f1"]) - 2 / 3) < 1e-10
-    assert summary["infer_labeled_rows"] == "2"
-    assert summary["raw_f1"] == ""
+    write_batch_report(report, [status])
+    assert abs(float(rows(report / "batch_metrics.csv")[0]["f1"]) - 2 / 3) < 1e-10
+    assert rows(report / "batch_data_periods.csv")[0]["labeled_rows"] == "2"
+
+
+def test_summary_directory_same_second_no_overwrite(tmp_path, monkeypatch):
+    from datetime import datetime
+    from nilm.pipeline import batch_report
+
+    class FixedDateTime:
+        @staticmethod
+        def now():
+            return datetime(2026, 9, 10, 12, 34, 56)
+
+    monkeypatch.setattr(batch_report, "datetime", FixedDateTime)
+    first = create_summary_dir(tmp_path)
+    second = create_summary_dir(tmp_path)
+    assert first.name == "summary_20260910_123456"
+    assert second.name == "summary_20260910_123457"

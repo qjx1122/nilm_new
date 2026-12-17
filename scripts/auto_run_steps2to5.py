@@ -53,6 +53,7 @@ def _write_overlay(tf_path: Path, cfg: dict, user_key: str) -> Path:
     overlay.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
     return overlay
 
+_batch_child_options = ContextVar("single_user_batch_child_options", default=())
 _batch_backup = ContextVar("single_user_batch_backup", default=None)
 
 
@@ -200,6 +201,7 @@ def step2_train(user_key, tf, base, data_root, out_root, force, no_resume=False)
            "--user-key", user_key, "--stage", "train"]
     if force: cmd.append("--force")
     if no_resume: cmd.append("--no-resume")
+    cmd.extend(_batch_child_options.get())
     sh(cmd)
     outs = sorted((out_root / user_key / "train").glob("*/_DONE")) if (out_root/user_key/"train").exists() else []
     if outs:
@@ -229,6 +231,7 @@ def step5_infer(user_key, tf, base, data_root, out_root, force, no_resume=False)
            "--user-key", user_key, "--stage", "infer"]
     if force: cmd.append("--force")
     if no_resume: cmd.append("--no-resume")
+    cmd.extend(_batch_child_options.get())
     try:
         sh(cmd)
     except SystemExit as e:

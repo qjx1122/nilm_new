@@ -59,7 +59,8 @@ def run_batch(time_filter_config_path: str | Path,
               stages: tuple[str, ...] = ("train", "infer"),
               user_keys: list[str] | None = None,
               resume: bool = True,
-              force: bool = False) -> dict:
+              force: bool = False,
+              write_reports: bool = True) -> dict:
     """批量（或单用户）执行入口。返回 {'batch_dir','status_csv','rows'}。
 
     force=True：强制重新训练/推理——忽略已完成产物（``_DONE``）重新执行，
@@ -75,12 +76,8 @@ def run_batch(time_filter_config_path: str | Path,
     random.seed(seed)
     np.random.seed(seed)
 
-    batch_dir = output_root / "batch" / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    batch_dir.mkdir(parents=True, exist_ok=True)
-    (batch_dir / "time_filter_config.json").write_text(
-        Path(time_filter_config_path).read_text(encoding="utf-8"), encoding="utf-8")
-    (batch_dir / "base_config.yaml").write_text(
-        yaml.safe_dump(base_cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    from nilm.pipeline.batch_report import create_summary_dir, write_batch_report
+    batch_dir = create_summary_dir(output_root) if write_reports else None
 
     if force:
         log.info("强制重跑模式（--force）：忽略已完成产物，全部重新训练/推理")
@@ -151,12 +148,8 @@ def run_batch(time_filter_config_path: str | Path,
         table = pd.DataFrame([asdict(r) for r in rows])[STATUS_COLUMNS]
     else:
         table = pd.DataFrame(columns=STATUS_COLUMNS)
-    from nilm.pipeline.batch_report import write_batch_report
-    summary_csv = write_batch_report(batch_dir, [asdict(r) for r in rows], tcfg)
-    log.info("用户指标/时间段/定参汇总 -> %s", summary_csv)
-    status_csv = batch_dir / "batch_status.csv"
-    table.to_csv(status_csv, index=False, encoding="utf-8")
+    status_csv = write_batch_report(batch_dir, [asdict(r) for r in rows], tcfg) if write_reports else ""
     ok_n = int((table["status"] == Status.OK).sum()) if not table.empty else 0
     log.info("批量执行完成：%d 行，OK %d，状态表 -> %s", len(table), ok_n, status_csv)
-    return {"summary_csv": summary_csv, "batch_dir": str(batch_dir), "status_csv": str(status_csv), "rows": rows,
+    return {"batch_dir": str(batch_dir) if batch_dir else "", "status_csv": str(status_csv), "rows": rows,
             "summary": table["status"].value_counts().to_dict() if not table.empty else {}}

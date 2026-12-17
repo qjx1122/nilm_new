@@ -914,9 +914,8 @@ python scripts/run_batch_users.py `
 - 显式auto写回仍要求同时`--save-config --force`；`--no-resume`不等同该写回授权。
   未传的参数沿用用户配置。auto执行期间仍可能生成overlay；新用户默认补配置沿用单用户行为。
 - `--stage train`只训练及窗口检查，不推理、不执行双链联合定参/独立阈值扫描。
-- 用户异常隔离，继续后续用户；参数化批量输出`outputs/parameterized_batch_<ts>.csv`，
-  任一异常或缺少完成产物返回非零。force/no-resume检查新_DONE，旧_DONE不能掩盖重跑失败。
-  子任务仍保留原批量状态表供定位质量失败。
+- 用户异常隔离，继续后续用户；统一输出位置与四文件契约见下节，不再生成逐户批量状态表。
+  参数化批量任一异常或阶段失败返回非零；force/no-resume不会用旧_DONE掩盖重跑失败。
 
 本机模式B验证（沙盒未执行pytest或模型训练）：
 
@@ -927,39 +926,53 @@ python -m pytest tests/test_parameterized_batch_cli.py tests/test_batch.py tests
 新增测试以mock隔离训练，覆盖参数传递、原配置仅备份一次且跨用户累积更新、异常隔离、
 no-resume不冒充force、旧入口兼容、非法参数、旧_DONE不掩盖失败。测试结果需以本机实录为准。
 
-## 批量训练/推理统一汇总（状态、指标、时间段、六项定参）
+## 批量训练/推理统一四文件汇总（当前契约）
 
-`run_batch_users.py --stage train|infer|all`的普通批量与参数化批量均自动输出以下表格，
-无需新增参数。原有状态表保留，训练/模型选择/推理算法不变。
+`run_batch_users.py --stage train|infer|all`的普通批量与参数化批量均自动输出，
+不需新增汇总开关。每次任务只生成一套四个CSV，位于：
+
+```text
+outputs/batch/summary_YYYYMMDD_hhmmss/
+  batch_status.csv
+  batch_metrics.csv
+  batch_daily_metrics.csv
+  batch_data_periods.csv
+```
+
+自定义output-root时使用`<output-root>/batch/summary_.../`。
+同秒启动的任务通过原子目录预留递增秒值，避免覆盖，目录名称仍保持上述格式。
+历史已有输出不删除，但新任务不再生成`batch_summary.csv`、`batch_model_metrics.csv`、
+`parameterized_batch_*.csv`或逐个用户的批量状态CSV。
 
 | 文件 | 内容 |
 |---|---|
-| `batch_summary.csv` | 每用户×阶段一行：状态、错误原因、精确产物目录、所选模型、评估可用性、六项实际参数及请求/配置/来源、主模型test或infer指标 |
-| `batch_model_metrics.csv` | 全部已导出模型×train/val/test或infer×指标口径的长表 |
-| `batch_data_periods.csv` | 预测产物中每split的实际起止时间、行数、有效标签行数及完整日期列表（不把不连续日期伪装连续区间） |
-
-普通批量位置：`outputs/batch/<时间戳>/`；参数化批量最终汇总：
-`outputs/batch/parameterized_<时间戳>/`。日志打印`batch_summary.csv`路径。
-参数化模式的子任务表是中间记录，最终表在各用户自动定参/同步结束后读取产物。
-旧的`parameterized_batch_<ts>.csv`调用状态表继续保留。
+| `batch_status.csv` | 所有用户×请求阶段的状态、错误原因、精确产物目录、所选模型、评估可用性和报告警告；异常、质量失败及resume跳过均保留 |
+| `batch_metrics.csv` | 所有用户整体模型评估：model、train/val/test或infer、metric_scope、指标、六项实际参数及其请求/配置/来源 |
+| `batch_daily_metrics.csv` | 所有用户每日模型评估：model、split、date、n_points、metric_scope、指标和同样六项参数 |
+| `batch_data_periods.csv` | 每用户每split使用的实际起止时间、行数、有效标签行数、完整日期列表、配置时间范围 |
 
 六项参数列：`on_thr_w`、`decision_thr_w`、`post_min_on`、
-`post_fill_short_off`、`pbus_mode`、`split_strategy`。
-其中split_strategy读取`split_decision.resolved_mode`，不只显示auto；推理的切分模式
-来自其meta中明确链接的训练产物（推理本身不重新切训练集）。请求值在`*_requested`，
-归档配置值在`*_configured`，取值来源在`*_source`；源信息缺失留空。
-不同模型阈值/游程映射另存JSON列，不声称全模型同一参数。
+`post_fill_short_off`、`pbus_mode`、`split_strategy`。整体和每日指标表每行均包含这些列。
+其中split_strategy优先读取`split_decision.resolved_mode`，不只显示auto；
+推理从其meta明确链接的训练产物读取该字段，因为推理本身不重新划分训练集。
+请求值在`*_requested`，归档配置值在`*_configured`，来源在`*_source`；缺失的值不伪造。
+每日原表若显式记录了某参数，优先保留该行实际值。
 
-- `raw_*`为已有评估产物的功率阈值能力口径；`chain_*`为最终导出状态的判决链口径。
-  主表训练指标取所选模型test，不把train指标或全模型均值冒充test。
-- 判决链F1优先聚合日级TP/FP/FN/TN；旧日表无计数时用导出target_state/pred_state，
-  并遵循infer excluded_days。绝不直接平均日级F1/SAE/R²。
-- 配置时间范围在`configured_periods`；实际范围来自预测产物，不扫描原始CSV、不重跑模型。
-  labeled_rows按target非空及已导出无效天过滤统计，不等同所有原始采样点数。
-- 无标签推理不虚构评估值；未导出某指标也留空。失败用户保留状态、评估留空，不查找旧成功结果。
-  断点续跑可展示复用结果，但标记`artifact_reused`并明确目录；汇总读取异常记`report_warning`。
-- 参数化汇总保留每阶段底层状态，并另列`orchestration_status/message`，区分模型完成与后续收口失败。
-- 用户数据/模型产物只读，汇总不触发额外配置备份，首用户前仅备份一次的约定保持不变。
+- `metric_scope=raw_on_thr`表示功率阈值能力口径；`decision+runs`表示最终判决链口径。
+  附带的六项值用于标识本次运行配置，不表示raw评估应用了游程后处理。
+- 整体指标读取现有整体评估文件，不用日级指标均值替代SAE/R²。
+  整体链F1按日级TP/FP/FN/TN汇总；无计数时用导出状态，并遵循infer excluded_days。
+- 每日指标直接汇集`metrics_daily.csv`和`metrics_daily_chain.csv`，不重新训练或推理。
+  训练包含全部已导出模型的train/val/test，推理使用该用户实际运行模型。
+- 无标签推理不虚构评估值；缺少日级产物则没有该用户的日级指标行，其状态仍在状态表中。
+  失败任务不读历史成功指标；断点续跑明确标记复用及来源。
+- 配置时间段与实际预测覆盖范围分开；完整日期列表保留中间断档事实。
+  失败或无预测文件仍在时间段表保留用户/阶段及可取得的配置时间段，实际日期留空。
+- 参数化任务的子进程只通过自动清理的临时JSON回传状态，不落逐用户批量报告。
+  在自动定参/同步完成后统一读取最终产物；临时文件不会留在四文件目录中。
+  `orchestration_status/message`另记后续收口异常，不掩盖已完成阶段的真实状态。
+- 原有逐用户模型、预测及评估产物仍保留；本次只统一批量汇总，不改训练/推理算法。
+  配置仍在首个用户前仅备份一次，汇总不增加备份。
 
 本机模式B回归验证（本轮沙盒未执行pytest/训练/推理）：
 
@@ -967,7 +980,7 @@ no-resume不冒充force、旧入口兼容、非法参数、旧_DONE不掩盖失�
 python -m pytest tests/test_batch_report.py tests/test_parameterized_batch_cli.py tests/test_batch.py -q
 ```
 
-推理示例（使用原配置）：
+批量推理示例：
 
 ```powershell
 python scripts/run_batch_users.py --time-filter-config configs/time_filters.json --base-config configs/base_optimal.yaml --stage infer --force

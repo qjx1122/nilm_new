@@ -3513,3 +3513,9 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - 链F1按日级计数汇总，缺计数时从导出状态（不是四舍五入功率重判）聚合，并应用infer excluded_days；不平均日级F1/SAE/R²。失败不借历史指标，resume明确标记复用；坏产物汇总warning隔离，空任务输出表头。
 - 参数化模式回收本轮子任务batch_status，获取真实质量失败/跳过及精确目录，最终报告在同步后读取；stage=all纳入infer扫描用户。batch目录增加微秒避免串行子任务同秒覆盖，普通任务扫描错误仅记录请求阶段；不改模型和定参策略，一次备份约定保持。
 - 新增tests/test_batch_report.py五项无训练fixture测试，覆盖训练模型分层指标、实际日期和resolved参数、失败/复用、无标签推理及训练链接、坏产物隔离/空表、导出状态回退与排除天。仅AST语法及git diff --check，未运行pytest/训练/推理。TUNING_GUIDE附本机验证/推理命令。
+
+## 2026-09-10 批量汇总重构为统一目录四文件契约
+- pull2540fdf已最新。按用户明确要求，新任务只生成outputs/batch/summary_YYYYMMDD_hhmmss下batch_status.csv、batch_metrics.csv、batch_daily_metrics.csv、batch_data_periods.csv四文件。普通/参数化/train/infer/all共用writer，不再生成旧summary/model_metrics/parameterized调用CSV；历史文件不清理。秒级目录原子预留，冲突递增秒值不覆盖。
+- status汇集全部阶段状态，保留质量失败/异常/跳过；metrics与daily逐行包含六项实际参数，区分model/split/metric_scope；daily汇集原metrics_daily及metrics_daily_chain。时间段表含配置范围与预测实际日期/完整日期列表，失败实际范围空白。整体SAE/R²不取日均值，链F1仍聚合混淆计数。
+- 参数化任务不再通过逐用户batch_status持久化文件收集状态：给子进程传隐藏内部结果目录，run_batch(write_reports=False)只执行用户任务并回传临时JSON，父进程统一报告，TemporaryDirectory自动清理；上下文finally恢复。原独立用户模型产物不删除，不改模型/定参算法，首用户前一次配置备份保持。
+- 改写报告fixture为6项，新增/增强批量CLI回归覆盖四文件唯一目录、隐藏状态回传抑制子报告、真实失败码；原参数/一次备份回归保留。AST六文件与diff检查通过；按模式B未执行pytest、训练或推理，不能称测试已通过。指南最新节已替换为现行四文件规范，本机命令见TUNING_GUIDE。

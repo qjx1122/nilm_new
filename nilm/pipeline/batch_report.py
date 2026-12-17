@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
+from datetime import datetime, timedelta
 from pathlib import Path
 
 PARAMS = ("on_thr_w", "decision_thr_w", "post_min_on", "post_fill_short_off",
@@ -34,8 +35,22 @@ def _write(path, rows, required):
         writer.writerows(rows)
 
 
+def create_summary_dir(output_root):
+    """Reserve one second-resolution directory without overwriting another run."""
+    root = Path(output_root) / "batch"
+    root.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().replace(microsecond=0)
+    while True:
+        path = root / ("summary_" + stamp.strftime("%Y%m%d_%H%M%S"))
+        try:
+            path.mkdir()
+            return path
+        except FileExistsError:
+            stamp += timedelta(seconds=1)
+
+
 def write_batch_report(directory, statuses, config=None):
-    """One summary row per user/stage; detailed model/split metrics and date coverage.
+    """Four files: statuses, overall metrics, daily metrics and data coverage.
 
     Only exact output_dir from this invocation is read. Failed rows never acquire
     historical metrics. SKIPPED_RESUME explicitly reports the reused artifact.
@@ -43,12 +58,14 @@ def write_batch_report(directory, statuses, config=None):
     """
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    summaries, metrics, ranges = [], [], []
+    summaries, metrics, daily_metrics, ranges = [], [], [], []
     for item in statuses:
         row = dict(item)
         key, mode = row.get("user_key", ""), row.get("mode", "")
-        common = {k: row.get(k, "") for k in ("user_key", "mode", "status", "output_dir")}
+        row.setdefault("user_id", key.rsplit("_", 1)[-1])
+        common = {k: row.get(k, "") for k in ("user_id", "user_key", "mode", "status", "output_dir")}
         notes = []
+        range_start = len(ranges)
         row["evaluation_status"] = "REPORT_INCOMPLETE"
         try:
             cfg = {}
@@ -104,7 +121,17 @@ def write_batch_report(directory, statuses, config=None):
                 if entry.get("model") == model and entry.get("split") == ("test" if mode == "train" else "infer"):
                     for name in METRICS:
                         row["raw_" + name] = entry.get(name, "")
-            metrics.extend(detail)
+            params = {name: row.get(name, "") for param in PARAMS
+                      for name in (param, param + "_requested", param + "_configured", param + "_source")}
+            params["training_artifact"] = row.get("training_artifact", "")
+            for entry in detail:
+                metrics.append({**params, **entry})
+            for filename, scope in (("metrics_daily.csv", "raw_on_thr"),
+                                    ("metrics_daily_chain.csv", "decision+runs")):
+                for entry in _csv(out / filename):
+                    daily_metrics.append({**common, **params, "model": model or "",
+                                          "split": mode, "metric_scope": scope,
+                                          "source": str(out / filename), **entry})
             row["evaluation_status"] = "AVAILABLE" if detail else "NO_METRICS_OR_LABELS"
             # Aggregate confusion counts, never average daily F1/SAE/R2.
             groups = {}
@@ -137,6 +164,8 @@ def write_batch_report(directory, statuses, config=None):
                                                          dict.fromkeys(("tp", "fp", "fn", "tn"), 0.))
                                 bucket = ("tp" if actual else "fp") if predicted else ("fn" if actual else "tn")
                                 sums[bucket] += 1
+            if groups:
+                row["evaluation_status"] = "AVAILABLE"
             for (name, split), counts in groups.items():
                 tp, fp, fn, tn = [counts[k] for k in ("tp", "fp", "fn", "tn")]
                 precision = tp / (tp + fp) if tp + fp else (1. if not fn else 0.)
@@ -145,7 +174,7 @@ def write_batch_report(directory, statuses, config=None):
                          **counts, "precision": precision, "recall": recall,
                          "f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.,
                          "accuracy": (tp + tn) / (tp + fp + fn + tn) if tp + fp + fn + tn else ""}
-                metrics.append(chain)
+                metrics.append({**params, **chain})
                 if name == model and split == ("test" if mode == "train" else "infer"):
                     row.update({"chain_" + k: chain[k] for k in ("f1", "precision", "recall", "accuracy")})
             prediction = out / "predictions" / ("train_predictions.csv" if mode == "train" else "inference_result.csv")
@@ -175,13 +204,23 @@ def write_batch_report(directory, statuses, config=None):
         except Exception as exc:
             notes.append(f"{type(exc).__name__}: {exc}")
         finally:
+            # Include configured periods even if the task failed before prediction export.
+            if len(ranges) == range_start:
+                ranges.append({**common, "split": mode, "start": "", "end": "", "rows": "",
+                               "labeled_rows": "", "dates_json": "", "source": ""})
+            for coverage_row in ranges[range_start:]:
+                coverage_row["configured_periods"] = row.get("configured_periods", "")
             row["report_warning"] = "; ".join(notes)
             summaries.append(row)
-    _write(directory / "batch_summary.csv", summaries,
-           ["user_key", "mode", "status", "message", "output_dir", "model", "evaluation_status",
-            *PARAMS, *["raw_" + name for name in METRICS], "chain_f1", "report_warning"])
-    _write(directory / "batch_model_metrics.csv", metrics,
-           ["user_key", "mode", "status", "output_dir", "model", "split", "metric_scope", *METRICS])
+    status_fields = ["user_id", "user_key", "mode", "status", "message", "output_dir", "finished_at",
+                     "orchestration_status", "orchestration_message", "artifact_reused",
+                     "model", "evaluation_status", "report_warning"]
+    _write(directory / "batch_status.csv",
+           [{key: row.get(key, "") for key in status_fields} for row in summaries], status_fields)
+    _write(directory / "batch_metrics.csv", metrics,
+           ["user_key", "mode", "status", "output_dir", "model", "split", "metric_scope", *PARAMS, *METRICS])
+    _write(directory / "batch_daily_metrics.csv", daily_metrics,
+           ["user_key", "mode", "status", "output_dir", "model", "split", "date", "metric_scope", *PARAMS, *METRICS])
     _write(directory / "batch_data_periods.csv", ranges,
-           ["user_key", "mode", "status", "output_dir", "split", "start", "end", "rows", "labeled_rows", "dates_json"])
-    return str(directory / "batch_summary.csv")
+           ["user_key", "mode", "status", "output_dir", "split", "start", "end", "rows", "labeled_rows", "dates_json", "configured_periods"])
+    return str(directory / "batch_status.csv")

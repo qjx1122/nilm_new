@@ -48,6 +48,12 @@ def test_forward_and_backup_once(tmp_path, monkeypatch):
             assert flag in call
     assert all(v["visited"] for v in json.loads(cfg.read_text()).values())
     assert single._batch_backup.get() is None
+    assert single._batch_child_options.get() == ()
+    summaries = list((tmp_path / "out" / "batch").iterdir())
+    assert len(summaries) == 1 and summaries[0].name.startswith("summary_")
+    assert {p.name for p in summaries[0].iterdir()} == {
+        "batch_status.csv", "batch_metrics.csv", "batch_daily_metrics.csv", "batch_data_periods.csv"}
+    assert not list((tmp_path / "out").glob("parameterized_batch_*.csv"))
 
 
 def test_failure_isolated_and_no_resume_not_force(tmp_path, monkeypatch):
@@ -94,3 +100,44 @@ def test_existing_done_cannot_hide_failed_forced_run(tmp_path, monkeypatch):
         (old / "_DONE").touch()
     monkeypatch.setattr(single, "main", lambda args: 0)
     assert batch.main(argv + ["--save-config", "--force"]) == 1
+
+
+def test_internal_handoff_suppresses_user_reports(tmp_path, monkeypatch):
+    from nilm.pipeline.batch import BatchRow
+    _, argv = setup_args(tmp_path)
+    captured = []
+
+    def fake_batch(*a, **kwargs):
+        captured.append(kwargs)
+        return {"summary": {"DATA_QUALITY_FAILED": 1}, "status_csv": "",
+                "rows": [BatchRow("id", KEYS[0], "train", "DATA_QUALITY_FAILED", "bad quality")]}
+
+    monkeypatch.setattr(batch, "run_batch", fake_batch)
+    handoff = tmp_path / "handoff"
+    assert batch.main(argv + ["--batch-result-dir", str(handoff)]) == 0
+    assert captured[0]["write_reports"] is False
+    records = json.loads(next(handoff.glob("*.json")).read_text())
+    assert records[0]["status"] == "DATA_QUALITY_FAILED"
+    assert not (tmp_path / "out" / "batch").exists()
+
+
+def test_parameterized_handoff_exact_failure_status(tmp_path, monkeypatch):
+    import csv
+    _, argv = setup_args(tmp_path)
+
+    def fake_single(args):
+        key = args[args.index("--user-key") + 1]
+        flag, handoff = single._batch_child_options.get()
+        assert flag == "--batch-result-dir"
+        (Path(handoff) / "train.json").write_text(json.dumps([
+            dict(user_key=key, mode="train", status="DATA_QUALITY_FAILED", message="bad quality", output_dir="")]))
+        return 0
+
+    monkeypatch.setattr(single, "main", fake_single)
+    assert batch.main(argv + ["--on-thr", "auto"]) == 1
+    report = next((tmp_path / "out" / "batch").glob("summary_*/batch_status.csv"))
+    with report.open(encoding="utf-8-sig", newline="") as f:
+        records = list(csv.DictReader(f))
+    assert len(records) == 2
+    assert all(r["status"] == "DATA_QUALITY_FAILED" for r in records)
+    assert single._batch_child_options.get() == ()

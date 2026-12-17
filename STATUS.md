@@ -493,3 +493,8 @@
 - 新增统一summary/model_metrics/data_periods三张CSV，覆盖普通与参数化批量，每用户阶段状态、原始/判决链指标、配置/实际日期、六项请求与最终值及来源；失败/无标签留空，resume标记来源。
 - 参数化最终报告在同步后读取精确子任务产物，保留真实失败码；微秒目录避免同秒覆盖。不修改训练/推理算法，不增加配置备份。
 - 新增5项fixture回归用例与指南；AST/diff检查，pytest/训练/推理未执行，待本机模式B回收。
+
+### 2026-09-10 批量汇总四文件契约（替代前版）
+- pull2540fdf后重构为outputs/batch/summary_YYYYMMDD_hhmmss/{batch_status.csv,batch_metrics.csv,batch_daily_metrics.csv,batch_data_periods.csv}，新任务只生成这一套汇总，不再逐户落批量状态CSV；旧历史产物不动。
+- 整体/每日指标逐行包含六项实际参数，训练按模型/split、推理按实际模型；状态含失败/跳过，时间范围配置/实际分离。子任务状态通过自动清理临时JSON回传，最终同步后统一读取产物，配置一次备份不变。
+- 报告与CLI回归已更新，AST/diff通过；pytest/训练/推理未执行，需本机模式B验证。
