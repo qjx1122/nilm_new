@@ -1,0 +1,159 @@
+{
+  "arguments": {
+    "user_key": [
+      "800080252842_4206894986488",
+      "800080252844_4206894986488"
+    ],
+    "all_data_users": false,
+    "config_users_only": false,
+    "time_filter_config": "configs/time_filters-single.json",
+    "base_config": "configs/base_optimal.yaml",
+    "data_root": "data",
+    "output_root": "outputs/target_drift",
+    "stage": "train",
+    "target_col": null,
+    "on_thr": null,
+    "reference_days": 28,
+    "window_days": 7,
+    "sample_minutes": 15,
+    "min_samples": 96,
+    "min_coverage": 0.8
+  },
+  "users": [
+    "800080252842_4206894986488",
+    "800080252844_4206894986488"
+  ],
+  "source_sha256": {
+    "configs\\time_filters-single.json": "fb3f97c85d0dfeddbc18517aa2c31ec76a97f52a19b9c2e42fb083c9cf00811c",
+    "configs\\base_optimal.yaml": "a5c2d6e65c165779ae86158c4018fcd115f8d38ce54fdd182efa4d33f6e70c78",
+    "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\scripts\\analyze_target_drift.py": "44b49637b468a53f669dfb73308dea622d36718b75a6f8107d426ee003400bd7",
+    "D:\\Work\\testPython\\NILM_Test2026\\workspace-ai-nilm-win\\nilm_new\\nilm\\analysis\\target_drift.py": "856a3f1598e60a593f888420b8f42a156ac32d4aa6bd28dc204d096f611af6d1"
+  },
+  "numpy": "1.26.4",
+  "pandas": "2.3.3",
+  "artifacts": [
+    {
+      "user_key": "800080252842_4206894986488",
+      "stage": "train",
+      "files": [
+        {
+          "file": "data\\trains\\800080252842_4206894986488\\4206894986488-250710-260817.csv",
+          "sha256": "7d23c91127fdb0dcf69fab511cae76ef51542869f232c9787b4d007f858e94b1",
+          "rows": 15744,
+          "invalid_timestamp_rows": 0,
+          "within_file_duplicate_timestamps": 0
+        }
+      ],
+      "duplicate_timestamp_rows_keep_first": 0,
+      "loader_report": {
+        "kind": "branch",
+        "fields": {
+          "p1": "W",
+          "p2": "W",
+          "p3": "W",
+          "p4": "W"
+        },
+        "issues": [],
+        "file_time_check": [
+          {
+            "file": "4206894986488-250710-260817.csv",
+            "ok": true,
+            "csv_range": [
+              "2025-07-10 00:00:00",
+              "2026-08-17 23:45:00"
+            ]
+          }
+        ]
+      },
+      "target_cols": [
+        "p1"
+      ],
+      "branch_scale": 1.0,
+      "time_filter": {
+        "include": [
+          [
+            "2025-07-10",
+            "2026-06-30"
+          ]
+        ],
+        "exclude": []
+      },
+      "on_thr": 10.0,
+      "on_thr_decision": {
+        "configured": 10.0,
+        "resolved_on_thr_w": 10.0,
+        "stage": "explicit",
+        "confidence": "explicit",
+        "provenance": "800080252842_4206894986488",
+        "reasons": [
+          "EXPLICIT_OR_DEFAULT_NUMERIC"
+        ]
+      },
+      "reference_threshold_context": "reference target only; no bus context; diagnostic not production calibration",
+      "negative_policy": "preserved",
+      "interpolation": "none",
+      "power_unit": "configured scaled branch power; runtime convention W"
+    },
+    {
+      "user_key": "800080252844_4206894986488",
+      "stage": "train",
+      "files": [
+        {
+          "file": "data\\trains\\800080252844_4206894986488\\4206894986488-250710-260817.csv",
+          "sha256": "5ff56c7d0b1fd7c0837eacac5d3405c34b04e5cc24d19df0762f457807e34afb",
+          "rows": 15744,
+          "invalid_timestamp_rows": 0,
+          "within_file_duplicate_timestamps": 0
+        }
+      ],
+      "duplicate_timestamp_rows_keep_first": 0,
+      "loader_report": {
+        "kind": "branch",
+        "fields": {
+          "p1": "W",
+          "p2": "W",
+          "p3": "W",
+          "p4": "W"
+        },
+        "issues": [],
+        "file_time_check": [
+          {
+            "file": "4206894986488-250710-260817.csv",
+            "ok": true,
+            "csv_range": [
+              "2025-07-10 00:00:00",
+              "2026-08-17 23:45:00"
+            ]
+          }
+        ]
+      },
+      "target_cols": [
+        "p2"
+      ],
+      "branch_scale": 1.0,
+      "time_filter": {
+        "include": [
+          [
+            "2025-07-10",
+            "2026-06-30"
+          ]
+        ]
+      },
+      "on_thr": 10.0,
+      "on_thr_decision": {
+        "configured": 10.0,
+        "resolved_on_thr_w": 10.0,
+        "stage": "explicit",
+        "confidence": "explicit",
+        "provenance": "800080252844_4206894986488",
+        "reasons": [
+          "EXPLICIT_OR_DEFAULT_NUMERIC"
+        ]
+      },
+      "reference_threshold_context": "reference target only; no bus context; diagnostic not production calibration",
+      "negative_policy": "preserved",
+      "interpolation": "none",
+      "power_unit": "configured scaled branch power; runtime convention W"
+    }
+  ]
+}
