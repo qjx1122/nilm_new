@@ -546,3 +546,7 @@
 ### 2026-09-10 配置用户白名单功能
 - 用户要求增加只训练配置内全部用户、排除data额外用户。pull76dd12f已最新；新增可选--config-users-only，统一普通/参数化train/infer/all，保留默认行为。配置缺数据计状态，空名单不回退data，与显式user-key结合须属于名单。
 - 保持单次备份/四文件汇总；新增7实例mock测试，AST和diff检查，无pytest/模型运行。使用及本机命令追加TUNING_GUIDE，专题报告与STATUS同步。
+
+### 2026-09-10 batch_metrics两种scope解释
+- 用户要求pull并详细分析raw_on_thr与decision+runs。pull84f9a52已最新；实际链路确认分类真值阈值不变、预测阈值和游程不同，raw功率已约束，runs非训练次数/pbus_mode。
+- 记录整体chain回归空白是汇总实现、daily链回归保持y/p、整体计数聚合非日均、六参数上下文和按模型/split读表；无用户实际指标附件，不虚构具体结果。仅文档追加REPORT_TEST、STATUS及会话，无训练/推理/pytest/功能修改。

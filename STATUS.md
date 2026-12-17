@@ -507,3 +507,7 @@
 ### 2026-09-10 仅配置用户模式
 - pull76dd12f后新增--config-users-only，普通与参数化批量的train/infer/all均只处理指定JSON用户；data额外用户排除，缺数据逐阶段记录，越界user-key报错，空名单不回退data。默认逻辑不变。
 - 保持一次配置备份与统一四文件汇总。新增7实例mock选择测试及指南；AST/diff通过，pytest/训练/推理未执行。
+
+### 2026-09-10 metric_scope语义核查
+- pull84f9a52；raw_on_thr=真实与预测均按on_thr二值化、无游程修正的能力指标（功率已走约束，不等同pbus_mode raw）；decision+runs=真实仍按on_thr、预测按decision再去短开/填短关的最终状态链。
+- 当前整体chain行仅混淆计数和分类指标，回归留空；daily chain可含原连续功率回归指标。六参数列是运行上下文，不表示raw行用了游程。详见REPORT_TEST，未改源码/运行模型或pytest。

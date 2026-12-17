@@ -3532,3 +3532,12 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - pull76dd12f已最新。新增run_batch_users --config-users-only，普通/参数化批量及train/infer/all均支持；默认行为不变。显式名单来自list_user_keys，去重排序，data额外用户不运行、不补配置、不计入状态；指定user-key须属于配置名单，否则执行前报错。
 - run_batch增加config_users_only可选参数，空集合与未限定(None)分开，避免空白名单误跑全部data。白名单infer缺数据也逐户报DATA_MISSING_BUS，all每请求阶段均记录，不因其他阶段已有记录丢失缺数据状态。参数化路径冻结启动时名单，复用现有单户/一次备份/临时状态回传/四CSV报告机制。
 - tests/test_config_users_only.py新增7个参数化实例：普通train/infer/all排除额外目录与缺数据、参数化infer排序与不插入额外配置、显式越界用户拒绝且无备份、普通CLI转发、空名单无回退。只做三文件AST与git diff --check；未执行pytest/训练/推理，待本机模式B回收。指南附完整训练/推理命令。
+
+## 2026-09-10 batch_metrics metric_scope口径解释核查
+- pull84f9a52已最新，阅读batch_report、user_task、evaluation.metrics、postprocess.state实际调用；仅分析，无模型/配置/源码变更，无训练/推理/pytest。
+- raw_on_thr来自训练metrics_by_split.csv（旧产物回退metrics.json/test）、推理offline_metrics.json；预测功率已走apply_constraints（例如配置不允许负功率时的非负约束），raw不是神经网络未经处理的张量，也不等于pbus_mode=raw。分类真值y>=on_thr_w，预测p>=on_thr_w；不使用decision_thr_w和游程去短开/填短关。回归MAE/RMSE/R²/SAE/MAPE直接比较同一连续功率y/p，不由状态阈值计算。
+- decision+runs指最终状态决策链，不是另一模型或重复训练次数：真实状态仍y>=on_thr_w；预测先p>=decision_thr_w，然后删除长度<post_min_on的开段，再把长度<=post_fill_short_off且两侧都是开的关段填开。runs即连续状态游程，长度单位是采样点，不是分钟；min_on=1保留一切非空开段，fill_off=0不填关。
+- 整体batch_metrics的decision+runs行当前仅从混淆矩阵生成TP/FP/FN/TN、precision/recall/F1/accuracy；回归列留空属当前汇总实现，不是模型未预测或后处理把功率清零。优先合并metrics_daily_chain计数，完全无可用计数时从导出target_state/pred_state重建，infer遵循excluded_days；整体F1不平均每日F1。
+- batch_daily_metrics的两口径直接汇集metrics_daily.csv/metrics_daily_chain.csv；daily chain函数对回归仍用原y/p，所以同模型/同日期/同有效样本两种scope的回归应一致（若都导出），状态指标可不同。这与整体chain回归列为空不矛盾。
+- 六参数列用于标识运行：raw行也附decision阈值/游程参数，但该行raw状态指标没有应用它们。on_thr_w同时定义两个scope真实标签；decision_thr仅预测链使用；pbus_mode和split_strategy在上游影响输入/模型/样本，非raw/chain区别本身。scope不改变split：看训练拟合train、验证val、留出test，不能混在一起比较或相加双计样本。
+- 生产开关效果优先读所选模型test/infer的decision+runs，连续功率误差读相同对象raw_on_thr的回归列；高链F1不保证低SAE，调决策阈值不直接修正功率幅值。链结果不保证一定优于raw，去短开可能漏报真实短事件，填短关可能制造误报。若decision=on且不发生游程修改、样本一致，两者分类结果应一致。未读取用户实际batch_metrics文件，不宣称其具体指标或异常已验证。
