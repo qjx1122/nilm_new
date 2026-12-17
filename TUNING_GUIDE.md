@@ -1233,3 +1233,13 @@ python -m pytest tests/test_target_drift.py -q
 - 无数据日期不进入分析分母、daily/windows/profiles/gaps；得分不达标日期同样排除。无合格日记DATA_QUALITY_FAILED，不定阈值、不分析。quality_daily保留有数据日的评分/原因，manifest分别记录observed_days、no_data_days、qualified_days、rejected_days，status记录对应数量。
 - 参考/周窗保留真实日历日期，不拼接跨空窗的日期；完全无合格样本的窗口不输出，previous比较指向前一个实际有样本窗口并记录reference_window_id。报告覆盖率仅代表所选合格日期，不能解释为全日历覆盖率；长缺口通过manifest无数据日期审计，不当作关闭或插值填补。
 - 旧回传不改写，需要重新运行脚本得到新口径结果。命令不变。本轮仅AST/diff静态验证，合成回归交本机执行。
+
+## 漂移分析CSV中文表头
+
+`analyze_target_drift.py`新生成的8个CSV（status、quality、quality_daily、daily、windows、comparisons、profiles、gaps）统一使用中文表头，仍为UTF-8 BOM，便于Excel打开。文件名、数据数值、状态/枚举值及内部计算英文字段不变。旧CSV不会回写。
+
+常用对照：user_key→用户标识、stage→数据阶段、channel→分析通道、quality_score→质量得分（0至100）、mean→平均功率（W）、on_ratio→开启占比（0至1）、status→状态。生成目录的`csv_headers.json`提供完整英文→中文映射，manifest注明表头语言和映射路径；原有读取CSV英文字段的下游代码需要更新，可用该映射反向rename恢复内部字段名。manifest本身仍使用英文字段。
+
+README增加枚举解释：target是目标整体，pN是组成分路；train/infer是训练/推理数据；reference/monitor是参考/监测窗口，reference/previous比较分别对照固定参考段/前一实际有样本窗口。小时编号0至23，星期0周一至6周日。覆盖率/比例为0至1，功率变化是当前减对照；单位以配置缩放正确为前提。
+
+表头翻译统一在导出层处理，含空表以及开启/关闭条件分布动态字段；缺少映射会明确报错，防止新增字段静默漏翻。仅修改本分析脚本输出，不影响训练/推理或batch_report CSV。

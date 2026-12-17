@@ -148,7 +148,7 @@ def test_quality_failure_skips_threshold_and_analysis(tmp_path, monkeypatch):
     assert script.main(["--user-key", user, "--data-root", str(tmp_path / "data"),
                         "--time-filter-config", str(cfg), "--base-config", str(base), "--output-root", str(out)]) == 1
     report = next(out.iterdir())
-    assert pd.read_csv(report / "status.csv").iloc[0]["status"] == "DATA_QUALITY_FAILED"
+    assert pd.read_csv(report / "status.csv").iloc[0]["状态"] == "DATA_QUALITY_FAILED"
     assert pd.read_csv(report / "comparisons.csv").empty
     assert pd.read_csv(report / "daily.csv").empty
     assert not pd.read_csv(report / "quality.csv").empty
@@ -196,3 +196,36 @@ def test_daily_score_boundary_and_composite_component_scores():
     composite = pd.DataFrame({"p1": -10., "p2": 100.}, index=idx)
     result = gate_target_quality(composite, ["p1", "p2"], {"min_score": 70})
     assert not result["passed"]  # positive sum cannot hide a bad component
+
+
+def test_chinese_csv_headers_and_values_roundtrip(tmp_path):
+    from nilm.analysis.drift_csv import CSV_HEADERS, write_drift_csv
+    frame = pd.DataFrame({"channel": ["target"], "mean": [12.5], "status": ["OK"],
+                          "on_ks_distance": [.2], "off_current_points": [96]})
+    path = tmp_path / "table.csv"
+    write_drift_csv(frame, path)
+    assert path.read_bytes().startswith(b"\xef\xbb\xbf")
+    result = pd.read_csv(path)
+    assert list(result.columns) == [CSV_HEADERS[c] for c in frame.columns]
+    assert result.iloc[0]["分析通道"] == "target"
+    assert result.iloc[0]["平均功率（W）"] == 12.5
+    assert result.iloc[0]["状态"] == "OK"
+    empty = tmp_path / "empty.csv"
+    write_drift_csv(frame.iloc[:0], empty)
+    assert pd.read_csv(empty).empty
+    assert list(pd.read_csv(empty).columns) == list(result.columns)
+
+
+def test_chinese_schema_covers_generated_drift_and_quality_fields(tmp_path):
+    from nilm.analysis.drift_csv import write_drift_csv
+    from nilm.analysis.target_drift import gate_target_quality
+    idx = pd.date_range("2026-01-01", periods=96 * 3, freq="15min")
+    frame = pd.DataFrame({"p1": np.tile(np.repeat([0., 20.], 48), 3)}, index=idx)
+    frame.loc[idx[10], "p1"] = np.nan
+    result = analyze_frame(frame, ["p1"], 10, reference_days=1, window_days=1, min_samples=1)
+    quality = gate_target_quality(frame, ["p1"], {"min_score": 50})
+    for name, rows in {**result, "quality": quality["overall"], "quality_daily": quality["daily"]}.items():
+        write_drift_csv(pd.DataFrame(rows), tmp_path / (name + ".csv"))
+    import pytest
+    with pytest.raises(ValueError, match="缺少中文表头映射"):
+        write_drift_csv(pd.DataFrame({"new_unknown_field": [1]}), tmp_path / "unknown.csv")

@@ -23,6 +23,7 @@ from nilm.data_io.csv_source import CsvBranchLoader
 from nilm.pipeline.user_config import list_user_keys, load_time_filter_config, resolve_user_config
 from nilm.preprocess.target import resolve_target_cols, build_target
 from nilm.analysis.target_drift import analyze_frame, gate_target_quality
+from nilm.analysis.drift_csv import CSV_HEADERS, write_drift_csv
 
 
 def select_users(args, cfg):
@@ -173,15 +174,17 @@ def main(argv=None):
                 status.update(status="FAILED", message=f"{type(exc).__name__}: {exc}")
             statuses.append(status)
             manifests.append(manifest)
-    pd.DataFrame(statuses, columns=list(dict.fromkeys(["user_key", "stage", "status", "message"] + [k for r in statuses for k in r]))).to_csv(output / "status.csv", index=False, encoding="utf-8-sig")
+    write_drift_csv(pd.DataFrame(statuses, columns=list(dict.fromkeys(
+        ["user_key", "stage", "status", "message"] + [k for r in statuses for k in r]))), output / "status.csv")
     for filename, records in (("quality.csv", quality_rows), ("quality_daily.csv", quality_days)):
         columns = list(dict.fromkeys(["user_key", "stage", "channel", "qualified", "reason"] + [key for row in records for key in row]))
-        pd.DataFrame(records, columns=columns).to_csv(output / filename, index=False, encoding="utf-8-sig")
+        write_drift_csv(pd.DataFrame(records, columns=columns), output / filename)
     for key, records in tables.items():
         columns = list(dict.fromkeys(["user_key", "stage", "channel"] + [k for r in records for k in r]))
-        pd.DataFrame(records, columns=columns).to_csv(output / (key + ".csv"), index=False, encoding="utf-8-sig")
+        write_drift_csv(pd.DataFrame(records, columns=columns), output / (key + ".csv"))
+    (output / "csv_headers.json").write_text(json.dumps(CSV_HEADERS, ensure_ascii=False, indent=2), encoding="utf-8")
     source_hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in
-                     [Path(args.time_filter_config), Path(args.base_config), Path(__file__), ROOT / "nilm/analysis/target_drift.py", ROOT / "nilm/data_io/validator.py"]}
+                     [Path(args.time_filter_config), Path(args.base_config), Path(__file__), ROOT / "nilm/analysis/target_drift.py", ROOT / "nilm/data_io/validator.py", ROOT / "nilm/analysis/drift_csv.py"]}
     summary = ["# 用户内部/时序漂移描述性分析", "", "仅分析有目标数据且当天分路质量得分达标的日期；覆盖率仅针对所选日期，不代表全日历覆盖。无数据/低分日期见manifest和quality_daily。先核查status、覆盖率和gaps；不作因果归因或自动报警。", ""]
     for status in statuses:
         summary += [f"## {status['user_key']} / {status['stage']}", "", f"状态：{status['status']}；{status.get('message', '')}", ""]
@@ -201,9 +204,16 @@ def main(argv=None):
         summary.append("")
     (output / "summary.md").write_text("\n".join(summary), encoding="utf-8")
     (output / "manifest.json").write_text(json.dumps(dict(arguments=vars(args), users=users,
+        csv_header_language="zh-CN", csv_header_mapping="csv_headers.json",
         source_sha256=source_hashes, numpy=np.__version__, pandas=pd.__version__, artifacts=manifests), ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     (output / "README.md").write_text(
-        "# Target temporal drift audit\n\nRead status.csv first. Comparisons are exploratory effect sizes, not IID significance tests or causal diagnoses. "
+        "# 目标负荷时序漂移分析\n\n"
+        "所有CSV表头为中文，编码UTF-8 BOM；文件名和数据值保持原样。csv_headers.json提供英文字段到中文表头的完整对照。"
+        "分析通道中target表示配置的目标负荷（单分路或多分路之和），p1/p2等为组成分路，不是额外独立证据。"
+        "数据阶段train/infer分别表示训练数据/推理数据；状态OK/FAILED/DATA_QUALITY_FAILED/INSUFFICIENT_DATA分别表示成功/执行失败/质量不达标/比较样本不足。"
+        "窗口角色reference/monitor表示参考段/监测段，比较方式reference/previous表示固定参考/前一有样本窗口。"
+        "画像维度hour的时段编号为0至23点，weekday为0周一至6周日；比例均为0至1，不是百分数。"
+        "变化量均为当前减对照；对照在previous比较中不是固定参考段。功率/电量单位以配置缩放正确为前提。\n\nRead status.csv first. Comparisons are exploratory effect sizes, not IID significance tests or causal diagnoses. "
         "Only days with finite aggregate target data are eligible; all-zero days count as observed. Within-day missing slots remain missing. Calendar windows are not compressed; empty windows are omitted. Target/component daily scores must reach quality.min_score; overall quality is diagnostic only, not a veto. No passing days means no drift rows. Bad-quality days are excluded. Reference is the first qualified reference-days calendar span; monitor windows never refit histogram bins/threshold. "
         "Compare overall vs on/off conditional changes and hour/weekday profiles; check coverage and gaps before interpreting drift. "
         "PSI/JS use reference-quantile bins including tail bins and smoothing; do not apply universal alarm thresholds. "
