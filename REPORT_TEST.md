@@ -3563,3 +3563,7 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - 固定早期参考日历段+后续窗口，目标与组成分路日/窗/小时/星期分布、目标开关占比与条件幅值、KS效应量/精确经验W1/参考尺度归一W1/固定参考分箱PSI/JS/均值差、参考及相邻比较，缺失网格/gaps/覆盖/样本不足门禁。auto阈值只用参考目标、无bus上下文且冻结，仅诊断不等同生产校准。
 - 输出status/manifest/summary/daily/windows/comparisons/profiles/gaps/README；配置源码输入SHA、依赖版本、重复/非法时间库存和loader决策可追溯。不插值/裁负值/擅自重采样；复合任一缺失则目标缺失，配置排除不计丢点。energy只是瞬时功率采样矩形近似，不声称实测；序列自相关下不输出IID p值或未经验证告警阈值/因果结论。
 - 新增tests/test_target_drift.py八项合成fixture：同分布/常量/平移、参考和相邻、组件缺失与门禁、时间缺口/开段、配置排除、负值/阈值、四类用户选择、离网拒绝。AST三文件及diff检查；按模式B未运行pytest/真实分析/训练/推理，结果待本机回收。指南追加完整命令与限制；不改生产链路或原配置。
+
+## 2026-09-10 batch_data_periods来源相对路径
+- pull cfc7347已最新。时间段表source在统一收口处复用_relative_source，改为相对于本行output_dir；训练predictions/train_predictions.csv，推理predictions/inference_result.csv，缺失来源空白。固定空表头source列，其他字段/表不变，历史CSV不回写。
+- 更新训练/推理/失败/空表头回归断言；仅AST两文件与diff检查，未运行pytest/训练/推理，指南同步追加。

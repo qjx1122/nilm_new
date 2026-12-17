@@ -527,3 +527,7 @@
 ### 2026-09-10 目标负荷内部/时序漂移分析工具
 - pull66ef615；新增analyze_target_drift独立只读脚本，支持单/多户、data所有/配置所有，train/infer/all。配置真实目标与缩放、固定参考及后续/相邻比较、分布/开关条件/日历画像、缺失覆盖及可追溯产物。
 - auto仅参考段目标分析阈值，无bus条件；不等同正式训练回放，不推断漂移原因，不输出IID显著性；瞬时功率电量仅proxy。8项合成回归已新增但未执行pytest/实际分析，AST/diff检查。
+
+### 2026-09-10 时间段表source相对路径
+- pull cfc7347；batch_data_periods.csv的source相对本行output_dir，复用跨平台转换，缺失留空/空表头保留。实际时间和其他表不变。
+- 回归断言已补充，AST/diff检查，无pytest/模型运行。

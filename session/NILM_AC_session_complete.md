@@ -568,3 +568,7 @@
 - 用户重复请求详细只读脚本及四种用户范围。pull66ef615已最新；新增target_drift分析模块和analyze_target_drift CLI；复用加载/目标/配置过滤/参考阈值解析，配置真目标不猜测，不依赖总线，不改生产。
 - 固定早期参考与相邻窗口效应量/分布、条件on-off、daily与小时/weekday、coverage/gaps；输出多表/summary/manifest SHA。明确auto无bus上下文、样本门禁、非IID/非因果/energy proxy、all分根不混。
 - 新增8合成fixture，AST/diff检查；未运行pytest/真实数据分析/训练推理。指南、REPORT_TEST、STATUS同步，等待用户本机模式B回收。
+
+### 2026-09-10 batch_data_periods来源列统一
+- pull cfc7347已最新；按用户要求仅时间段表source改为output_dir相对路径，训练/推理预测文件明确，空来源与空表头一致。
+- 更新断言/指南/REPORT_TEST/STATUS，AST/diff检查，未运行pytest/训练推理，不改历史CSV。

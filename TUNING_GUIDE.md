@@ -1181,3 +1181,10 @@ python -m pytest tests/test_target_drift.py -q
 
 建议先回收status、summary、comparisons、daily、manifest，结合gaps/profiles解释，
 勿直接据某个PSI/KS数值删除数据或调整生产参数。
+
+## 时间段表来源路径
+
+`batch_data_periods.csv`的`source`也统一使用相对于本行`output_dir`的文件路径：
+训练为`predictions/train_predictions.csv`，推理为`predictions/inference_result.csv`。
+缺失来源留空，空表仍保留source列；路径/分隔规则复用指标表的跨平台转换。
+不修改output_dir、实际数据时间段、指标或历史CSV。

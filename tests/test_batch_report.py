@@ -58,6 +58,8 @@ def test_four_files_train_daily_metrics_and_resolved_params(tmp_path):
         assert entry["decision_thr_w"] == "25"
     periods = rows(report / "batch_data_periods.csv")
     assert periods[1]["rows"] == "2"
+    assert all(r["source"] == "predictions/train_predictions.csv" for r in periods)
+    assert all((out / r["source"]).is_file() for r in periods)
     assert json.loads(periods[1]["dates_json"]) == ["2025-01-03", "2025-01-05"]
 
 
@@ -71,6 +73,7 @@ def test_all_statuses_failure_not_old_metrics_resume_explicit(tmp_path):
     assert reused["artifact_reused"] == "True"
     assert all(r["user_key"] == "skip" for r in rows(report / "batch_metrics.csv"))
     assert rows(report / "batch_data_periods.csv")[0]["start"] == ""
+    assert rows(report / "batch_data_periods.csv")[0]["source"] == ""
 
 
 def test_infer_metrics_daily_and_linked_train_parameters(tmp_path):
@@ -129,6 +132,7 @@ def test_unlabeled_infer_and_state_fallback_excludes_days(tmp_path):
     assert abs(float(rows(report / "batch_metrics.csv")[0]["f1"]) - 2 / 3) < 1e-10
     assert rows(report / "batch_metrics.csv")[0]["source"] == "predictions/inference_result.csv"
     assert rows(report / "batch_data_periods.csv")[0]["labeled_rows"] == "2"
+    assert rows(report / "batch_data_periods.csv")[0]["source"] == "predictions/inference_result.csv"
 
 
 def test_summary_directory_same_second_no_overwrite(tmp_path, monkeypatch):
@@ -189,3 +193,10 @@ def test_empty_metric_headers_follow_compact_schema(tmp_path):
         assert all(param in header for param in PARAMS)
         for param in PARAMS:
             assert all(param + suffix not in header for suffix in ("_requested", "_configured", "_source"))
+
+
+def test_empty_periods_source_header(tmp_path):
+    write_batch_report(tmp_path, [])
+    with (tmp_path / "batch_data_periods.csv").open(encoding="utf-8-sig", newline="") as f:
+        header = next(csv.reader(f))
+    assert header.count("source") == 1

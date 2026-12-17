@@ -251,6 +251,7 @@ def write_batch_report(directory, statuses, config=None):
                                "labeled_rows": "", "dates_json": "", "source": ""})
             for coverage_row in ranges[range_start:]:
                 coverage_row["configured_periods"] = row.get("configured_periods", "")
+                coverage_row["source"] = _relative_source(coverage_row.get("source"), coverage_row.get("output_dir"))
             row["report_warning"] = "; ".join(notes)
             summaries.append(row)
     status_fields = ["user_id", "user_key", "mode", "status", "message", "output_dir", "finished_at",
@@ -263,5 +264,5 @@ def write_batch_report(directory, statuses, config=None):
     _write(directory / "batch_daily_metrics.csv", [_compact_metric_row(row) for row in daily_metrics],
            ["user_key", "mode", "status", "output_dir", "model", "split", "date", "metric_scope", *PARAMS, "source", "param_source", *METRICS])
     _write(directory / "batch_data_periods.csv", ranges,
-           ["user_key", "mode", "status", "output_dir", "split", "start", "end", "rows", "labeled_rows", "dates_json", "configured_periods"])
+           ["user_key", "mode", "status", "output_dir", "split", "start", "end", "rows", "labeled_rows", "dates_json", "configured_periods", "source"])
     return str(directory / "batch_status.csv")
