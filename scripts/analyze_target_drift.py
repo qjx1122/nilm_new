@@ -22,7 +22,7 @@ from nilm.common.timefilter import filter_dataframe
 from nilm.data_io.csv_source import CsvBranchLoader
 from nilm.pipeline.user_config import list_user_keys, load_time_filter_config, resolve_user_config
 from nilm.preprocess.target import resolve_target_cols, build_target
-from nilm.analysis.target_drift import analyze_frame, gate_target_quality
+from nilm.analysis.target_drift import analyze_frame, gate_target_quality, DEFAULT_POWER_BIN_EDGES, validate_power_bin_edges
 from nilm.analysis.drift_csv import CSV_HEADERS, write_drift_csv
 
 
@@ -77,7 +77,13 @@ def main(argv=None):
     parser.add_argument("--sample-minutes", type=int, default=15)
     parser.add_argument("--min-samples", type=int, default=96)
     parser.add_argument("--min-coverage", type=float, default=.8)
+    parser.add_argument("--power-bin-edges", nargs="+", type=float, default=list(DEFAULT_POWER_BIN_EDGES),
+                        help="每日目标功率区间边界（W），严格递增；自动增加正负无穷尾区间")
     args = parser.parse_args(argv)
+    try:
+        validate_power_bin_edges(args.power_bin_edges)
+    except ValueError as exc:
+        parser.error(str(exc))
     if (min(args.reference_days, args.window_days, args.sample_minutes, args.min_samples) <= 0
             or 1440 % args.sample_minutes or not 0 < args.min_coverage <= 1
             or (args.on_thr is not None and (not np.isfinite(args.on_thr) or args.on_thr <= 0))):
@@ -90,7 +96,7 @@ def main(argv=None):
     if output.resolve() == data_root or data_root in output.resolve().parents:
         parser.error("分析输出不可写入data-root内部")
     output.mkdir(parents=True, exist_ok=False)
-    tables = {key: [] for key in ("daily", "windows", "profiles", "comparisons", "gaps")}
+    tables = {key: [] for key in ("daily", "windows", "profiles", "comparisons", "gaps", "daily_power_bins", "power_bins")}
     statuses, manifests = [], []
     quality_rows, quality_days = [], []
     for user in users:
@@ -160,7 +166,7 @@ def main(argv=None):
                                 reference_threshold_context="reference target only; no bus context; diagnostic not production calibration",
                                 negative_policy="preserved", interpolation="none", power_unit="configured scaled branch power; runtime convention W")
                 result = analyze_frame(frame, cols, threshold, args.window_days, args.reference_days,
-                                       args.min_samples, args.min_coverage, args.sample_minutes, analysis_spec)
+                                       args.min_samples, args.min_coverage, args.sample_minutes, analysis_spec, args.power_bin_edges)
                 for key, records in result.items():
                     tables[key].extend(dict(user_key=user, stage=stage, on_thr_w=threshold, **record) for record in records)
                 target = build_target(frame, cols)
@@ -180,7 +186,18 @@ def main(argv=None):
         columns = list(dict.fromkeys(["user_key", "stage", "channel", "qualified", "reason"] + [key for row in records for key in row]))
         write_drift_csv(pd.DataFrame(records, columns=columns), output / filename)
     for key, records in tables.items():
-        columns = list(dict.fromkeys(["user_key", "stage", "channel"] + [k for r in records for k in r]))
+        required = ["user_key", "stage", "channel"]
+        if key == "daily_power_bins":
+            required += ["date", "on_thr_w", "power_bin_id", "power_bin_label", "power_bin_lower_w",
+                         "power_bin_upper_w", "daily_expected_points", "daily_valid_points", "daily_missing_points",
+                         "bin_points", "bin_ratio", "bin_observed_minutes", "bin_mean_w", "bin_min_w", "bin_max_w",
+                         "bin_on_points", "bin_energy_proxy_kwh"]
+        if key == "power_bins":
+            required += ["start", "end_exclusive", "on_thr_w", "analyzed_days", "total_expected_points",
+                         "total_valid_points", "total_missing_points", "power_bin_id", "power_bin_label",
+                         "power_bin_lower_w", "power_bin_upper_w", "bin_observed_days", "bin_points", "bin_ratio",
+                         "bin_observed_minutes", "bin_mean_w", "bin_min_w", "bin_max_w", "bin_on_points", "bin_energy_proxy_kwh"]
+        columns = list(dict.fromkeys(required + [k for r in records for k in r]))
         write_drift_csv(pd.DataFrame(records, columns=columns), output / (key + ".csv"))
     (output / "csv_headers.json").write_text(json.dumps(CSV_HEADERS, ensure_ascii=False, indent=2), encoding="utf-8")
     source_hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in
@@ -208,6 +225,14 @@ def main(argv=None):
         source_sha256=source_hashes, numpy=np.__version__, pandas=pd.__version__, artifacts=manifests), ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     (output / "README.md").write_text(
         "# 目标负荷时序漂移分析\n\n"
+        "power_bins.csv是每用户每阶段整个筛选时间段的目标功率区间汇总，基于每日明细累加，"
+        "占比按全时段有效采样点数计算，不平均每日占比。实际纳入天数不含无数据日及低分日；"
+        "开始/结束日期仅表示跨度，不保证每天都有合格数据。"
+        "daily_power_bins.csv按质量达标日统计target功率数值区间，不是设备真实档位识别；"
+        "区间为左含右不含，自动含正负无穷尾区间，各日边界固定，零值属于包含0的区间。"
+        "区间占比以当天有效目标点为分母，日内缺失不当成0；空区间仍输出0点、均值留空。"
+        "观测时长为点数乘采样分钟，不是连续运行时长，估算电量不补缺失、不等于电表读数。"
+        "只输出target以免单分路重复计数；边界及采样间隔见manifest.arguments。\n\n"
         "所有CSV表头为中文，编码UTF-8 BOM；文件名和数据值保持原样。csv_headers.json提供英文字段到中文表头的完整对照。"
         "分析通道中target表示配置的目标负荷（单分路或多分路之和），p1/p2等为组成分路，不是额外独立证据。"
         "数据阶段train/infer分别表示训练数据/推理数据；状态OK/FAILED/DATA_QUALITY_FAILED/INSUFFICIENT_DATA分别表示成功/执行失败/质量不达标/比较样本不足。"

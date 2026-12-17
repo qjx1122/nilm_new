@@ -39,6 +39,19 @@ CSV_HEADERS = {
     "on_ratio_change": "开启占比变化（当前减对照）", "dimension": "画像维度",
     "slot": "画像时段编号", "nominal_minutes": "缺失时长（分钟）",
 }
+CSV_HEADERS.update({
+    "analyzed_days": "实际纳入分析天数", "total_expected_points": "全时段纳入日期预期采样点数",
+    "total_valid_points": "全时段有效采样点数", "total_missing_points": "纳入日期内缺失采样点数",
+    "bin_observed_days": "该区间有数据的天数",
+    "power_bin_id": "功率区间编号", "power_bin_label": "功率区间（左含右不含）",
+    "power_bin_lower_w": "区间下界（W，空值为负无穷）", "power_bin_upper_w": "区间上界（W，空值为正无穷）",
+    "daily_expected_points": "当天预期采样点数", "daily_valid_points": "当天有效采样点数",
+    "daily_missing_points": "当天缺失采样点数", "bin_points": "区间采样点数",
+    "bin_ratio": "区间占有效点比例（0至1）", "bin_observed_minutes": "区间观测时长（分钟）",
+    "bin_mean_w": "区间平均功率（W）", "bin_min_w": "区间实际最小功率（W）",
+    "bin_max_w": "区间实际最大功率（W）", "bin_on_points": "区间内达到目标开启阈值点数",
+    "bin_energy_proxy_kwh": "区间采样估算电量（kWh，非计量电量）",
+})
 for _q in (1, 5, 10, 25, 50, 75, 90, 95, 99):
     CSV_HEADERS[f"p{_q:02d}"] = f"功率第{_q}百分位数（W）"
 
