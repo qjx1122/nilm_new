@@ -264,3 +264,38 @@ def test_levels_chinese_schema(tmp_path):
     write_drift_csv(pd.DataFrame(levels), tmp_path / "power_bins.csv")
     write_drift_csv(pd.DataFrame(days.values()), tmp_path / "daily.csv")
     assert "启动档位" in pd.read_csv(tmp_path / "daily.csv").columns
+
+
+def test_level_decision_overlap_and_fitted_membership():
+    from nilm.analysis.power_levels import fit_daily_levels, classify_daily_mean
+    values = [200., 220., 290., 310., 800., 850.]
+    series = pd.Series(values, index=pd.date_range("2026-01-01", periods=6, freq="D"))
+    levels, days = fit_daily_levels(series, 10)
+    assert levels[0]["decision_raw_upper_w"] == 320
+    assert levels[1]["decision_raw_lower_w"] == 280
+    assert levels[0]["decision_upper_w"] == levels[1]["decision_lower_w"] == 300
+    assert not levels[0]["decision_upper_inclusive"]
+    assert classify_daily_mean(300, levels, 10) == "档位2"
+    assert classify_daily_mean(500, levels, 10) == "未匹配"
+    assert classify_daily_mean(9, levels, 10) == "低于开启阈值"
+    for date, row in days.items():
+        assert classify_daily_mean(row["startup_mean_w"], levels, 10) == row["startup_level"]
+    assert levels[-1]["decision_upper_w"] == 891.25
+    assert classify_daily_mean(891.25, levels, 10) == "档位3"
+
+
+def test_level_decision_touch_zero_large_margin_and_validation():
+    import pytest
+    from nilm.analysis.power_levels import fit_daily_levels, classify_daily_mean
+    series = pd.Series([20., 80., 140.], index=pd.date_range("2026-01-01", periods=3, freq="D"))
+    levels, _ = fit_daily_levels(series, 10, abs_gap=0, relative_gap=0, margin_w=30, margin_ratio=0)
+    assert levels[0]["decision_lower_w"] == 10
+    assert classify_daily_mean(50, levels, 10) == "档位2"  # touching expanded ranges
+    huge, _ = fit_daily_levels(series, 10, abs_gap=0, relative_gap=0, margin_w=10000)
+    assert huge[0]["decision_upper_w"] == 50 and huge[1]["decision_upper_w"] == 110
+    zero, _ = fit_daily_levels(series, 10, abs_gap=0, relative_gap=0, margin_w=0, margin_ratio=0)
+    assert classify_daily_mean(20, zero, 10) == "档位1"
+    assert classify_daily_mean(21, zero, 10) == "未匹配"
+    for bad in [-1, np.inf, np.nan]:
+        with pytest.raises(ValueError):
+            fit_daily_levels(series, 10, margin_w=bad)

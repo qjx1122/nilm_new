@@ -80,8 +80,12 @@ def main(argv=None):
     parser.add_argument("--min-coverage", type=float, default=.8)
     parser.add_argument("--level-abs-gap-w", type=float, default=100., help="同档每日开机均值最大绝对跨度容差W")
     parser.add_argument("--level-relative-gap", type=float, default=.2, help="同档相对跨度容差")
+    parser.add_argument("--level-margin-w", type=float, default=30., help="判定区间绝对外扩裕度W，独立于分组容差")
+    parser.add_argument("--level-margin-ratio", type=float, default=.05, help="判定区间相对中心功率外扩比例")
     args = parser.parse_args(argv)
-    if not np.isfinite([args.level_abs_gap_w, args.level_relative_gap]).all() or min(args.level_abs_gap_w, args.level_relative_gap) < 0:
+    if not np.isfinite([args.level_margin_w, args.level_margin_ratio]).all() or min(args.level_margin_w, args.level_margin_ratio) < 0:
+        parser.error("判定裕度须有限非负")
+    if not np.isfinite([args.level_abs_gap_w, args.level_relative_gap]).all() or min(args.level_abs_gap_w, args.level_relative_gap, args.level_margin_w, args.level_margin_ratio) < 0:
         parser.error("档位容差须有限非负")
     if args.stage != "all":
         parser.error("统一用户档位必须包含训练与推理数据，请使用--stage all（现为默认）")
@@ -197,7 +201,7 @@ def main(argv=None):
             threshold_cfg["on_thr_w"] = args.on_thr
         from nilm.pipeline.auto_thresholds import resolve_train_on_thr_w
         threshold, decision = resolve_train_on_thr_w(user, threshold_cfg, pooled.dropna())
-        levels, days = fit_daily_levels(pooled, threshold, args.level_abs_gap_w, args.level_relative_gap)
+        levels, days = fit_daily_levels(pooled, threshold, args.level_abs_gap_w, args.level_relative_gap, args.level_margin_w, args.level_margin_ratio)
         tables["power_bins"].extend(dict(user_key=user, stage="all", **r) for r in levels)
         level_audit.append(dict(user_key=user, stages=[s for s, _ in sources], duplicate_points_keep_train_first=duplicates,
                                 on_thr_w=threshold, threshold_decision=decision,
@@ -227,7 +231,9 @@ def main(argv=None):
         if key == "power_bins":
             required += ["startup_level", "level_min_w", "level_max_w", "level_center_w", "level_days", "level_day_ratio",
                          "level_total_days", "level_total_on_days", "level_on_points", "on_thr_w", "level_abs_gap_w",
-                         "level_relative_gap", "level_status"]
+                         "level_relative_gap", "level_status", "decision_margin_abs_w", "decision_margin_ratio", "decision_margin_w",
+                         "decision_raw_lower_w", "decision_raw_upper_w", "decision_lower_w", "decision_upper_w",
+                         "decision_lower_inclusive", "decision_upper_inclusive", "decision_left_trimmed", "decision_right_trimmed"]
         columns = list(dict.fromkeys(required + [k for r in records for k in r]))
         write_drift_csv(pd.DataFrame(records, columns=columns), output / (key + ".csv"))
     (output / "csv_headers.json").write_text(json.dumps(CSV_HEADERS, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -260,6 +266,10 @@ def main(argv=None):
         "启动均值指当天>=统一开启阈值的有效功率均值，不是启动瞬间冲击。训练优先去重同时间戳。"
         "同日跨来源合并，daily中同日标签相同；档位按功率升序编号，容差见manifest；未开机日标为未开机。"
         "档位范围是实际每日均值的最小/最大值，不是连续分类边界，不推断物理档位，禁止用于模型验证选参。\n\n"
+        "判定区间独立于实际观测上下限：默认两侧外扩max(30W,中心*5%)，下界不低于开启阈值。"
+        "相邻扩展范围重叠或接触时，在低档观测上限与高档观测下限的中点切分，边界归高档。"
+        "未冲突上限包含端点，所有下限包含端点；区间外或间隙不强制匹配。"
+        "daily原启动档位仍为拟合分组标签，不受裕度改变影响；CSV保留原始扩展范围和裁切标志。\n\n"
         "所有CSV表头为中文，编码UTF-8 BOM；文件名和数据值保持原样。csv_headers.json提供英文字段到中文表头的完整对照。"
         "分析通道中target表示配置的目标负荷（单分路或多分路之和），p1/p2等为组成分路，不是额外独立证据。"
         "数据阶段train/infer分别表示训练数据/推理数据；状态OK/FAILED/DATA_QUALITY_FAILED/INSUFFICIENT_DATA分别表示成功/执行失败/质量不达标/比较样本不足。"

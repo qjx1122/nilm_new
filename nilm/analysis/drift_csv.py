@@ -40,6 +40,12 @@ CSV_HEADERS = {
     "slot": "画像时段编号", "nominal_minutes": "缺失时长（分钟）",
 }
 CSV_HEADERS.update({
+    "decision_margin_abs_w": "判定绝对裕度参数（W）", "decision_margin_ratio": "判定相对裕度参数",
+    "decision_margin_w": "实际采用单侧裕度（W）", "decision_raw_lower_w": "冲突处理前判定下限（W）",
+    "decision_raw_upper_w": "冲突处理前判定上限（W）", "decision_lower_w": "判定下限（W）",
+    "decision_upper_w": "判定上限（W）", "decision_lower_inclusive": "判定下限是否包含",
+    "decision_upper_inclusive": "判定上限是否包含", "decision_left_trimmed": "下限是否因相邻冲突调整",
+    "decision_right_trimmed": "上限是否因相邻冲突调整",
     "startup_level": "启动档位", "startup_mean_w": "每日启动平均功率（W，训练推理合并）",
     "level_threshold_w": "档位统一开启阈值（W）", "level_min_w": "档内每日启动均值下限（W）",
     "level_max_w": "档内每日启动均值上限（W）", "level_center_w": "档位中心功率（日均值等权，W）",
