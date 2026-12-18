@@ -986,7 +986,8 @@ def initial_split(index: pd.DatetimeIndex, ratios: list[float],
                   target: pd.Series | None = None,
                   on_thr_w: float | None = None,
                   daily_quality: pd.DataFrame | None = None,
-                  valid_mask: pd.Series | np.ndarray | None = None) -> dict[str, pd.Series]:
+                  valid_mask: pd.Series | np.ndarray | None = None,
+                  power_level_options: dict | None = None) -> dict[str, pd.Series]:
     """初始策略切分，返回 {'train','val','test'} 布尔 mask（互斥）。
 
     - auto               : 基于 daily_quality + target/on_thr_w 自动搜索连续高质量块；
@@ -1026,6 +1027,13 @@ def initial_split(index: pd.DatetimeIndex, ratios: list[float],
                + ["test"] * (100 - int(ratios[0] * 100) - int(ratios[1] * 100)))
         for i, d in enumerate(days):
             assign[d] = seq[i % 100]
+    elif strategy == "stratified_by_level":
+        labels, _, _ = power_level_day_labels(index, target, on_thr_w, power_level_options)
+        by_level = {}
+        for d in days:
+            by_level.setdefault(labels[d], []).append(d)
+        for label in sorted(by_level):
+            assign.update(_ratio_assign(by_level[label], ratios))
     elif strategy == "stratified_by_state":
         state_map = _daily_on_off(index, target, on_thr_w)
         if state_map is None:
@@ -1071,7 +1079,8 @@ def build_split_masks(index: pd.DatetimeIndex, ratios: list[float], strategy: st
                       target: pd.Series | None = None,
                       on_thr_w: float | None = None,
                       daily_quality: pd.DataFrame | None = None,
-                      valid_mask: pd.Series | np.ndarray | None = None) -> dict[str, pd.Series]:
+                      valid_mask: pd.Series | np.ndarray | None = None,
+                  power_level_options: dict | None = None) -> dict[str, pd.Series]:
     """完整切分流程：初始策略 → 锚定 → 比例修复。
 
     - auto               : 支持传入 daily_quality + target/on_thr_w 进行质量与工况联合连续块切分；
@@ -1081,8 +1090,44 @@ def build_split_masks(index: pd.DatetimeIndex, ratios: list[float], strategy: st
         index, ratios, strategy,
         target=target, on_thr_w=on_thr_w,
         daily_quality=daily_quality,
-        valid_mask=valid_mask,
+        valid_mask=valid_mask, power_level_options=power_level_options,
     )
     masks = anchor_splits(index, masks, splits_spec)
     masks = repair_empty_splits(masks, index, ratios)
+    if strategy == "stratified_by_level":
+        for day in _days(index):
+            chunk = pd.DataFrame({s: masks[s].loc[index.normalize() == day] for s in SPLIT_NAMES})
+            if (chunk.nunique() > 1).any() or (chunk.sum(axis=1) > 1).any():
+                raise ValueError("档位按日划分不允许日内锚定/排除拆分或交叉，请使用整日splits配置")
     return masks
+
+
+def power_level_day_labels(index, target, on_thr_w, options=None):
+    """Training-pool-only, target-informed strata; never reads inference CSVs."""
+    from nilm.analysis.power_levels import fit_daily_levels
+    if target is None or on_thr_w is None or not np.isfinite(on_thr_w) or on_thr_w <= 0:
+        raise ValueError("stratified_by_level需要有效target和固定正开启阈值")
+    opts = options or {}
+    allowed = {"abs_gap", "relative_gap", "margin_w", "margin_ratio"}
+    if not isinstance(opts, dict) or set(opts) - allowed:
+        raise ValueError(f"power_level_split仅支持{sorted(allowed)}")
+    candidate_days = set(index.normalize())
+    source = target.loc[target.index.normalize().isin(candidate_days)].replace([np.inf, -np.inf], np.nan)
+    levels, daily = fit_daily_levels(source, on_thr_w, **opts)
+    labels = {d: daily.get(str(d.date()), {}).get("startup_level", "无有效目标") for d in _days(index)}
+    return labels, levels, daily
+
+
+def summarize_power_level_split(index, masks, target, on_thr_w, options=None):
+    labels, levels, daily = power_level_day_labels(index, target, on_thr_w, options)
+    counts = {label: {s: 0 for s in SPLIT_NAMES} for label in sorted(set(labels.values()))}
+    rows = []
+    for day, label in labels.items():
+        assigned = [s for s in SPLIT_NAMES if masks[s].loc[index.normalize() == day].any()]
+        for name in assigned:
+            counts[label][name] += 1
+        rows.append(dict(date=str(day.date()), level=label, split="/".join(assigned) or "excluded",
+                         startup_mean_w=daily.get(str(day.date()), {}).get("startup_mean_w")))
+    return dict(scope="current training candidate days only; target-informed stratification, NOT future-time evaluation",
+                levels=levels, by_level=counts, daily=rows,
+                warning="Rare strata, explicit anchors/exclusions and global empty-split repair can prevent per-level coverage; inspect actual counts.")

@@ -686,3 +686,46 @@ def test_auto_split_2844_cross_epoch_no_inversion_and_recent_on_coverage():
     assert bounds["m_max"] == 8
 
 
+
+
+def test_stratified_by_level_coverage_and_whole_days():
+    idx = pd.date_range("2026-01-01", periods=96 * 30, freq="15min")
+    target = pd.Series(np.repeat([0.] * 10 + [200.] * 10 + [800.] * 10, 96), index=idx)
+    masks = build_split_masks(idx, RATIOS, "stratified_by_level", target=target, on_thr_w=10)
+    _check(masks)
+    from nilm.preprocess.splits import summarize_power_level_split
+    audit = summarize_power_level_split(idx, masks, target, 10)
+    assert set(audit["by_level"]) == {"未开机", "档位1", "档位2"}
+    assert all(counts == {"train": 6, "val": 2, "test": 2} for counts in audit["by_level"].values())
+    assert resolve_user_config("800080270733_4206673297219", {
+        "800080270733_4206673297219": {"split_strategy": "stratified_by_level"}
+    })["split_strategy"] == "stratified_by_level"
+
+
+def test_level_split_ignores_target_outside_pool_and_requires_inputs():
+    from nilm.preprocess.splits import power_level_day_labels
+    idx = pd.date_range("2026-01-01", periods=96 * 5, freq="15min")
+    target = pd.Series(200., index=idx)
+    outside = pd.Series(10000., index=pd.date_range("2027-01-01", periods=96, freq="15min"))
+    labels, levels, _ = power_level_day_labels(idx, pd.concat([target, outside]), 10)
+    assert len(levels) == 1 and levels[0]["level_center_w"] == 200
+    for threshold in (None, float('nan'), 0):
+        with pytest.raises(ValueError):
+            initial_split(idx, RATIOS, "stratified_by_level", target=target, on_thr_w=threshold)
+    with pytest.raises(ValueError):
+        initial_split(idx, RATIOS, "stratified_by_level", target=target, on_thr_w=10,
+                      power_level_options={"typo": 1})
+
+
+def test_level_split_rare_and_missing_days_and_partial_anchors():
+    from nilm.preprocess.splits import summarize_power_level_split
+    idx = pd.date_range("2026-01-01", periods=96 * 6, freq="15min")
+    target = pd.Series(np.repeat([0., 100., 500., 900., np.nan, 100.], 96), index=idx)
+    masks = build_split_masks(idx, RATIOS, "stratified_by_level", target=target, on_thr_w=10)
+    _check(masks)
+    audit = summarize_power_level_split(idx, masks, target, 10)
+    assert "无有效目标" in audit["by_level"]
+    assert audit["warning"]
+    with pytest.raises(ValueError, match="日内"):
+        build_split_masks(idx, RATIOS, "stratified_by_level", target=target, on_thr_w=10,
+                          splits_spec={"test": {"include": [["2026-01-01 00:00", "2026-01-01 01:00"]]}})

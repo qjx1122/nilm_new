@@ -139,7 +139,7 @@ class Status:
 #   global_stratified   : 按日轮转交错分配；
 #   stratified_by_state : 按日开/关状态分层，每层内部按时间切比例。
 SPLIT_STRATEGIES = ("auto", "stratified_day", "stratified", "time", "global_stratified",
-                    "stratified_by_state")
+                    "stratified_by_state", "stratified_by_level")
 # pbus_mode（按户选/自动判定双路径）：
 #   auto（全局默认）：三步零泄漏验证闭环——① 取消静态千瓦阈值盲跳，默认统一先跑抗漂移基态 raw
 #     （仅统计 train 集物理量留痕）；② 若 train/val 检测到序列模型真实欠拟合（R² 与 MAE 双双劣于基线，

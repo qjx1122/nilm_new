@@ -817,10 +817,36 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         roll_cfg = tuple(fc.get("rolling_windows", ["1h", "6h", "24h"]))
         window = int(base_cfg.get("dataset", {}).get("window", DEFAULT_WINDOW))
 
+        if user_cfg["split_strategy"] == "stratified_by_level":
+            if isinstance(cfg_on_thr_raw, str):
+                raise ValueError("stratified_by_level要求显式固定on_thr_w，禁止用全候选池auto阈值")
+            log.warning("[%s] 档位分层使用候选池目标标签，不是严格未来时间外推评估；不读取infer分析档位", user_key)
         auto_split_meta = None
         per_split_feature_isolation = False
         feature_isolation_mode = "none"
-        if user_cfg["split_strategy"] == "auto":
+        if user_cfg["split_strategy"] == "stratified_by_level":
+            level_raw_masks = build_split_masks(
+                bus_al.index, user_cfg["split_ratios"], "stratified_by_level", user_cfg.get("splits"),
+                target=target, on_thr_w=on_thr, daily_quality=daily_q,
+                power_level_options=user_cfg.get("power_level_split"))
+            level_features, level_targets = {}, {}
+            for name in ("train", "val", "test"):
+                selected = level_raw_masks[name].to_numpy(bool)
+                if selected.any():
+                    features_part = build_features(bus_al.loc[selected], lags=lags_cfg, rolling_windows=roll_cfg)
+                    level_features[name], level_targets[name] = drop_invalid_rows(features_part, target.loc[selected])
+                else:
+                    level_features[name], level_targets[name] = pd.DataFrame(), pd.Series(dtype=float)
+            usable = [part for part in level_features.values() if len(part)]
+            if not usable or len(level_features["train"]) < window:
+                raise UserTaskError(Status.INSUFFICIENT_TIME_RANGE, "档位划分后训练有效样本不足，不回退其他策略")
+            f = pd.concat(usable).sort_index()
+            y = pd.concat([part for part in level_targets.values() if len(part)]).loc[f.index]
+            masks = {name: pd.Series(f.index.isin(level_features[name].index), index=f.index)
+                     for name in ("train", "val", "test")}
+            per_split_feature_isolation = True
+            feature_isolation_mode = "power_level_split_independent_features"
+        elif user_cfg["split_strategy"] == "auto":
             # 预先识别非缺数有效样本掩码（纯完整性布尔探测，零标签振幅参与），避免重采样网格 NaN 行虚增残缺天点数
             probe_feat = build_features(bus_al, lags=lags_cfg, rolling_windows=roll_cfg)
             valid_row_mask = (~probe_feat.isna().any(axis=1)) & (~target.isna())
@@ -918,6 +944,7 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                     f.index, user_cfg["split_ratios"],
                     user_cfg["split_strategy"], user_cfg.get("splits"),
                     target=target, on_thr_w=on_thr, daily_quality=daily_q,
+                    power_level_options=user_cfg.get("power_level_split"),
                 )
         else:
             feat = build_features(bus_al, lags=lags_cfg, rolling_windows=roll_cfg)
@@ -929,6 +956,7 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                 f.index, user_cfg["split_ratios"],
                 user_cfg["split_strategy"], user_cfg.get("splits"),
                 target=target, on_thr_w=on_thr, daily_quality=daily_q,
+                power_level_options=user_cfg.get("power_level_split"),
             )
 
         names = [str(c) for c in f.columns]
@@ -942,6 +970,15 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             daily_quality=daily_q, target=target, on_thr_w=on_thr,
             auto_meta=auto_split_meta, pool_curation=pool_curation,
         )
+        if user_cfg["split_strategy"] == "stratified_by_level":
+            from nilm.preprocess.splits import summarize_power_level_split
+            level_final_raw_masks = {name: pd.Series(bus_al.index.isin(f.index[masks[name].to_numpy(bool)]), index=bus_al.index)
+                                     for name in ("train", "val", "test")}
+            level_split_audit = summarize_power_level_split(bus_al.index, level_final_raw_masks, target, on_thr,
+                                                            user_cfg.get("power_level_split"))
+            split_decision["power_level_split"] = level_split_audit
+            _dump(out / "power_level_split.json", level_split_audit)
+            pd.DataFrame(level_split_audit["daily"]).to_csv(out / "power_level_split_days.csv", index=False, encoding="utf-8-sig")
         split_decision["per_split_feature_isolation"] = per_split_feature_isolation
         split_decision["feature_isolation_mode"] = feature_isolation_mode
         log.info("[%s] 切分（%s）: %s", user_key, user_cfg["split_strategy"], split_sizes)
