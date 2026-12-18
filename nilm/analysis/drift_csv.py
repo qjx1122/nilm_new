@@ -40,20 +40,13 @@ CSV_HEADERS = {
     "slot": "画像时段编号", "nominal_minutes": "缺失时长（分钟）",
 }
 CSV_HEADERS.update({
-    "daily_on_points": "当天开机采样点数", "daily_off_points": "当天关机采样点数",
-    "total_on_points": "全时段开机采样点数", "total_off_points": "全时段关机采样点数",
-    "on_observed_days": "有开机样本天数", "power_bin_status": "开机区间统计状态",
-    "analyzed_days": "实际纳入分析天数", "total_expected_points": "全时段纳入日期预期采样点数",
-    "total_valid_points": "全时段有效采样点数", "total_missing_points": "纳入日期内缺失采样点数",
-    "bin_observed_days": "该区间有数据的天数",
-    "power_bin_id": "功率区间编号", "power_bin_label": "功率区间（左含右不含）",
-    "power_bin_lower_w": "区间下界（W，空值为负无穷）", "power_bin_upper_w": "区间上界（W，空值为正无穷）",
-    "daily_expected_points": "当天预期采样点数", "daily_valid_points": "当天有效采样点数",
-    "daily_missing_points": "当天缺失采样点数", "bin_points": "区间开机采样点数",
-    "bin_ratio": "区间占开机有效点比例（0至1）", "bin_observed_minutes": "区间观测时长（分钟）",
-    "bin_mean_w": "区间平均功率（W）", "bin_min_w": "区间实际最小功率（W）",
-    "bin_max_w": "区间实际最大功率（W）", "bin_on_points": "区间内达到目标开启阈值点数",
-    "bin_energy_proxy_kwh": "区间采样估算电量（kWh，非计量电量）",
+    "startup_level": "启动档位", "startup_mean_w": "每日启动平均功率（W，训练推理合并）",
+    "level_threshold_w": "档位统一开启阈值（W）", "level_min_w": "档内每日启动均值下限（W）",
+    "level_max_w": "档内每日启动均值上限（W）", "level_center_w": "档位中心功率（日均值等权，W）",
+    "level_days": "所属开机天数", "level_day_ratio": "占全部开机天数比例（0至1）",
+    "level_total_days": "纳入合格日总数", "level_total_on_days": "纳入开机日总数",
+    "level_on_points": "档位统计开机点数", "level_abs_gap_w": "档位绝对跨度容差（W）",
+    "level_relative_gap": "档位相对跨度容差", "level_status": "档位构建状态",
 })
 for _q in (1, 5, 10, 25, 50, 75, 90, 95, 99):
     CSV_HEADERS[f"p{_q:02d}"] = f"功率第{_q}百分位数（W）"

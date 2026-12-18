@@ -74,7 +74,7 @@ def target_observed_days(frame, target_cols):
 
 
 def analyze_frame(frame, target_cols, threshold, window_days=7, reference_days=28,
-                  min_samples=96, min_coverage=.8, sample_minutes=15, time_spec=None, power_bin_edges=None):
+                  min_samples=96, min_coverage=.8, sample_minutes=15, time_spec=None):
     """Return daily/window/profile/comparison/gap tables on a midnight-aligned grid."""
     frame = frame.sort_index().replace([np.inf, -np.inf], np.nan)
     if frame.empty:
@@ -166,9 +166,7 @@ def analyze_frame(frame, target_cols, threshold, window_days=7, reference_days=2
             if len(joined):
                 row[dimension + "_matched_slots"] = len(joined)
                 row[dimension + "_profile_mean_abs_change"] = float((joined.mean_a - joined.mean_b).abs().mean())
-    power_daily = daily_power_bins(target, threshold, sample_minutes, power_bin_edges)
-    return {"daily": daily, "windows": windows, "profiles": profiles, "comparisons": comparisons, "gaps": gaps,
-            "daily_power_bins": power_daily, "power_bins": aggregate_power_bins(power_daily)}
+    return {"daily": daily, "windows": windows, "profiles": profiles, "comparisons": comparisons, "gaps": gaps}
 
 
 def gate_target_quality(frame, target_cols, quality, sample_minutes=15, time_spec=None,
@@ -230,86 +228,3 @@ def gate_target_quality(frame, target_cols, quality, sample_minutes=15, time_spe
                 rejected_days=[str(day.date()) for day in bad_days],
                 observed_days=[str(day.date()) for day in sorted(observed_days)],
                 no_data_days=[str(day.date()) for day in no_data_days], frame=filtered)
-
-
-DEFAULT_POWER_BIN_EDGES = (0., 10., 100., 200., 300., 500., 800., 1000., 1500., 2000., 3000.)
-
-
-def validate_power_bin_edges(edges):
-    """Finite strictly increasing boundaries; infinite tails are added automatically."""
-    values = np.asarray(edges, dtype=float)
-    if values.ndim != 1 or not len(values) or not np.isfinite(values).all() or not (np.diff(values) > 0).all():
-        raise ValueError("功率区间边界须为有限数值、严格递增且不重复，至少一个边界")
-    return values
-
-
-def daily_power_bins(target, threshold, sample_minutes=15, edges=None):
-    """Disjoint [left,right) bins on finite ON target samples (power >= threshold).
-
-    Call with the quality-selected target. Missing samples are not zero or energy.
-    Include empty bins so daily proportions have a stable, comparable schema.
-    """
-    boundaries = validate_power_bin_edges(DEFAULT_POWER_BIN_EDGES if edges is None else edges)
-    if not np.isfinite(threshold) or threshold <= 0:
-        raise ValueError("开机功率统计阈值须为有限正数")
-    cuts = np.r_[threshold, boundaries[boundaries > threshold], np.inf]
-    rows = []
-    for day, samples in target.groupby(target.index.normalize()):
-        finite = samples[np.isfinite(samples)]
-        if not len(finite):
-            continue
-        active = finite[finite >= threshold]
-        assignments = np.searchsorted(cuts[1:-1], active.to_numpy(), side="right")
-        for number, (left, right) in enumerate(zip(cuts[:-1], cuts[1:])):
-            values = active.iloc[np.flatnonzero(assignments == number)]
-            rows.append(dict(channel="target", date=str(day.date()), power_bin_id=number,
-                power_bin_label=f"[{'-∞' if np.isneginf(left) else f'{left:g}'}, {'+∞' if np.isposinf(right) else f'{right:g}'}) W",
-                power_bin_lower_w=None if not np.isfinite(left) else float(left),
-                power_bin_upper_w=None if not np.isfinite(right) else float(right),
-                daily_expected_points=len(samples), daily_valid_points=len(finite),
-                daily_on_points=len(active), daily_off_points=len(finite) - len(active),
-                power_bin_status="OK" if len(active) else "NO_ON_SAMPLES",
-                daily_missing_points=len(samples) - len(finite),
-                bin_points=len(values), bin_ratio=len(values) / len(active) if len(active) else None,
-                bin_observed_minutes=len(values) * sample_minutes,
-                bin_mean_w=float(values.mean()) if len(values) else None,
-                bin_min_w=float(values.min()) if len(values) else None,
-                bin_max_w=float(values.max()) if len(values) else None,
-                bin_on_points=int((values >= threshold).sum()),
-                bin_energy_proxy_kwh=float(values.sum() * sample_minutes / 60 / 1000)))
-    return rows
-
-
-def aggregate_power_bins(daily_rows):
-    """Pool daily bin sufficient statistics; never average daily proportions."""
-    if not daily_rows:
-        return []
-    dates = sorted({row["date"] for row in daily_rows})
-    # Daily denominators repeat for each bin: count them exactly once per date.
-    days = {row["date"]: row for row in daily_rows}
-    total_valid = sum(row["daily_valid_points"] for row in days.values())
-    total_expected = sum(row["daily_expected_points"] for row in days.values())
-    total_on = sum(row["daily_on_points"] for row in days.values())
-    rows = []
-    for number in sorted({row["power_bin_id"] for row in daily_rows}):
-        group = [row for row in daily_rows if row["power_bin_id"] == number]
-        first = group[0]
-        count = sum(row["bin_points"] for row in group)
-        nonempty = [row for row in group if row["bin_points"]]
-        rows.append(dict(channel="target", start=dates[0],
-            end_exclusive=str((pd.Timestamp(dates[-1]) + pd.Timedelta(days=1)).date()),
-            analyzed_days=len(dates), on_observed_days=sum(row["daily_on_points"] > 0 for row in days.values()),
-            total_on_points=total_on, total_off_points=total_valid - total_on,
-            power_bin_status="OK" if total_on else "NO_ON_SAMPLES",
-            total_expected_points=total_expected,
-            total_valid_points=total_valid, total_missing_points=total_expected - total_valid,
-            power_bin_id=number, power_bin_label=first["power_bin_label"],
-            power_bin_lower_w=first["power_bin_lower_w"], power_bin_upper_w=first["power_bin_upper_w"],
-            bin_observed_days=len(nonempty), bin_points=count, bin_ratio=count / total_on if total_on else None,
-            bin_observed_minutes=sum(row["bin_observed_minutes"] for row in group),
-            bin_mean_w=sum(row["bin_mean_w"] * row["bin_points"] for row in nonempty) / count if count else None,
-            bin_min_w=min(row["bin_min_w"] for row in nonempty) if count else None,
-            bin_max_w=max(row["bin_max_w"] for row in nonempty) if count else None,
-            bin_on_points=sum(row["bin_on_points"] for row in group),
-            bin_energy_proxy_kwh=sum(row["bin_energy_proxy_kwh"] for row in group)))
-    return rows

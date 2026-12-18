@@ -22,7 +22,8 @@ from nilm.common.timefilter import filter_dataframe
 from nilm.data_io.csv_source import CsvBranchLoader
 from nilm.pipeline.user_config import list_user_keys, load_time_filter_config, resolve_user_config
 from nilm.preprocess.target import resolve_target_cols, build_target
-from nilm.analysis.target_drift import analyze_frame, gate_target_quality, DEFAULT_POWER_BIN_EDGES, validate_power_bin_edges
+from nilm.analysis.target_drift import analyze_frame, gate_target_quality
+from nilm.analysis.power_levels import fit_daily_levels
 from nilm.analysis.drift_csv import CSV_HEADERS, write_drift_csv
 
 
@@ -69,7 +70,7 @@ def main(argv=None):
     parser.add_argument("--base-config", default="configs/base_optimal.yaml")
     parser.add_argument("--data-root", default="data")
     parser.add_argument("--output-root", default="outputs/target_drift")
-    parser.add_argument("--stage", choices=["train", "infer", "all"], default="train")
+    parser.add_argument("--stage", choices=["train", "infer", "all"], default="all")
     parser.add_argument("--target-col", help="显式覆盖所有用户的目标列，例如p1+p2；未指定则遵循配置")
     parser.add_argument("--on-thr", type=float, help="分析用固定阈值，单位与缩放后分路一致")
     parser.add_argument("--reference-days", type=int, default=28)
@@ -77,13 +78,13 @@ def main(argv=None):
     parser.add_argument("--sample-minutes", type=int, default=15)
     parser.add_argument("--min-samples", type=int, default=96)
     parser.add_argument("--min-coverage", type=float, default=.8)
-    parser.add_argument("--power-bin-edges", nargs="+", type=float, default=list(DEFAULT_POWER_BIN_EDGES),
-                        help="每日目标开机功率区间边界（W），仅保留高于实际开启阈值的边界，严格递增；自动增加正负无穷尾区间")
+    parser.add_argument("--level-abs-gap-w", type=float, default=100., help="同档每日开机均值最大绝对跨度容差W")
+    parser.add_argument("--level-relative-gap", type=float, default=.2, help="同档相对跨度容差")
     args = parser.parse_args(argv)
-    try:
-        validate_power_bin_edges(args.power_bin_edges)
-    except ValueError as exc:
-        parser.error(str(exc))
+    if not np.isfinite([args.level_abs_gap_w, args.level_relative_gap]).all() or min(args.level_abs_gap_w, args.level_relative_gap) < 0:
+        parser.error("档位容差须有限非负")
+    if args.stage != "all":
+        parser.error("统一用户档位必须包含训练与推理数据，请使用--stage all（现为默认）")
     if (min(args.reference_days, args.window_days, args.sample_minutes, args.min_samples) <= 0
             or 1440 % args.sample_minutes or not 0 < args.min_coverage <= 1
             or (args.on_thr is not None and (not np.isfinite(args.on_thr) or args.on_thr <= 0))):
@@ -96,9 +97,11 @@ def main(argv=None):
     if output.resolve() == data_root or data_root in output.resolve().parents:
         parser.error("分析输出不可写入data-root内部")
     output.mkdir(parents=True, exist_ok=False)
-    tables = {key: [] for key in ("daily", "windows", "profiles", "comparisons", "gaps", "daily_power_bins", "power_bins")}
+    tables = {key: [] for key in ("daily", "windows", "profiles", "comparisons", "gaps", "power_bins")}
     statuses, manifests = [], []
     quality_rows, quality_days = [], []
+    level_inputs = {}
+    level_configs = {}
     for user in users:
         # Resolve existing explicit ID aliases without silently substituting p1.
         effective_cfg = dict(cfg)
@@ -148,6 +151,8 @@ def main(argv=None):
                     manifests.append(manifest)
                     continue
                 frame = quality_gate["frame"]
+                level_inputs.setdefault(user, []).append((stage, build_target(frame, cols).copy()))
+                level_configs[user] = user_cfg
                 # Keep excluded/bad dates out of all subsequent grids/statistics.
                 analysis_spec = {**spec, "exclude": list(spec.get("exclude") or []) +
                                  [[day, day] for day in quality_gate["rejected_days"]]}
@@ -166,7 +171,7 @@ def main(argv=None):
                                 reference_threshold_context="reference target only; no bus context; diagnostic not production calibration",
                                 negative_policy="preserved", interpolation="none", power_unit="configured scaled branch power; runtime convention W")
                 result = analyze_frame(frame, cols, threshold, args.window_days, args.reference_days,
-                                       args.min_samples, args.min_coverage, args.sample_minutes, analysis_spec, args.power_bin_edges)
+                                       args.min_samples, args.min_coverage, args.sample_minutes, analysis_spec)
                 for key, records in result.items():
                     tables[key].extend(dict(user_key=user, stage=stage, on_thr_w=threshold, **record) for record in records)
                 target = build_target(frame, cols)
@@ -180,6 +185,36 @@ def main(argv=None):
                 status.update(status="FAILED", message=f"{type(exc).__name__}: {exc}")
             statuses.append(status)
             manifests.append(manifest)
+    level_audit = []
+    for user, sources in level_inputs.items():
+        # train first, infer second; one physical timestamp/day must not count twice.
+        pooled = pd.concat([series for _, series in sources]).sort_index(kind="stable")
+        duplicates = int(pooled.index.duplicated().sum())
+        pooled = pooled.dropna()
+        pooled = pooled[~pooled.index.duplicated(keep="first")]
+        threshold_cfg = dict(level_configs[user])
+        if args.on_thr is not None:
+            threshold_cfg["on_thr_w"] = args.on_thr
+        from nilm.pipeline.auto_thresholds import resolve_train_on_thr_w
+        threshold, decision = resolve_train_on_thr_w(user, threshold_cfg, pooled.dropna())
+        levels, days = fit_daily_levels(pooled, threshold, args.level_abs_gap_w, args.level_relative_gap)
+        tables["power_bins"].extend(dict(user_key=user, stage="all", **r) for r in levels)
+        level_audit.append(dict(user_key=user, stages=[s for s, _ in sources], duplicate_points_keep_train_first=duplicates,
+                                on_thr_w=threshold, threshold_decision=decision,
+                                scope="all quality-qualified train+infer days; stage time filters retained; descriptive only"))
+        for stage, series in sources:
+            for date in sorted(set(str(d.date()) for d in series.index.normalize())):
+                info = days.get(date)
+                if not info:
+                    continue
+                matches = [r for r in tables["daily"] if r["user_key"] == user and r["stage"] == stage
+                           and r["channel"] == "target" and r["date"] == date]
+                if not matches:
+                    matches = [dict(user_key=user, stage=stage, channel="target", date=date)]
+                    tables["daily"].extend(matches)
+                for row in matches:
+                    row.update(startup_level=info["startup_level"], startup_mean_w=info["startup_mean_w"],
+                               level_on_points=info["level_on_points"], level_threshold_w=threshold)
     write_drift_csv(pd.DataFrame(statuses, columns=list(dict.fromkeys(
         ["user_key", "stage", "status", "message"] + [k for r in statuses for k in r]))), output / "status.csv")
     for filename, records in (("quality.csv", quality_rows), ("quality_daily.csv", quality_days)):
@@ -187,22 +222,17 @@ def main(argv=None):
         write_drift_csv(pd.DataFrame(records, columns=columns), output / filename)
     for key, records in tables.items():
         required = ["user_key", "stage", "channel"]
-        if key == "daily_power_bins":
-            required += ["date", "on_thr_w", "power_bin_id", "power_bin_label", "power_bin_lower_w",
-                         "power_bin_upper_w", "daily_expected_points", "daily_valid_points", "daily_missing_points", "daily_on_points", "daily_off_points", "power_bin_status",
-                         "bin_points", "bin_ratio", "bin_observed_minutes", "bin_mean_w", "bin_min_w", "bin_max_w",
-                         "bin_on_points", "bin_energy_proxy_kwh"]
+        if key == "daily":
+            required += ["date", "startup_level", "startup_mean_w", "level_on_points", "level_threshold_w"]
         if key == "power_bins":
-            required += ["start", "end_exclusive", "on_thr_w", "analyzed_days", "total_expected_points",
-                         "total_valid_points", "total_missing_points", "total_on_points", "total_off_points",
-                         "on_observed_days", "power_bin_status", "power_bin_id", "power_bin_label",
-                         "power_bin_lower_w", "power_bin_upper_w", "bin_observed_days", "bin_points", "bin_ratio",
-                         "bin_observed_minutes", "bin_mean_w", "bin_min_w", "bin_max_w", "bin_on_points", "bin_energy_proxy_kwh"]
+            required += ["startup_level", "level_min_w", "level_max_w", "level_center_w", "level_days", "level_day_ratio",
+                         "level_total_days", "level_total_on_days", "level_on_points", "on_thr_w", "level_abs_gap_w",
+                         "level_relative_gap", "level_status"]
         columns = list(dict.fromkeys(required + [k for r in records for k in r]))
         write_drift_csv(pd.DataFrame(records, columns=columns), output / (key + ".csv"))
     (output / "csv_headers.json").write_text(json.dumps(CSV_HEADERS, ensure_ascii=False, indent=2), encoding="utf-8")
     source_hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in
-                     [Path(args.time_filter_config), Path(args.base_config), Path(__file__), ROOT / "nilm/analysis/target_drift.py", ROOT / "nilm/data_io/validator.py", ROOT / "nilm/analysis/drift_csv.py"]}
+                     [Path(args.time_filter_config), Path(args.base_config), Path(__file__), ROOT / "nilm/analysis/target_drift.py", ROOT / "nilm/data_io/validator.py", ROOT / "nilm/analysis/drift_csv.py", ROOT / "nilm/analysis/power_levels.py"]}
     summary = ["# 用户内部/时序漂移描述性分析", "", "仅分析有目标数据且当天分路质量得分达标的日期；覆盖率仅针对所选日期，不代表全日历覆盖。无数据/低分日期见manifest和quality_daily。先核查status、覆盖率和gaps；不作因果归因或自动报警。", ""]
     for status in statuses:
         summary += [f"## {status['user_key']} / {status['stage']}", "", f"状态：{status['status']}；{status.get('message', '')}", ""]
@@ -222,18 +252,14 @@ def main(argv=None):
         summary.append("")
     (output / "summary.md").write_text("\n".join(summary), encoding="utf-8")
     (output / "manifest.json").write_text(json.dumps(dict(arguments=vars(args), users=users,
-        csv_header_language="zh-CN", csv_header_mapping="csv_headers.json",
+        level_fit_audit=level_audit, csv_header_language="zh-CN", csv_header_mapping="csv_headers.json",
         source_sha256=source_hashes, numpy=np.__version__, pandas=pd.__version__, artifacts=manifests), ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     (output / "README.md").write_text(
         "# 目标负荷时序漂移分析\n\n"
-        "power_bins.csv是每用户每阶段整个筛选时间段的目标开机功率区间汇总，daily_power_bins.csv为每日明细。"
-        "仅统计有限且功率>=实际目标开启阈值的采样点，关机点不纳入区间或估算电量。"
-        "区间从实际开启阈值起，左含右不含，只保留高于阈值的配置边界，末区间至正无穷；不是设备真实档位识别。"
-        "占比=区间开机点数/全时段开机点数，按每日点数累加而非平均每日占比。"
-        "全关合格日保留日明细及总量上下文，但不贡献开机样本；无开机样本时状态NO_ON_SAMPLES、占比留空。"
-        "实际纳入天数不含无数据日及低分日，起止日期只表示跨度；各用户阈值不同可能导致区间下界不同。"
-        "观测时长为点数乘采样分钟，不是连续运行时长；电量仅为开机样本估算、不补缺失。"
-        "只输出target避免重复累计组成分路，实际阈值见表，配置边界及采样间隔见manifest.arguments。\n\n"
+        "power_bins.csv基于训练及推理全部合格日的每日开机平均功率构建统一用户档位，不再采样点分箱，也不输出daily_power_bins.csv。"
+        "启动均值指当天>=统一开启阈值的有效功率均值，不是启动瞬间冲击。训练优先去重同时间戳。"
+        "同日跨来源合并，daily中同日标签相同；档位按功率升序编号，容差见manifest；未开机日标为未开机。"
+        "档位范围是实际每日均值的最小/最大值，不是连续分类边界，不推断物理档位，禁止用于模型验证选参。\n\n"
         "所有CSV表头为中文，编码UTF-8 BOM；文件名和数据值保持原样。csv_headers.json提供英文字段到中文表头的完整对照。"
         "分析通道中target表示配置的目标负荷（单分路或多分路之和），p1/p2等为组成分路，不是额外独立证据。"
         "数据阶段train/infer分别表示训练数据/推理数据；状态OK/FAILED/DATA_QUALITY_FAILED/INSUFFICIENT_DATA分别表示成功/执行失败/质量不达标/比较样本不足。"

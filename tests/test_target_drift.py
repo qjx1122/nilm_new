@@ -231,49 +231,36 @@ def test_chinese_schema_covers_generated_drift_and_quality_fields(tmp_path):
         write_drift_csv(pd.DataFrame({"new_unknown_field": [1]}), tmp_path / "unknown.csv")
 
 
-def test_whole_period_power_bins_weighted_from_daily():
-    from nilm.analysis.target_drift import daily_power_bins, aggregate_power_bins
-    idx = pd.to_datetime(["2026-01-01 00:00", "2026-01-01 00:15", "2026-01-01 00:30",
-                          "2026-01-03 00:00", "2026-01-03 00:15", "2026-01-03 00:30"])
-    target = pd.Series([0., 10., np.nan, 100., 200., 300.], index=idx)
-    daily = daily_power_bins(target, 10, edges=[0, 10, 100, 200])
-    pooled = aggregate_power_bins(daily)
-    assert len(pooled) == 3  # [10,100), [100,200), [200,+inf)
-    assert sum(r["bin_points"] for r in pooled) == 4
-    assert np.isclose(sum(r["bin_ratio"] for r in pooled), 1.)
-    assert all(r["analyzed_days"] == 2 and r["total_missing_points"] == 1 for r in pooled)
-    assert all(r["total_on_points"] == 4 and r["total_off_points"] == 1 for r in pooled)
-    assert pooled[0]["bin_points"] == 1  # exact threshold included
-    assert pooled[-1]["bin_points"] == 2
-    assert pooled[-1]["bin_mean_w"] == 250
-    assert pooled[-1]["bin_ratio"] == .5  # pooled 2/4, not daily mean
-    assert pooled[-1]["bin_observed_days"] == 1
-    assert np.isclose(sum(r["bin_energy_proxy_kwh"] for r in pooled), 610 * .25 / 1000)
-    assert aggregate_power_bins([]) == []
+
+def test_daily_mean_levels_and_off_days():
+    from nilm.analysis.power_levels import fit_daily_levels
+    idx = pd.date_range("2026-01-01", periods=96 * 4, freq="15min")
+    target = pd.Series(np.repeat([0., 200., 250., 800.], 96), index=idx)
+    levels, days = fit_daily_levels(target, 10)
+    assert len(levels) == 2
+    assert levels[0]["level_days"] == 2
+    assert levels[0]["level_center_w"] == 225
+    assert days["2026-01-01"]["startup_level"] == "未开机"
+    assert days["2026-01-02"]["startup_level"] == days["2026-01-03"]["startup_level"] == "档位1"
+    assert days["2026-01-04"]["startup_level"] == "档位2"
 
 
-def test_power_bin_validation_and_tails():
-    import pytest
-    from nilm.analysis.target_drift import daily_power_bins, validate_power_bin_edges
-    for edges in ([], [1, 1], [2, 1], [np.nan], [np.inf]):
-        with pytest.raises(ValueError):
-            validate_power_bin_edges(edges)
-    series = pd.Series([-2., 0., 10., np.inf], index=pd.date_range("2026-01-01", periods=4, freq="15min"))
-    rows = daily_power_bins(series, 10, edges=[0, 10])
-    assert [r["bin_points"] for r in rows] == [1]
-    assert sum(r["bin_on_points"] for r in rows) == 1
-    assert rows[0]["power_bin_lower_w"] == 10 and rows[-1]["power_bin_upper_w"] is None
+def test_levels_daily_equal_weight_and_no_chain_merge():
+    from nilm.analysis.power_levels import fit_daily_levels
+    idx = pd.to_datetime(["2026-01-01", "2026-01-02", "2026-01-03"])
+    levels, days = fit_daily_levels(pd.Series([100., 190., 280.], index=idx), 10, 100, 0)
+    assert len(levels) == 2  # adjacent gaps alone must not chain all into one group
+    assert levels[0]["level_center_w"] == 145
+    off, days = fit_daily_levels(pd.Series([0., np.nan, 5.], index=idx), 10)
+    assert off[0]["level_status"] == "NO_ON_SAMPLES"
+    assert len(days) == 2
 
 
-def test_on_power_bins_no_on_and_nonstandard_threshold():
-    from nilm.analysis.target_drift import daily_power_bins, aggregate_power_bins
-    idx = pd.date_range("2026-01-01", periods=5, freq="15min")
-    rows = daily_power_bins(pd.Series([0., 5., 20., 25., np.nan], index=idx), 25, edges=[0, 10, 100])
-    assert rows[0]["power_bin_lower_w"] == 25
-    assert sum(r["bin_points"] for r in rows) == 1
-    assert rows[0]["bin_mean_w"] == 25
-    off = daily_power_bins(pd.Series(0., index=idx), 25, edges=[0, 10, 100])
-    pooled = aggregate_power_bins(off)
-    assert all(r["bin_ratio"] is None and r["power_bin_status"] == "NO_ON_SAMPLES" for r in pooled)
-    assert all(r["total_on_points"] == 0 and r["on_observed_days"] == 0 for r in pooled)
-    assert all(r["bin_points"] == 0 and r["bin_mean_w"] is None and r["bin_energy_proxy_kwh"] == 0 for r in pooled)
+def test_levels_chinese_schema(tmp_path):
+    from nilm.analysis.power_levels import fit_daily_levels
+    from nilm.analysis.drift_csv import write_drift_csv
+    idx = pd.date_range("2026-01-01", periods=2, freq="D")
+    levels, days = fit_daily_levels(pd.Series([100., 500.], index=idx), 10)
+    write_drift_csv(pd.DataFrame(levels), tmp_path / "power_bins.csv")
+    write_drift_csv(pd.DataFrame(days.values()), tmp_path / "daily.csv")
+    assert "启动档位" in pd.read_csv(tmp_path / "daily.csv").columns
