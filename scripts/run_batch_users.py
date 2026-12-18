@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from nilm.common.logging import get_logger, setup_logging  # noqa: E402
+from nilm.common.contracts import SPLIT_STRATEGIES
 from nilm.pipeline.batch import run_batch  # noqa: E402
 
 log = get_logger("cli.batch")
@@ -141,8 +142,8 @@ def main(argv=None) -> int:
     parser.add_argument("--min-on", type=single._parse_postproc_arg, default=None)
     parser.add_argument("--fill-off", type=single._parse_postproc_arg, default=None)
     parser.add_argument("--pbus-mode", choices=["auto", "raw", "scaled"], default=None)
-    parser.add_argument("--split-strategy", choices=["auto", "stratified_day", "stratified",
-                        "time", "global_stratified", "stratified_by_state"], default=None)
+    parser.add_argument("--split-strategy", choices=SPLIT_STRATEGIES, default=None,
+                        help="数据集按日划分；stratified_by_level按目标档位分层，需固定开启阈值")
     parser.add_argument("--save-config", action="store_true")
     parser.add_argument("--batch-result-dir", default=None, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)

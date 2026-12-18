@@ -141,3 +141,37 @@ def test_parameterized_handoff_exact_failure_status(tmp_path, monkeypatch):
     assert len(records) == 2
     assert all(r["status"] == "DATA_QUALITY_FAILED" for r in records)
     assert single._batch_child_options.get() == ()
+
+
+def test_level_strategy_forwarded_to_all_users(tmp_path, monkeypatch):
+    _, argv = setup_args(tmp_path)
+    calls = []
+    monkeypatch.setattr(single, "main", lambda args: calls.append(args) or 0)
+    batch.main(argv + ["--split-strategy", "stratified_by_level", "--on-thr", "10"])
+    assert len(calls) == 2
+    assert all(call[call.index("--split-strategy") + 1] == "stratified_by_level" for call in calls)
+    assert all(call[call.index("--on-thr") + 1] == "10.0" for call in calls)
+
+
+def test_single_level_option_overlay_and_no_training_validation(tmp_path, monkeypatch):
+    cfg, _ = setup_args(tmp_path)
+    original = cfg.read_bytes()
+    received = []
+    def train(user, tf, *args, **kwargs):
+        received.append(json.loads(Path(tf).read_text())[user])
+    monkeypatch.setattr(single, "step2_train", train)
+    monkeypatch.setattr(single, "step3_window_check", lambda *a, **kw: None)
+    monkeypatch.setattr(single, "step_sync_decision_thr", lambda *a, **kw: None)
+    monkeypatch.setattr(single, "step4_threshold", lambda *a, **kw: None)
+    single.main(["--user-key", KEYS[0], "--time-filter-config", str(cfg),
+                 "--output-root", str(tmp_path / "out"), "--stage", "train",
+                 "--split-strategy", "stratified_by_level", "--on-thr", "10"])
+    assert received[0]["split_strategy"] == "stratified_by_level"
+    assert received[0]["on_thr_w"] == 10
+    assert cfg.read_bytes() == original
+    before = len(received)
+    with pytest.raises(SystemExit):
+        single.main(["--user-key", KEYS[0], "--time-filter-config", str(cfg), "--stage", "train",
+                     "--split-strategy", "stratified_by_level", "--on-thr", "auto"])
+    assert len(received) == before
+    assert cfg.read_bytes() == original

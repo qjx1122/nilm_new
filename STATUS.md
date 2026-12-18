@@ -579,3 +579,8 @@
 - 新增可选split_strategy=stratified_by_level，当前训练候选日内拟合经验档位，未开机单独分层，每层日期升序比例切分；沿用整日锚定及全局空集修复并校验无日内拆分。默认与已有配置不变，不读取infer或全量分析power_bins。
 - 单用户训练新策略拒绝auto开启阈值，各split独立构建特征，样本不足报错不回退。输出power_level_split.json及power_level_split_days.csv并挂入split_decision，反映特征剔除后真实覆盖、稀有档不足/锚定影响。
 - 明确目标标签知情分层并非严格未来外推，不宣称完全无test标签参与；禁止根据test分数调容差，pooled_runtime不改。新增3组回归覆盖各档分布、互斥整日、池外目标不参与、缺输入/非法选项、稀有/无效日和部分日锚定。AST四文件及diff通过，未执行pytest/训练/推理/真实数据划分。
+
+### 2026-09-10 单用户与批量CLI开放档位划分
+- pull0917e16已最新。两个入口--split-strategy统一引用SPLIT_STRATEGIES，开放stratified_by_level，批量现有透传链路复用；显式固定策略保存逻辑纳入新策略，避免--save-config遗漏。
+- 单用户训练前检查最终档位策略+有效开启阈值，非固定正数在overlay/训练前拒绝；批量仍逐户隔离失败。旧策略及默认不变，不改pooled链路。新增CLI转发/overlay不回写/auto阈值提前拒绝无训练回归。
+- TUNING_GUIDE Step1c更新完整策略表，加入单用户/批量训练命令、force与save-config语义、固定阈值/JSON参数、实际覆盖审计及标签知情评估限制。AST三文件/diff通过，pytest和训练推理未运行。

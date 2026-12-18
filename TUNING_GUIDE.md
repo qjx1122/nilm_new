@@ -151,7 +151,7 @@ python -c "import pandas as pd; p='data/trains/900080270900_4200000000001/420000
 * `day_gate true` 全局默认（优先级 `day > train_range > full`），`min_on_day_ratio 0.2` 防“无可学开机模式”（2844旧池 31%→71%已验）。
 * `train/include` 为闭区间，`YYYY-MM-DD` 自动扩到 00:00-23:59:59。
 
-### Step 1c 数据集切分：什么时候用 `auto`，如何读懂天数和指标
+### Step 1c 数据集切分：策略选择、按档位划分及天数/指标解读
 
 在一键训练命令中显式启用自动切分：
 
@@ -169,12 +169,40 @@ python scripts/auto_run_steps2to5.py --user-key 900080270900_4200000000001 --spl
 | `time` | 按日期整体顺序切成 train→val→test | 简单时序基线；不主动照顾开/关覆盖与每日质量 |
 | `auto` | 结合每日质量、连续块/天然断口、目标日开关状态搜索 val/test 连续块，剩余日期进入 train | 推荐用于希望验证/测试保持时间连续、且需要质量与工况约束的场景；不保证永远优于其他策略 |
 | `stratified_by_state` | 按日开/关状态分组，再在状态子序列内按时间分配 | 有足够开日、关日时用于改善工况覆盖；仍受状态稀缺与日历聚集限制 |
+| `stratified_by_level` | 按每日目标开机均值构建档位，未开机单独分层，各层按日期顺序切分 | 单用户/批量CLI均支持；固定数值开启阈值；标签知情覆盖评估，不是严格未来外推 |
+| `stratified` | 按月份分层，各层日期顺序切比例 | 各月份分别取整，注意跨年同月份合组 |
+| `global_stratified` | 按既有100日比例序列分配日期 | 非随机策略，不保证各档覆盖 |
 
 `split_ratios` 是**目标比例**，缺省为 `[0.6, 0.2, 0.2]`，不是实际天数的硬承诺。日数取整、弹性配额、连续块约束、质量/工况覆盖以及各策略的分组方式都会使实际比例偏离目标。特别是：
 
 * `stratified_day` 是“每个星期几的子组分别取整后合并”；不能用整体 `N×比例` 直接推断汇总日数。
 * `auto` 要搜索符合约束的连续 `val/test` 日期块。遇到开/关日集中在特定时期、天然缺数断口或锚定日期时，最优可行配额可能与目标比例不同；剩余日期分给 train。
 * **看到 40/11/11、23/6/6 等分配，先核对本次生效的 `split_ratios` 和切分诊断，不要仅凭 `auto` 名称认定是 6:2:2。** CLI 未显式传比例时，仍可能由用户配置或 overlay 覆盖；应检查本次训练目录的 `meta.json`、split 决策报告和实际 overlay 配置。日志中的 `train=3827, val=1054, test=1054` 是有效点/样本口径，不等于天数；以 `[AUTO-SPLIT] train=...d | val=...d | test=...d` 或诊断中的 `quotas_days` 读天数。
+
+#### 单用户和批量训练：按档位划分选项
+
+两个入口现在都支持`--split-strategy stratified_by_level`，其余策略不变，未传仍沿用原配置/入口默认。新策略底层设计见文末“目标负荷档位构建完整设计与按档位划分数据集”。
+
+单用户仅训练（`auto_run_steps2to5.py`）：
+
+```powershell
+python scripts/auto_run_steps2to5.py --user-key 800080252842_4206894986488 --time-filter-config configs/time_filters.json --base-config configs/base_optimal.yaml --data-root data --output-root outputs --stage train --split-strategy stratified_by_level --on-thr 10 --force
+```
+
+批量用户仅训练（仅配置内用户，`run_batch_users.py`）：
+
+```powershell
+python scripts/run_batch_users.py --time-filter-config configs/time_filters.json --base-config configs/base_optimal.yaml --data-root data --output-root outputs --stage train --config-users-only --split-strategy stratified_by_level --on-thr 10 --force
+```
+
+批量入口加`--user-key <完整键>`也可只训练指定一户；`--stage all`可执行原有训练/推理链，但数据划分只发生在训练阶段。两侧命令都不把infer数据加入训练划分。
+
+- 10W只是示例，需使用适合该目标的固定开启阈值。已有配置为数值on_thr_w可不传--on-thr；配置auto或新户默认auto时必须显式给正数，单用户入口在创建overlay/启动训练前报错，批量按户记录失败并继续处理。配置直接调用训练底层仍有auto保护。
+- CLI优先于JSON，已有用户默认使用本次overlay，不回写原配置；新用户保持原有补配置行为。`--save-config`可按既有机制保存显式档位策略，批量仍复用单用户链路并统一汇总；不是只有本次临时有效的未识别字符串。
+- `--force`用于忽略旧_DONE确保真正重跑；仅更改策略而复用旧完成目录，不能认为新划分已执行。新策略参数power_level_split及split_ratios仍在用户JSON/_default配置，无额外CLI参数：abs_gap/relative_gap默认100W/0.2，margin_w/margin_ratio默认30W/0.05。分组用观测档位，裕度不改变分层归属。
+- 合格训练候选日按档位分层，每层日期升序比例划分；每档取整、稀有档、整日锚定/空集修复及特征剔除都可能造成比例偏差，不保证所有档位三集均有。禁止日内拆分锚定，未开机日单独分层。
+- 检查训练目录power_level_split.json、power_level_split_days.csv和meta.json的split_decision.power_level_split，对照实际日期及各档天数；旧输出不会自动升级。
+- 此策略使用候选池目标标签识别层，包括待划为val/test的日期，属于目标知情分层。各split独立构建特征，但这不等同完全零测试标签参与，不得按test指标反复调整档位参数。严格未来泛化请另验time策略。全量训练+推理分析power_bins.csv只供描述，不作为本策略输入。
 
 #### 如何判断“自动切分后更差”是真退化还是评估集换了
 
