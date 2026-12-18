@@ -41,6 +41,8 @@ def package(run, include_oof=False):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stage',choices=['check','loo','final'],default='check')
+    parser.add_argument('--inner-split-strategy', choices=['auto','time','stratified_by_state','stratified_by_level'],
+                        help='Override only in-fold training-user day strategy; held groups remain all test')
     parser.add_argument('--site-map',type=Path,default=ROOT/'configs/v3_11_site_groups.json')
     parser.add_argument('--confirm-sites',action='store_true',help='Explicit operator attestation AFTER physical-site/bus verification')
     parser.add_argument('--data-root',type=Path,default=ROOT/'data_v3')
@@ -170,6 +172,8 @@ def main():
             if spec['name'] == 'transformer':
                 spec['params'].update(pretraining_snapshot_mode=args.pretraining_snapshot_mode,
                     pretraining_snapshot_root=str(args.pretraining_snapshot_root.resolve()))
+    if args.inner_split_strategy:
+        base['pooled']['inner_split_strategy_override'] = args.inner_split_strategy
     base['pooled'].update(site_groups=site['site_groups'],site_groups_confirmed=True)
     base['pooled']['fold_cache_root']=str(run/'artifacts'/'folds')
     base['pooled']['execution_stage']=args.stage
@@ -207,7 +211,7 @@ def main():
         if args.resume and load(run/'input_manifest.json') != record:
             parser.error('development inputs changed; use a new run')
         (run/'input_manifest.json').write_text(json.dumps(record, indent=2), encoding='utf-8')
-    sources=[ROOT/'nilm/v3_runtime/pooled_task.py',ROOT/'scripts/run_v3_group_oof.py',ROOT/'scripts/run_v3_pooled.py',*sorted((ROOT/'nilm/v3_runtime').rglob('*.py'))]
+    sources=[ROOT/'nilm/common/power_level_split.py', ROOT/'nilm/analysis/power_levels.py', ROOT/'nilm/v3_runtime/pooled_task.py',ROOT/'scripts/run_v3_group_oof.py',ROOT/'scripts/run_v3_pooled.py',*sorted((ROOT/'nilm/v3_runtime').rglob('*.py'))]
     env={'python':sys.version,'platform':platform.platform(),
          'source_sha256':{p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},'dependencies':{}}
     for name in ['numpy','pandas','scikit-learn','torch','pyyaml']:

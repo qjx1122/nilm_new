@@ -11,6 +11,8 @@ from pathlib import Path
 def fingerprint(pre, train, test, cfg):
     root = Path(__file__).resolve().parents[1]
     sources = sorted(root.rglob('*.py'))
+    repo = root.parents[1]
+    sources += [repo/'nilm/common/power_level_split.py', repo/'nilm/analysis/power_levels.py']
     h = hashlib.sha256()
     h.update(sys.version.encode())
     for dependency in ["numpy", "pandas", "scikit-learn", "torch"]:

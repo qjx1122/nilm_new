@@ -137,6 +137,8 @@ def main() -> int:
     parser.add_argument("--universal-dir", default=None, help="通用模型目录（默认最新 universal train）")
     parser.add_argument("--nontraining-train-and-infer", action="store_true",
                         help="批量推理时仅对固定模型的非训练用户合并 train/infer 时间窗及两个数据目录")
+    parser.add_argument("--inner-split-strategy", choices=["auto", "time", "stratified_by_state", "stratified_by_level"],
+                        help="仅覆盖本折训练用户内部日划分，留出站点仍全部test")
     parser.add_argument("--loo", action="store_true", help="留一用户（LOUO）泛化评估")
     args = parser.parse_args()
 
@@ -157,6 +159,8 @@ def main() -> int:
         base_cfg = yaml.safe_load(f)
     if args.allow_unqualified_power:
         base_cfg.setdefault('pooled', {})['allow_unqualified_power_infer'] = True
+    if args.inner_split_strategy:
+        base_cfg.setdefault("pooled", {})["inner_split_strategy_override"] = args.inner_split_strategy
     tc = args.target_col or (base_cfg.get("pooled") or {}).get("target_col") or "p1"
 
     data_root, output_root = Path(args.data_root), Path(args.output_root)

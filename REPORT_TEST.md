@@ -3685,3 +3685,9 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - pull0917e16已最新。两个入口--split-strategy统一引用SPLIT_STRATEGIES，开放stratified_by_level，批量现有透传链路复用；显式固定策略保存逻辑纳入新策略，避免--save-config遗漏。
 - 单用户训练前检查最终档位策略+有效开启阈值，非固定正数在overlay/训练前拒绝；批量仍逐户隔离失败。旧策略及默认不变，不改pooled链路。新增CLI转发/overlay不回写/auto阈值提前拒绝无训练回归。
 - TUNING_GUIDE Step1c更新完整策略表，加入单用户/批量训练命令、force与save-config语义、固定阈值/JSON参数、实际覆盖审计及标签知情评估限制。AST三文件/diff通过，pytest和训练推理未运行。
+
+### 2026-09-10 V3用户内部档位分层
+- pull远程f310d65已最新。共享common/power_level_split.py抽取原单用户日标签算法，V3契约与assign_pooled_splits新增stratified_by_level。仅当前折训练用户独立拟合，各层日期顺序按[1-val_ratio,val_ratio,0]分配，留出组仍全test；不读infer或全量分析表。拒绝训练用户配置auto阈值，未知档位参数报错。
+- 预处理保留日目标/特征配置，采用新策略训练用户在折内train/val独立重建特征并限制原候选索引；不变更共享pre，维持V3验证三段和nested OOF。全局空val明确失败，稀有层风险审计不复制日期，默认策略不变。
+- 两V3入口新增--inner-split-strategy显式覆盖用户/基础策略；本折输出power_level_split.json/csv及meta字段，light内层同样记录。共享源码纳入cache指纹和group_oof环境清单。指南追加配置/命令/范围/评估边界，未承诺其他auto/质量流程统一。
+- 新增tests/test_v3_power_level_splits.py四组覆盖同输入同配额与单用户一致、独立用户档位、整组test、修改留出标签不影响训练日划分、池外日期、稀有/无效层、配置及错误参数。AST九文件/diff通过；未执行pytest/真实数据划分/训练推理，V3既有不部署结论不变。

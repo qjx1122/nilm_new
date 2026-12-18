@@ -1416,3 +1416,49 @@ CSV列显式标明端点是否包含，避免将所有上限误当右开。旧�
 **评估限制**：此策略显式使用训练候选池目标标签（其中包含待划为val/test的目标）进行分层，是目标分布覆盖评估，不是严格零标签可见的未来时间外推，也不能宣称完全无测试标签参与。不要据test表现调整档位容差/阈值；未来泛化仍应用time/连续时间外推另验。禁止加载训练+推理全量分析档位来选择或改善测试分数；生产推理接口与pooled_runtime策略本轮不改。
 
 本轮仅AST/diff验证，新增合成回归交本机执行：`python -m pytest tests/test_splits.py tests/test_target_drift.py -q`。未执行训练/推理或真实划分。
+
+## V3用户内部档位分层支持（新增，替代此前“不支持”结论）
+
+V3两个入口现在支持`--inner-split-strategy stratified_by_level`：仅覆盖**当前折训练用户内部**日划分，不改变外层站点留组、内层OOF留组和留出组全test。未传新参数则仍沿用用户显式策略>pooled.split_strategy；CLI显式覆盖优先级最高，写入runtime_base/本折有效策略审计。当前11户JSON全写auto，仅改base默认不会覆盖它们，可用新选项明确切换。
+
+### 1. 标准分组OOF入口
+
+```powershell
+python scripts/run_v3_group_oof.py --stage check --inner-split-strategy stratified_by_level
+python scripts/run_v3_group_oof.py --stage loo --confirm-sites --inner-split-strategy stratified_by_level
+```
+
+注意：执行stage的允许值以`--help`为准；--confirm-sites仅在完成物理站点/共同总线/接线验证后使用，不因编号相同而盲目确认。示例不授权或表示已经启动训练。旧运行resume因代码/配置变化应拒绝或失效，使用新输出目录。
+
+### 2. 通用训练入口
+
+```powershell
+python scripts/run_v3_pooled.py --time-filter-config configs/time_filters_v3_group11.json --base-config configs/base_v3_group_oof.yaml --stage train --loo --inner-split-strategy stratified_by_level
+```
+
+标准嵌套OOF还要求base中有明确且已确认的site_groups，可由分组入口注入；不能拿缺少确认映射的裸base命令绕过检查。也可在用户JSON设split_strategy=stratified_by_level，或取消用户显式策略后设置pooled.split_strategy。本轮不改已有实验配置和默认行为。
+
+### 3. 统一算法与数据范围
+
+- 单用户与V3复用`nilm/common/power_level_split.py`的日标签构建及`nilm/analysis/power_levels.py`的分组/中心/判定边界。单用户兼容原helper导入名，不复制一份将来可能漂移的档位算法。
+- 每用户独立拟合，V3训练用户配额[1-val_ratio,val_ratio,0]，默认0.8/0.2/0，未开机单独层；各层日期升序比例分配，沿用_ratio_assign取整。同输入同比例基础日归属应与单用户initial_split一致。
+- 仅本折训练用户进入档位拟合，内层每次重新适配其训练用户；内外留出组仍全test，不用其目标构建分层。不得读取data/infers或全量分析power_bins.csv。候选日仍沿用V3质量/时间过滤及原有效特征候选池，不借本次改动统一所有auto/质量算法。
+- 目标日均值使用本用户质量过滤后的物理目标序列，并限制在候选日期内；允许完整候选日功率参与日均值，避免滞后NaN删除首几点改变标签。不是跨用户合并档位。
+- 必须固定数值on_thr_w；LOO原有全用户固定阈值检查保持，新分层另检查当前训练用户的配置，不接受已由auto解析成数字的伪固定阈值。
+- 参数可配置在用户power_level_split（覆盖同名base参数），或pooled.power_level_split：abs_gap=100、relative_gap=0.2、margin_w=30、margin_ratio=0.05。裕度只记录判定范围，不改变拟合日标签。未知选项/非法参数报错。
+
+### 4. 特征、验证子集及样本不足
+
+档位标签/日归属确定后，仅对采用新策略的本折训练用户，按train/val分别重建总线特征并归一化，不混入另一个split历史特征；不修改共享pre对象或影响其他折，留出组原预处理不变。重建后与原候选索引求交，不恢复原先被剔除的数据。cap仍遵循既有用户总线归一化/训练户回退规则，不宣称所有输入侧尺度都只在train日期估计。
+
+全局train为空或新策略导致val为空明确失败，不静默改成time；稀有档可以只在train或val出现，不复制日期保证覆盖。各split仍按时间连续性构造窗口。V3后续val的model-stop/calibration/policy-score三段分工、信号训练坏总线用户排除及内层OOF冻结策略保持不变。
+
+V3本次不引入单用户显式splits锚定/空集修复，也不移植单用户auto净水逻辑；统一范围是档位语义、日标签和给定配额的基础分层，不宣称两条链路候选日期、特征有效点和所有策略完全一致。
+
+### 5. 审计、缓存及评估边界
+
+每个外层/内层实际拟合目录新增power_level_split.json及power_level_split_days.csv，记录用户档位/参数/判定范围、候选日标签/分配、特征重建后每日有效点、各档原始及有效train/val天数、隔离模式和稀有层风险；light-inner与普通meta.json均保存power_level_split。validation_day_partitions仍记录验证三段日期；最终训练还需结合excluded_signal_users等既有字段核查信号训练可用性，不能把所有特征有效点都称为最终信号训练点。
+
+共享档位源码已纳入V3 fold cache指纹及标准实验环境源码清单，避免共享模块更新后复用旧结果。档位分层是候选池目标标签知情划分，不是严格未来时间外推或完全不接触待验证标签；禁止按外层test结果调整档位容差或阈值。外层/内层站点隔离不变，状态与功率验收不放宽。
+
+验证建议：`python -m pytest tests/test_v3_power_level_splits.py tests/test_splits.py tests/test_target_drift.py -q`。本轮仅AST/diff静态验证，未执行pytest、真实数据划分或任何V3训练/推理。

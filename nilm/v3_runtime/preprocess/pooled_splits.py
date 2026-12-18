@@ -13,6 +13,7 @@ pipeline.pooled_task 负责拼接），与 splits.py 的日粒度语义一致。
 from __future__ import annotations
 
 import pandas as pd
+from nilm.common.power_level_split import power_level_day_labels
 
 from nilm.v3_runtime.common.logging import get_logger
 from nilm.v3_runtime.preprocess.splits import _daily_on_off, _days, _ratio_assign, initial_split
@@ -46,6 +47,8 @@ def assign_pooled_splits(
     test_users: list[str],
     val_ratio: float = 0.2,
     strategy: str | dict[str, str] = "stratified_by_state",
+    power_level_options: dict | None = None,
+    audit: dict | None = None,
 ) -> dict[str, dict[str, str]]:
     """分配 (user_key, date_str) -> train/val/test。
 
@@ -53,10 +56,12 @@ def assign_pooled_splits(
     train_users: 参与 train/val 切分的池内用户；
     test_users: 整体归 test 的用户（LOUO 留出用户）；
     val_ratio: train 池内 val 占比（train=1-val_ratio）；
-    strategy: 仅支持 stratified_by_state（池化默认）与 time。
+    strategy: 支持auto、stratified_by_state、time及stratified_by_level。
 
     返回 {user_key: {date_str: split}}，date_str 为 YYYY-MM-DD。
     """
+    if set(train_users) & set(test_users):
+        raise ValueError("训练与留出用户不可重叠")
     if not (0.0 < val_ratio < 1.0):
         raise ValueError(f"val_ratio 必须在 (0,1): {val_ratio}")
     ratios = [1.0 - val_ratio, val_ratio, 0.0]  # train/val/test（test 由用户级决定）
@@ -84,6 +89,22 @@ def assign_pooled_splits(
                     raise ValueError(f"auto split failed to assign exactly one split for {uk} {d}: {states}")
                 day_values[d] = states[0]
             assign = day_values
+        elif user_strategy == "stratified_by_level":
+            options = (power_level_options or {}).get(uk, {})
+            labels, levels, daily = power_level_day_labels(index, target, on_thr, options)
+            assign = {}
+            for label in sorted(set(labels.values())):
+                assign.update(_ratio_assign([d for d in days if labels[d] == label], ratios))
+            if audit is not None:
+                counts = {label: {"train": 0, "val": 0} for label in sorted(set(labels.values()))}
+                records = []
+                for day in days:
+                    counts[labels[day]][assign[day]] += 1
+                    records.append(dict(date=str(day.date()), startup_level=labels[day], split=assign[day],
+                                        startup_mean_w=daily.get(str(day.date()), {}).get("startup_mean_w")))
+                audit[uk] = dict(levels=levels, by_level=counts, daily=records,
+                    scope="this fold training user candidate days only; no inference or held-group level fitting",
+                    warning="Target-informed strata, not strict future-time evaluation; rare levels may lack validation days")
         elif user_strategy == "stratified_by_state":
             state_map = _daily_on_off(index, target, float(on_thr))
             if state_map is None:
@@ -94,7 +115,7 @@ def assign_pooled_splits(
         elif user_strategy == "time":
             assign = _ratio_assign(days, ratios)
         else:
-            raise ValueError(f"pooled split_strategy 仅支持 auto/stratified_by_state/time: {user_strategy}")
+            raise ValueError(f"pooled split_strategy 仅支持 auto/stratified_by_state/time/stratified_by_level: {user_strategy}")
         out[uk] = {d.strftime("%Y-%m-%d"): assign[d] for d in days}
     for uk in test_users:
         index, _, _ = user_frames[uk][:3]

@@ -367,6 +367,10 @@ def _load_user_preprocessed(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         # A resolver-injected single-user hardcoded default must not override
         # the pooled base strategy; explicit user/time_filters values do.
         "split_strategy_configured": _explicit_user_setting(user_cfg, "split_strategy"),
+        "on_thr_configured": user_cfg.get("on_thr_w"),
+        "power_level_options": user_cfg.get("power_level_split") or {},
+        "level_target": target,
+        "feature_config": fc,
         "infer_model_configured": user_cfg.get("infer_model"),
         "postprocess_configured": {
             "decision_thr_w": user_cfg.get("decision_thr_w"),
@@ -779,7 +783,7 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
     val_ratio = float(pooled_cfg.get("val_ratio", 0.2))
     base_strategy = str(pooled_cfg.get("split_strategy", "stratified_by_state"))
     strategies = {
-        uk: str(pre[uk].get("split_strategy_configured") or base_strategy)
+        uk: str(pooled_cfg.get("inner_split_strategy_override") or pre[uk].get("split_strategy_configured") or base_strategy)
         for uk in train_users
     }
     user_frames = {
@@ -787,8 +791,51 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
              pd.Series(True, index=d["index"]))
         for uk, d in pre.items()
     }
+    level_options = {}
+    for uk in train_users:
+        if strategies[uk] == "stratified_by_level":
+            configured = pre[uk].get("on_thr_configured", pre[uk]["on_thr_w"])
+            if isinstance(configured, (str, bool)):
+                raise ValueError(f"{uk}: stratified_by_level requires a fixed numeric on_thr_w, not auto")
+            level_options[uk] = {**(pooled_cfg.get("power_level_split") or {}), **pre[uk].get("power_level_options", {})}
+            # Match single-user daily means before split-specific feature loss.
+            user_frames[uk] = (pre[uk]["index"], pre[uk].get("level_target", pre[uk]["y_phys"]), pre[uk]["on_thr_w"])
+    power_level_audit = {}
     day_assign = assign_pooled_splits(user_frames, train_users, test_users,
-                                      val_ratio=val_ratio, strategy=strategies)
+                                      val_ratio=val_ratio, strategy=strategies,
+                                      power_level_options=level_options, audit=power_level_audit)
+    # Copy fold state: nested folds must not mutate shared preprocessed inputs.
+    pre = {u: dict(d) for u, d in pre.items()}
+    for uk in level_options:
+        d = pre[uk]
+        features, targets = [], []
+        source_target = d.get("level_target", d["y_phys"])
+        fc = d["feature_config"]
+        for split in ("train", "val"):
+            bus_mask = split_mask_for_index(d["bus_al"].index, day_assign[uk], split)
+            if not bus_mask.any():
+                continue
+            part = build_features(d["bus_al"].loc[bus_mask], lags=tuple(fc.get("lags", [5, 1, 2, 3, 4])),
+                                  rolling_windows=tuple(fc.get("rolling_windows", ["1h", "6h", "24h"])))
+            part["target_component_count"] = float(d["target_component_count"])
+            part, y_part = drop_invalid_rows(normalize_features(part, d["cap"]), source_target)
+            # Do not restore rows/days outside the original candidate feature pool.
+            part = part.loc[part.index.intersection(d["index"])]
+            features.append(part)
+            targets.append(y_part.reindex(part.index))
+        if not features:
+            raise ValueError(f"{uk}: no usable features after level splitting")
+        d["feat"] = pd.concat(features).sort_index()
+        d["index"] = d["feat"].index
+        d["y_phys"] = pd.concat(targets).reindex(d["index"])
+        d["y_norm"] = normalize_target(d["y_phys"], d["cap"])
+        for row in power_level_audit[uk]["daily"]:
+            row["effective_points"] = int((d["index"].normalize() == pd.Timestamp(row["date"])).sum())
+        power_level_audit[uk]["feature_isolation"] = "independent_train_val_features; no fallback"
+        power_level_audit[uk]["effective_by_level"] = {
+            label: {split: sum(r["startup_level"] == label and r["split"] == split and r["effective_points"] > 0
+                              for r in power_level_audit[uk]["daily"]) for split in ("train", "val")}
+            for label in power_level_audit[uk]["by_level"]}
     data = _concat_pooled(pre, day_assign)
     names = pre[train_users[0]]["feature_names"]
     # 特征列一致性校验
@@ -806,6 +853,8 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
     m_test = split_arr == "test"
     m_val_model, m_val_calibration, m_val_policy, validation_day_partitions = \
         _partition_validation_days(user_arr, idx_all, m_val)
+    if power_level_audit and not m_val.any():
+        raise PooledTaskError(Status.INSUFFICIENT_TIME_RANGE, "档位分层后val为空；增加合格日期或调整比例，不回退其他策略")
     if m_train.sum() == 0:
         raise PooledTaskError(Status.INSUFFICIENT_TIME_RANGE, f"[{fold_tag}] train 为空")
 
@@ -909,6 +958,10 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
     calibrated_power_rows = []
     fold_out = out / fold_tag if fold_tag else out
     fold_out.mkdir(parents=True, exist_ok=True)
+    if power_level_audit:
+        _dump(fold_out / "power_level_split.json", power_level_audit)
+        pd.DataFrame([dict(user_key=u, **r) for u, a in power_level_audit.items() for r in a["daily"]]).to_csv(
+            fold_out / "power_level_split_days.csv", index=False, encoding="utf-8-sig")
     version = version or provenance("V3", pooled_package_version, "loo" if fold_tag else "train",
                                     [s["name"] for s in base_cfg.get("models", [])])
     _dump(fold_out / "version.json", version)
@@ -1513,6 +1566,7 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
             power_release_status='research_only' if development else 'inner_cache', feature_names=names,
             caps={u: float(pre[u]['cap']) for u in train_users+test_users},
             split_days_by_user=day_assign, validation_day_partitions=validation_day_partitions,
+            power_level_split=power_level_audit, split_strategy_effective_by_train_user=strategies,
             training_models=base_cfg.get('models', []), provenance=version))
         (fold_out/DONE_MARKER).write_text("complete", encoding="utf-8")
         timing(fold_out, "output_write", time.perf_counter()-output_started)
@@ -1604,6 +1658,7 @@ def _train_one_fold_impl(pre: dict[str, dict], train_users: list[str], test_user
         "split_strategy_configured_by_user": {uk: pre[uk].get("split_strategy_configured") for uk in pre},
         "split_strategy_effective_by_train_user": strategies,
         "split_days_by_user": day_assign,
+        "power_level_split": power_level_audit,
         "val_ratio": val_ratio,
         "postprocess_validation_calibration_by_model": postprocess_calibration_by_model,
         "single_user_postprocess_configured_by_user": {
