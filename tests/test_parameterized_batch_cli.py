@@ -170,10 +170,11 @@ def test_single_level_option_overlay_and_no_training_validation(tmp_path, monkey
     assert received[0]["on_thr_w"] == 10
     assert cfg.read_bytes() == original
     before = len(received)
-    with pytest.raises(SystemExit):
-        single.main(["--user-key", KEYS[0], "--time-filter-config", str(cfg), "--stage", "train",
-                     "--split-strategy", "stratified_by_level", "--on-thr", "auto"])
-    assert len(received) == before
+    single.main(["--user-key", KEYS[0], "--time-filter-config", str(cfg),
+                 "--output-root", str(tmp_path / "out"), "--stage", "train",
+                 "--split-strategy", "stratified_by_level", "--on-thr", "auto"])
+    assert len(received) == before + 1
+    assert received[-1]["on_thr_w"] == "auto"
     assert cfg.read_bytes() == original
 
 

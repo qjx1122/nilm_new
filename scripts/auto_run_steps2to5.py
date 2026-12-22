@@ -648,7 +648,7 @@ def main(argv=None):
     ap.add_argument("--split-strategy",
                     choices=SPLIT_STRATEGIES,
                     default=None,
-                    help="split_strategy（auto=基于每日数据质量与开/关工况连续块自动划分，新户默认；stratified_by_level=按每日目标开机均值档位分层，需固定--on-thr或配置数值阈值）")
+                    help="split_strategy（auto=基于每日数据质量与开/关工况连续块自动划分，新户默认；stratified_by_level=按每日目标开机均值档位分层，支持固定阈值或auto独立训练日校准）")
     ap.add_argument("--stage", choices=["all","train","infer","threshold","sync-thr"], default="all",
                     help="all=2+3+5+双链收口+4 完整；threshold=仅 Step4；sync-thr=零重训同步刷新 train+infer 的 decision_thr_w 与游程参数")
     ap.add_argument("--save-config", action="store_true",
@@ -675,9 +675,9 @@ def main(argv=None):
             **{name: getattr(args, name) for name in CLI_CONFIG_FIELDS})
         strategy = effective_user["split_strategy"]
         threshold = effective_user["on_thr_w"]
-        if strategy == "stratified_by_level" and (isinstance(threshold, bool) or not isinstance(threshold, (int, float))
-                                                  or not isfinite(threshold) or threshold <= 0):
-            ap.error("按档位划分要求固定正开启阈值，请传--on-thr 10或配置数值on_thr_w；不支持auto")
+        if strategy == "stratified_by_level" and (isinstance(threshold, bool) or (threshold != "auto" and (not isinstance(threshold, (int, float))
+                                                  or not isfinite(threshold) or threshold <= 0))):
+            ap.error("按档位划分要求正开启阈值或auto独立训练日校准")
     effective_tf = tf
     if args.stage in ("all","train","infer"):
         effective_tf = ensure_user_config(user_key, tf, args.target_col, args.on_thr,

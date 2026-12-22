@@ -3702,3 +3702,10 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - pull远程已最新。抽取CLI_CONFIG_FIELDS与effective_training_options，先逐项合并显式CLI再校验：auto/0有效，未传继承用户/_default，旧非法同字段可由合法CLI覆盖，避免覆盖前校验提前失败。
 - ensure_user_config维持已有用户overlay，新用户保留_default已配置值，缺项才历史auto默认；无配置文件保持原读取/错误语义。档位固定阈值前置检查使用最终合并结果，不再忽略_default。
 - 批量入口复用单用户字段映射，维持逐户显式值透传/未传独立配置；save-config备份和最终数值保存语义不变。补六字段参数化/显式0及auto/未传继承/覆盖先于校验/新用户默认回归，指南同步。AST三文件/diff通过，未pytest或模型执行。
+
+### 2026-09-10 档位分层auto阈值：独立训练日校准、一次冻结
+- 远程pull已最新。单用户/批量允许on-thr auto配stratified_by_level；数值阈值及其他策略不变。
+- 新level_calibration模块：优先splits.train.include，否则按时间/训练比例预留日期，train.exclude及显式val/test日期不参与；整日约束，至少96有限点，高置信才冻结。运行层仅将训练范围内目标分路日质量达标数据送入校准；禁止全池初始自动定阈与二次刷新。
+- 最终校准日期锁train，移出val/test，空评估集直接失败；代价是比例/档位覆盖可能偏离期望，不宣称严格未来外推。on_thr_calibration.json与meta记录来源/日期/样本数/置信度/冻结值。低置信不保存回退值。
+- .venv安装numpy/pandas/pytest/pyyaml，仅环境依赖不入库；系统pip受PEP668限制后改用venv。早期样本不足测试因先命中无日期分支失败，已改显式训练日期覆盖并通过。
+- 实际运行pytest：tests/test_level_calibration.py、tests/test_parameterized_batch_cli.py、tests/test_v3_power_level_splits.py，共27 passed（含真实估计器+分层合成联测、val/test振幅扰动不影响校准、失败保护及CLI覆盖回归）。compileall和diff检查通过。未真实用户训练，无私有原始数据，不承诺用户指标达标。

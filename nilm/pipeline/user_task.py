@@ -590,9 +590,16 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         _dump(out / "agg_strategy.json", agg_record)
         pbus_for_on_thr = bus_total(bus15).reindex(target_for_on_thr.index)
 
-        on_thr, on_thr_decision = resolve_train_on_thr_w(
-            user_key, user_cfg, target_for_on_thr, pbus_pool=pbus_for_on_thr
-        )
+        level_auto_on = (user_cfg["split_strategy"] == "stratified_by_level"
+                         and str(cfg_on_thr_raw).lower() == "auto")
+        calibration_days = None
+        if level_auto_on:
+            # Quality preparation only: never fit a threshold on the candidate pool.
+            on_thr, on_thr_decision = 10.0, {"stage": "pending_training_calibration"}
+        else:
+            on_thr, on_thr_decision = resolve_train_on_thr_w(
+                user_key, user_cfg, target_for_on_thr, pbus_pool=pbus_for_on_thr
+            )
 
         # —— 训练前分路开机情况分析（有效通道=目标通道，逐天开机段/时长/功率/电量）
         sessions = analyze_branch_sessions(branch_c, on_thr,
@@ -713,10 +720,27 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                 log.warning("[%s] 日级放行剔除非双达标天 %d 天: %s", user_key, len(drop_days),
                             drop_days[:12] + (["…"] if len(drop_days) > 12 else []))
 
+        if level_auto_on:
+            from nilm.pipeline.level_calibration import freeze_level_threshold
+            qualified_calibration_dates = set(daily_q.loc[
+                daily_q["branch_score"] >= daily_q["score_threshold"], "date"].astype(str))
+            calibration_target = target.loc[
+                target.index.strftime("%Y-%m-%d").isin(qualified_calibration_dates)]
+            on_thr, on_thr_decision, calibration_days = freeze_level_threshold(
+                calibration_target, bus_total(bus_al), user_cfg)
+            on_thr_decision["provenance"] = (user_cfg.get("_provenance") or {}).get("on_thr_w")
+            _dump(out / "on_thr_calibration.json", on_thr_decision)
+            log.warning("[%s] [LEVEL-ON-THR-FROZEN] 阈值 %.4g W；仅训练校准日期 %s，禁止进入val/test",
+                        user_key, on_thr, on_thr_decision["calibration_dates"])
+            sessions = analyze_branch_sessions(branch_al, on_thr, columns=target_cols)
+            sessions.to_csv(out / "branch_sessions.csv", index=False, encoding="utf-8")
+            q_bus["on_thr_w"] = q_br["on_thr_w"] = on_thr
+
         # —— 剔除无效天 / 非双达标坏天后，在纯净有效天上重校准 on_thr_w="auto"（隔绝缺测全零日对首谷的污染）
         if (
             isinstance(cfg_on_thr_raw, str)
             and cfg_on_thr_raw.strip().lower() == "auto"
+            and not level_auto_on
             and (len(bad_days) > 0 or len(drop_days) > 0)
             and len(target.dropna()) >= 96
         ):
@@ -818,8 +842,6 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         window = int(base_cfg.get("dataset", {}).get("window", DEFAULT_WINDOW))
 
         if user_cfg["split_strategy"] == "stratified_by_level":
-            if isinstance(cfg_on_thr_raw, str):
-                raise ValueError("stratified_by_level要求显式固定on_thr_w，禁止用全候选池auto阈值")
             log.warning("[%s] 档位分层使用候选池目标标签，不是严格未来时间外推评估；不读取infer分析档位", user_key)
         auto_split_meta = None
         per_split_feature_isolation = False
@@ -829,6 +851,9 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                 bus_al.index, user_cfg["split_ratios"], "stratified_by_level", user_cfg.get("splits"),
                 target=target, on_thr_w=on_thr, daily_quality=daily_q,
                 power_level_options=user_cfg.get("power_level_split"))
+            if calibration_days is not None:
+                from nilm.pipeline.level_calibration import reserve_calibration_masks
+                level_raw_masks = reserve_calibration_masks(level_raw_masks, bus_al.index, calibration_days)
             level_features, level_targets = {}, {}
             for name in ("train", "val", "test"):
                 selected = level_raw_masks[name].to_numpy(bool)

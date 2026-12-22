@@ -144,7 +144,7 @@ def main(argv=None) -> int:
     parser.add_argument("--fill-off", type=single._parse_postproc_arg, default=None)
     parser.add_argument("--pbus-mode", choices=["auto", "raw", "scaled"], default=None)
     parser.add_argument("--split-strategy", choices=SPLIT_STRATEGIES, default=None,
-                        help="数据集按日划分；stratified_by_level按目标档位分层，需固定开启阈值")
+                        help="数据集按日划分；stratified_by_level按目标档位分层，支持固定阈值或auto独立训练日校准")
     parser.add_argument("--save-config", action="store_true")
     parser.add_argument("--batch-result-dir", default=None, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
