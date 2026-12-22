@@ -1,0 +1,442 @@
+{
+  "scope": "current training candidate days only; target-informed stratification, NOT future-time evaluation",
+  "levels": [
+    {
+      "channel": "target",
+      "startup_level": "档位1",
+      "level_min_w": 247.766,
+      "level_max_w": 247.766,
+      "level_center_w": 247.766,
+      "level_days": 1,
+      "level_day_ratio": 0.025,
+      "level_total_days": 40,
+      "level_total_on_days": 40,
+      "level_on_points": 60,
+      "on_thr_w": 10.0,
+      "level_abs_gap_w": 100.0,
+      "level_relative_gap": 0.2,
+      "level_status": "OK",
+      "decision_margin_w": 30.0,
+      "decision_margin_abs_w": 30.0,
+      "decision_margin_ratio": 0.05,
+      "decision_raw_lower_w": 217.766,
+      "decision_raw_upper_w": 277.76599999999996,
+      "decision_lower_w": 217.766,
+      "decision_upper_w": 277.76599999999996,
+      "decision_lower_inclusive": true,
+      "decision_upper_inclusive": true,
+      "decision_left_trimmed": false,
+      "decision_right_trimmed": false
+    },
+    {
+      "channel": "target",
+      "startup_level": "档位2",
+      "level_min_w": 352.93794117647064,
+      "level_max_w": 448.391884057971,
+      "level_center_w": 413.00614777253685,
+      "level_days": 14,
+      "level_day_ratio": 0.35,
+      "level_total_days": 40,
+      "level_total_on_days": 40,
+      "level_on_points": 972,
+      "on_thr_w": 10.0,
+      "level_abs_gap_w": 100.0,
+      "level_relative_gap": 0.2,
+      "level_status": "OK",
+      "decision_margin_w": 30.0,
+      "decision_margin_abs_w": 30.0,
+      "decision_margin_ratio": 0.05,
+      "decision_raw_lower_w": 322.93794117647064,
+      "decision_raw_upper_w": 478.391884057971,
+      "decision_lower_w": 322.93794117647064,
+      "decision_upper_w": 454.7101957603288,
+      "decision_lower_inclusive": true,
+      "decision_upper_inclusive": false,
+      "decision_left_trimmed": false,
+      "decision_right_trimmed": true
+    },
+    {
+      "channel": "target",
+      "startup_level": "档位3",
+      "level_min_w": 461.02850746268655,
+      "level_max_w": 541.2997222222223,
+      "level_center_w": 481.50926114647194,
+      "level_days": 11,
+      "level_day_ratio": 0.275,
+      "level_total_days": 40,
+      "level_total_on_days": 40,
+      "level_on_points": 718,
+      "on_thr_w": 10.0,
+      "level_abs_gap_w": 100.0,
+      "level_relative_gap": 0.2,
+      "level_status": "OK",
+      "decision_margin_w": 30.0,
+      "decision_margin_abs_w": 30.0,
+      "decision_margin_ratio": 0.05,
+      "decision_raw_lower_w": 431.02850746268655,
+      "decision_raw_upper_w": 571.2997222222223,
+      "decision_lower_w": 454.7101957603288,
+      "decision_upper_w": 571.2997222222223,
+      "decision_lower_inclusive": true,
+      "decision_upper_inclusive": true,
+      "decision_left_trimmed": true,
+      "decision_right_trimmed": false
+    },
+    {
+      "channel": "target",
+      "startup_level": "档位4",
+      "level_min_w": 656.516625,
+      "level_max_w": 763.6090740740741,
+      "level_center_w": 709.1124304555051,
+      "level_days": 8,
+      "level_day_ratio": 0.2,
+      "level_total_days": 40,
+      "level_total_on_days": 40,
+      "level_on_points": 515,
+      "on_thr_w": 10.0,
+      "level_abs_gap_w": 100.0,
+      "level_relative_gap": 0.2,
+      "level_status": "OK",
+      "decision_margin_w": 35.45562152277525,
+      "decision_margin_abs_w": 30.0,
+      "decision_margin_ratio": 0.05,
+      "decision_raw_lower_w": 621.0610034772247,
+      "decision_raw_upper_w": 799.0646955968493,
+      "decision_lower_w": 621.0610034772247,
+      "decision_upper_w": 799.0646955968493,
+      "decision_lower_inclusive": true,
+      "decision_upper_inclusive": true,
+      "decision_left_trimmed": false,
+      "decision_right_trimmed": false
+    },
+    {
+      "channel": "target",
+      "startup_level": "档位5",
+      "level_min_w": 891.2455555555558,
+      "level_max_w": 1000.3612727272726,
+      "level_center_w": 930.9143860080922,
+      "level_days": 5,
+      "level_day_ratio": 0.125,
+      "level_total_days": 40,
+      "level_total_on_days": 40,
+      "level_on_points": 239,
+      "on_thr_w": 10.0,
+      "level_abs_gap_w": 100.0,
+      "level_relative_gap": 0.2,
+      "level_status": "OK",
+      "decision_margin_w": 46.54571930040461,
+      "decision_margin_abs_w": 30.0,
+      "decision_margin_ratio": 0.05,
+      "decision_raw_lower_w": 844.6998362551512,
+      "decision_raw_upper_w": 1046.9069920276772,
+      "decision_lower_w": 844.6998362551512,
+      "decision_upper_w": 1046.9069920276772,
+      "decision_lower_inclusive": true,
+      "decision_upper_inclusive": true,
+      "decision_left_trimmed": false,
+      "decision_right_trimmed": false
+    },
+    {
+      "channel": "target",
+      "startup_level": "档位6",
+      "level_min_w": 1148.467551020408,
+      "level_max_w": 1148.467551020408,
+      "level_center_w": 1148.467551020408,
+      "level_days": 1,
+      "level_day_ratio": 0.025,
+      "level_total_days": 40,
+      "level_total_on_days": 40,
+      "level_on_points": 49,
+      "on_thr_w": 10.0,
+      "level_abs_gap_w": 100.0,
+      "level_relative_gap": 0.2,
+      "level_status": "OK",
+      "decision_margin_w": 57.42337755102041,
+      "decision_margin_abs_w": 30.0,
+      "decision_margin_ratio": 0.05,
+      "decision_raw_lower_w": 1091.0441734693877,
+      "decision_raw_upper_w": 1205.8909285714285,
+      "decision_lower_w": 1091.0441734693877,
+      "decision_upper_w": 1205.8909285714285,
+      "decision_lower_inclusive": true,
+      "decision_upper_inclusive": true,
+      "decision_left_trimmed": false,
+      "decision_right_trimmed": false
+    }
+  ],
+  "by_level": {
+    "档位1": {
+      "train": 1,
+      "val": 0,
+      "test": 0
+    },
+    "档位2": {
+      "train": 8,
+      "val": 3,
+      "test": 3
+    },
+    "档位3": {
+      "train": 7,
+      "val": 2,
+      "test": 2
+    },
+    "档位4": {
+      "train": 5,
+      "val": 1,
+      "test": 2
+    },
+    "档位5": {
+      "train": 3,
+      "val": 1,
+      "test": 1
+    },
+    "档位6": {
+      "train": 1,
+      "val": 0,
+      "test": 0
+    }
+  },
+  "daily": [
+    {
+      "date": "2026-05-21",
+      "level": "档位2",
+      "split": "train",
+      "startup_mean_w": 352.93794117647064
+    },
+    {
+      "date": "2026-05-22",
+      "level": "档位2",
+      "split": "train",
+      "startup_mean_w": 391.5604054054054
+    },
+    {
+      "date": "2026-05-23",
+      "level": "档位2",
+      "split": "train",
+      "startup_mean_w": 435.7179104477612
+    },
+    {
+      "date": "2026-05-24",
+      "level": "档位2",
+      "split": "train",
+      "startup_mean_w": 438.458125
+    },
+    {
+      "date": "2026-05-25",
+      "level": "档位3",
+      "split": "train",
+      "startup_mean_w": 461.02850746268655
+    },
+    {
+      "date": "2026-05-26",
+      "level": "档位3",
+      "split": "train",
+      "startup_mean_w": 471.1626984126984
+    },
+    {
+      "date": "2026-05-27",
+      "level": "档位3",
+      "split": "train",
+      "startup_mean_w": 464.00362068965524
+    },
+    {
+      "date": "2026-05-28",
+      "level": "档位3",
+      "split": "train",
+      "startup_mean_w": 463.026875
+    },
+    {
+      "date": "2026-05-29",
+      "level": "档位2",
+      "split": "train",
+      "startup_mean_w": 417.21999999999997
+    },
+    {
+      "date": "2026-05-30",
+      "level": "档位2",
+      "split": "train",
+      "startup_mean_w": 439.7584285714286
+    },
+    {
+      "date": "2026-05-31",
+      "level": "档位2",
+      "split": "train",
+      "startup_mean_w": 448.391884057971
+    },
+    {
+      "date": "2026-06-01",
+      "level": "档位3",
+      "split": "train",
+      "startup_mean_w": 468.8467692307692
+    },
+    {
+      "date": "2026-06-02",
+      "level": "档位2",
+      "split": "train",
+      "startup_mean_w": 441.3533802816902
+    },
+    {
+      "date": "2026-06-03",
+      "level": "档位2",
+      "split": "val",
+      "startup_mean_w": 403.33701492537324
+    },
+    {
+      "date": "2026-06-04",
+      "level": "档位3",
+      "split": "train",
+      "startup_mean_w": 474.7242465753424
+    },
+    {
+      "date": "2026-06-05",
+      "level": "档位3",
+      "split": "train",
+      "startup_mean_w": 541.2997222222223
+    },
+    {
+      "date": "2026-06-06",
+      "level": "档位3",
+      "split": "val",
+      "startup_mean_w": 534.9539189189188
+    },
+    {
+      "date": "2026-06-07",
+      "level": "档位2",
+      "split": "val",
+      "startup_mean_w": 391.0272
+    },
+    {
+      "date": "2026-06-08",
+      "level": "档位1",
+      "split": "train",
+      "startup_mean_w": 247.766
+    },
+    {
+      "date": "2026-06-09",
+      "level": "档位2",
+      "split": "val",
+      "startup_mean_w": 375.3374193548387
+    },
+    {
+      "date": "2026-06-10",
+      "level": "档位3",
+      "split": "val",
+      "startup_mean_w": 466.1772131147541
+    },
+    {
+      "date": "2026-06-11",
+      "level": "档位3",
+      "split": "test",
+      "startup_mean_w": 487.233220338983
+    },
+    {
+      "date": "2026-06-12",
+      "level": "档位3",
+      "split": "test",
+      "startup_mean_w": 464.1450806451613
+    },
+    {
+      "date": "2026-06-13",
+      "level": "档位2",
+      "split": "test",
+      "startup_mean_w": 390.2572727272727
+    },
+    {
+      "date": "2026-06-14",
+      "level": "档位2",
+      "split": "test",
+      "startup_mean_w": 435.0589705882353
+    },
+    {
+      "date": "2026-07-01",
+      "level": "档位4",
+      "split": "train",
+      "startup_mean_w": 731.6232558139534
+    },
+    {
+      "date": "2026-07-02",
+      "level": "档位4",
+      "split": "train",
+      "startup_mean_w": 708.208888888889
+    },
+    {
+      "date": "2026-07-03",
+      "level": "档位5",
+      "split": "train",
+      "startup_mean_w": 891.2455555555558
+    },
+    {
+      "date": "2026-07-04",
+      "level": "档位4",
+      "split": "train",
+      "startup_mean_w": 763.6090740740741
+    },
+    {
+      "date": "2026-07-05",
+      "level": "档位2",
+      "split": "test",
+      "startup_mean_w": 421.67011627906993
+    },
+    {
+      "date": "2026-07-06",
+      "level": "档位5",
+      "split": "train",
+      "startup_mean_w": 903.1554347826087
+    },
+    {
+      "date": "2026-07-07",
+      "level": "档位5",
+      "split": "train",
+      "startup_mean_w": 935.564347826087
+    },
+    {
+      "date": "2026-07-08",
+      "level": "档位4",
+      "split": "train",
+      "startup_mean_w": 700.315652173913
+    },
+    {
+      "date": "2026-07-09",
+      "level": "档位5",
+      "split": "val",
+      "startup_mean_w": 924.2453191489361
+    },
+    {
+      "date": "2026-07-10",
+      "level": "档位6",
+      "split": "train",
+      "startup_mean_w": 1148.467551020408
+    },
+    {
+      "date": "2026-07-11",
+      "level": "档位5",
+      "split": "test",
+      "startup_mean_w": 1000.3612727272726
+    },
+    {
+      "date": "2026-07-12",
+      "level": "档位4",
+      "split": "train",
+      "startup_mean_w": 656.516625
+    },
+    {
+      "date": "2026-07-13",
+      "level": "档位4",
+      "split": "val",
+      "startup_mean_w": 690.5191463414633
+    },
+    {
+      "date": "2026-07-14",
+      "level": "档位4",
+      "split": "test",
+      "startup_mean_w": 719.2422891566265
+    },
+    {
+      "date": "2026-07-15",
+      "level": "档位4",
+      "split": "test",
+      "startup_mean_w": 702.8645121951221
+    }
+  ],
+  "warning": "Rare strata, explicit anchors/exclusions and global empty-split repair can prevent per-level coverage; inspect actual counts."
+}

@@ -1,0 +1,188 @@
+{
+  "bus": {
+    "kind": "bus",
+    "fields": {
+      "ua": {
+        "ch": 1,
+        "column": "load_iden_data9",
+        "multiplier": 0.001,
+        "unit": "V"
+      },
+      "ub": {
+        "ch": 1,
+        "column": "load_iden_data45",
+        "zero_filled": true,
+        "unit": "V"
+      },
+      "uc": {
+        "ch": 1,
+        "column": "load_iden_data81",
+        "multiplier": 0.001,
+        "unit": "V"
+      },
+      "ia": {
+        "ch": 1,
+        "column": "load_iden_data1",
+        "multiplier": 0.001,
+        "unit": "A"
+      },
+      "ib": {
+        "ch": 1,
+        "column": "load_iden_data37",
+        "zero_filled": true,
+        "unit": "A"
+      },
+      "ic": {
+        "ch": 1,
+        "column": "load_iden_data73",
+        "multiplier": 0.001,
+        "unit": "A"
+      },
+      "pa": {
+        "ch": 1,
+        "column": "load_iden_data7",
+        "multiplier": 0.001,
+        "unit": "W"
+      },
+      "pb": {
+        "ch": 1,
+        "column": "load_iden_data43",
+        "multiplier": 0.001,
+        "unit": "W"
+      },
+      "pc": {
+        "ch": 1,
+        "column": "load_iden_data79",
+        "multiplier": 0.001,
+        "unit": "W"
+      },
+      "pfa": {
+        "ch": 1,
+        "column": "load_iden_data8",
+        "multiplier": 0.001,
+        "unit": ""
+      },
+      "pfb": {
+        "ch": 1,
+        "column": "load_iden_data44",
+        "zero_filled": true,
+        "unit": ""
+      },
+      "pfc": {
+        "ch": 1,
+        "column": "load_iden_data80",
+        "multiplier": 0.001,
+        "unit": ""
+      }
+    },
+    "issues": [
+      "字段 ub 在文件中未找到列 'load_iden_data45'，已置 0（MISSING_COLUMN_ZERO_FILLED）",
+      "字段 ib 在文件中未找到列 'load_iden_data37'，已置 0（MISSING_COLUMN_ZERO_FILLED）",
+      "字段 pfb 在文件中未找到列 'load_iden_data44'，已置 0（MISSING_COLUMN_ZERO_FILLED）"
+    ],
+    "file_time_check": [
+      {
+        "file": "e241_800080270753_4206666832809-Ch1-260521-260810.csv",
+        "ok": true,
+        "csv_range": [
+          "2026-05-21 00:02:01",
+          "2026-08-10 15:48:29"
+        ]
+      }
+    ]
+  },
+  "branch": {
+    "kind": "branch",
+    "fields": {
+      "p1": "W",
+      "p2": "W",
+      "p3": "W"
+    },
+    "issues": [],
+    "file_time_check": [
+      {
+        "file": "4206666832809-260521-260810.csv",
+        "ok": true,
+        "csv_range": [
+          "2026-05-21 00:00:00",
+          "2026-08-10 23:45:00"
+        ]
+      }
+    ]
+  },
+  "user_key": "800080270753_4206666832809",
+  "field_map": {
+    "ua": {
+      "ch": 1,
+      "column": "load_iden_data9",
+      "multiplier": 0.001,
+      "unit": "V"
+    },
+    "ub": {
+      "ch": 1,
+      "column": "load_iden_data45",
+      "multiplier": 0.001,
+      "unit": "V"
+    },
+    "uc": {
+      "ch": 1,
+      "column": "load_iden_data81",
+      "multiplier": 0.001,
+      "unit": "V"
+    },
+    "ia": {
+      "ch": 1,
+      "column": "load_iden_data1",
+      "multiplier": 0.001,
+      "unit": "A"
+    },
+    "ib": {
+      "ch": 1,
+      "column": "load_iden_data37",
+      "multiplier": 0.001,
+      "unit": "A"
+    },
+    "ic": {
+      "ch": 1,
+      "column": "load_iden_data73",
+      "multiplier": 0.001,
+      "unit": "A"
+    },
+    "pa": {
+      "ch": 1,
+      "column": "load_iden_data7",
+      "multiplier": 0.001,
+      "unit": "W"
+    },
+    "pb": {
+      "ch": 1,
+      "column": "load_iden_data43",
+      "multiplier": 0.001,
+      "unit": "W"
+    },
+    "pc": {
+      "ch": 1,
+      "column": "load_iden_data79",
+      "multiplier": 0.001,
+      "unit": "W"
+    },
+    "pfa": {
+      "ch": 1,
+      "column": "load_iden_data8",
+      "multiplier": 0.001,
+      "unit": ""
+    },
+    "pfb": {
+      "ch": 1,
+      "column": "load_iden_data44",
+      "multiplier": 0.001,
+      "unit": ""
+    },
+    "pfc": {
+      "ch": 1,
+      "column": "load_iden_data80",
+      "multiplier": 0.001,
+      "unit": ""
+    }
+  }
+}

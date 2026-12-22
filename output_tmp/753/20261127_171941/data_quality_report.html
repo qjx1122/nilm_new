@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>数据质量报告</title>
+<style>table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px}</style>
+</head><body>
+<h1>数据质量报告</h1>
+<table><tr><th>数据集</th><th>行数</th><th>天数</th><th>缺失率</th>
+<th>异常率</th><th>覆盖率</th><th>质量分</th></tr>
+<tr><td>bus</td><td>7456</td><td>82</td><td>0.154205</td><td>0.0</td><td>0.9472</td><td>84.58</td></tr>
+<tr><td>branch</td><td>7456</td><td>82</td><td>0.0</td><td>0.0</td><td>0.9472</td><td>100.0</td></tr>
+</table>
+<h2>总线与分路数据同时达标统计</h2>
+<p>总线达标 <b>60</b> / 78 天、
+分路达标 <b>77</b> / 78 天、
+同时达标 <b>60</b> / 78 天（得分阈值 70.0；
+仅总线达标 0 天、仅分路达标 17 天）</p>
+<h2>每天数据质量情况</h2>
+<table><tr><th>日期</th><th>总线质量得分</th><th>目标分路质量得分</th>
+<th>得分阈值</th><th>当天是否合格</th></tr>
+<tr><td>2026-05-21</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-05-22</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-05-23</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-05-24</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-05-25</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-05-26</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-05-27</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-05-28</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-05-29</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-05-30</td><td>99.22</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-05-31</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-01</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-02</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-03</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-04</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-05</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-06</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-07</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-08</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-09</td><td>99.22</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-10</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-11</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-12</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-13</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-06-14</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr style=background:#fdd><td>2026-06-15</td><td>25.0</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-16</td><td>25.0</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-17</td><td>25.0</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-18</td><td>25.0</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-19</td><td>25.0</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-20</td><td>25.0</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-21</td><td>25.78</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-22</td><td>25.0</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-23</td><td>27.34</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-24</td><td>28.91</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-25</td><td>28.12</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-26</td><td>27.34</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-27</td><td>25.0</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-28</td><td>25.0</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr style=background:#fdd><td>2026-06-29</td><td>25.0</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr><td>2026-07-01</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-02</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-03</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-04</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-05</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-06</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-07</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-08</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-09</td><td>99.22</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-10</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-11</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-12</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-13</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-14</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-15</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-16</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-17</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-18</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-19</td><td>99.22</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-20</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-21</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-22</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr style=background:#fdd><td>2026-07-23</td><td>58.59</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr><td>2026-07-27</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-28</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-29</td><td>99.22</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-30</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-07-31</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-08-01</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-08-02</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr style=background:#fdd><td>2026-08-03</td><td>60.94</td><td>100.0</td><td>70.0</td><td>不合格</td></tr>
+<tr><td>2026-08-04</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-08-05</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-08-06</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-08-07</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-08-08</td><td>99.22</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr><td>2026-08-09</td><td>100.0</td><td>100.0</td><td>70.0</td><td>合格</td></tr>
+<tr style=background:#fdd><td>2026-08-10</td><td>66.67</td><td>66.67</td><td>70.0</td><td>不合格</td></tr>
+</table>
+<h2>清洗后数据统计（总线与分路同时达标的天）</h2>
+<p>总线达标 <b>60</b> / 78 天、分路达标 <b>77</b> / 78 天（仅总线达标 0 天、仅分路达标 17 天）；下表仅统计双达标 60 天</p>
+<table><tr><th>总天数</th><th>全关天数量</th><th>训练集天数</th>
+<th>验证集天数</th><th>测试集天数</th><th>推理集天数</th><th>未使用天数</th></tr>
+<tr><td>60</td><td>0</td><td>25</td>
+<td>8</td><td>7</td><td>0</td>
+<td>20</td></tr>
+</table>
+<h2>双达标天每天数据详细情况</h2>
+<table><tr><th>日期</th><th>是否为全关日</th><th>全关日阈值(W)</th><th>所属数据集</th></tr>
+<tr><td>2026-05-21</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-05-22</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-05-23</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-05-24</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-05-25</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-05-26</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-05-27</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-05-28</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-05-29</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-05-30</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-05-31</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-01</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-02</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-03</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-04</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-05</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-06</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-07</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-08</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-09</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-10</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-11</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-12</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-13</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-06-14</td><td>否</td><td>57.086</td><td>训练集</td></tr>
+<tr><td>2026-07-01</td><td>否</td><td>57.086</td><td>验证集</td></tr>
+<tr><td>2026-07-02</td><td>否</td><td>57.086</td><td>验证集</td></tr>
+<tr><td>2026-07-03</td><td>否</td><td>57.086</td><td>验证集</td></tr>
+<tr><td>2026-07-04</td><td>否</td><td>57.086</td><td>验证集</td></tr>
+<tr><td>2026-07-05</td><td>否</td><td>57.086</td><td>验证集</td></tr>
+<tr><td>2026-07-06</td><td>否</td><td>57.086</td><td>验证集</td></tr>
+<tr><td>2026-07-07</td><td>否</td><td>57.086</td><td>验证集</td></tr>
+<tr><td>2026-07-08</td><td>否</td><td>57.086</td><td>验证集</td></tr>
+<tr><td>2026-07-09</td><td>否</td><td>57.086</td><td>测试集</td></tr>
+<tr><td>2026-07-10</td><td>否</td><td>57.086</td><td>测试集</td></tr>
+<tr><td>2026-07-11</td><td>否</td><td>57.086</td><td>测试集</td></tr>
+<tr><td>2026-07-12</td><td>否</td><td>57.086</td><td>测试集</td></tr>
+<tr><td>2026-07-13</td><td>否</td><td>57.086</td><td>测试集</td></tr>
+<tr><td>2026-07-14</td><td>否</td><td>57.086</td><td>测试集</td></tr>
+<tr><td>2026-07-15</td><td>否</td><td>57.086</td><td>测试集</td></tr>
+<tr><td>2026-07-16</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-07-17</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-07-18</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-07-19</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-07-20</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-07-21</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-07-22</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-07-27</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-07-28</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-07-29</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-07-30</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-07-31</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-08-01</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-08-02</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-08-04</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-08-05</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-08-06</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-08-07</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-08-08</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+<tr><td>2026-08-09</td><td>否</td><td>57.086</td><td>未使用</td></tr>
+</table>
+<h2>训练数据集划分与模型训练建议</h2>
+<ul><li>总线与分路同时达标 60/78 天（77%）</li><li>合格天充足：建议 stratified_day 分层切分（按天打散），使 train/val/test 各含开机日与停机日</li><li>不合格天 18 天（2026-06-15、2026-06-16、2026-06-17、2026-06-18、2026-06-19、2026-06-20、2026-06-21、2026-06-22…）：已由日级无效天机制剔除口径覆盖，建议在 time_filters 中显式 exclude 其中的连续离线段</li><li>存在连续 ≥16 天的不合格段：疑似设备离线/换表，切分时避免跨该段（time 切分锚点不落在段内）</li><li>合格率 50%~80%：建议树模型（random_forest/xgboost，对缺口鲁棒）；深度序列模型窗口会跨缺口，暂不推荐</li><li>双达标天 60 天中：全关天 0 天、训练集 25 / 验证集 8 / 测试集 7 天、未使用 20 天</li><li>双达标天中无全关天：无法评估停机辨识能力；如业务存在停机场景，建议扩数据窗覆盖</li><li>未使用天占比 20/60：质量合格但未进入任何数据集（时间过滤排除或特征构建剔除），如需更多样本可放宽 time_filters 的 include 范围</li></ul>
+</body></html>

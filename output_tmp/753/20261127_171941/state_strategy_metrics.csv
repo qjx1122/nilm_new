@@ -1,0 +1,17 @@
+model,strategy,scope,decision_thr_w,post_min_on,post_fill_short_off,f1,precision,recall,tp,fp,fn
+history_profile,raw_on_thr,all_days,57.086,0,0,0.9521,1.0,0.9086,308,0,31
+history_profile,raw_on_thr,on_days_only,57.086,0,0,0.9521,1.0,0.9086,308,0,31
+history_profile,decision+runs,all_days,163.46,1,3,0.9521,1.0,0.9086,308,0,31
+history_profile,decision+runs,on_days_only,163.46,1,3,0.9521,1.0,0.9086,308,0,31
+proportional,raw_on_thr,all_days,57.086,0,0,0.672,0.506,1.0,339,331,0
+proportional,raw_on_thr,on_days_only,57.086,0,0,0.672,0.506,1.0,339,331,0
+proportional,decision+runs,all_days,163.46,1,3,0.672,0.506,1.0,339,331,0
+proportional,decision+runs,on_days_only,163.46,1,3,0.672,0.506,1.0,339,331,0
+ridge,raw_on_thr,all_days,57.086,0,0,0.9835,1.0,0.9676,328,0,11
+ridge,raw_on_thr,on_days_only,57.086,0,0,0.9835,1.0,0.9676,328,0,11
+ridge,decision+runs,all_days,163.46,1,3,0.9727,1.0,0.9469,321,0,18
+ridge,decision+runs,on_days_only,163.46,1,3,0.9727,1.0,0.9469,321,0,18
+transformer,raw_on_thr,all_days,57.086,0,0,0.9839,0.974,0.9941,337,9,2
+transformer,raw_on_thr,on_days_only,57.086,0,0,0.9839,0.974,0.9941,337,9,2
+transformer,decision+runs,all_days,163.46,1,3,0.9882,0.9911,0.9853,334,3,5
+transformer,decision+runs,on_days_only,163.46,1,3,0.9882,0.9911,0.9853,334,3,5

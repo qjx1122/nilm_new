@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "min_on_day_ratio": 0.2,
+  "both_qualified_days": 40,
+  "on_days": 40,
+  "off_days": 0,
+  "on_day_ratio": 1.0,
+  "excluded_unqualified_days": []
+}

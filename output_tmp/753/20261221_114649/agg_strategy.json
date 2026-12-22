@@ -1,0 +1,12 @@
+{
+  "freq": "15min",
+  "strategy": {
+    "u": "mean",
+    "i": "mean",
+    "p": "mean",
+    "pf": "recompute"
+  },
+  "n_in": 17636,
+  "n_out": 7840,
+  "note": "PF 按 P/(U*I) 重算"
+}
