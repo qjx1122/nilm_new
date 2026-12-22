@@ -1462,3 +1462,26 @@ V3本次不引入单用户显式splits锚定/空集修复，也不移植单用�
 共享档位源码已纳入V3 fold cache指纹及标准实验环境源码清单，避免共享模块更新后复用旧结果。档位分层是候选池目标标签知情划分，不是严格未来时间外推或完全不接触待验证标签；禁止按外层test结果调整档位容差或阈值。外层/内层站点隔离不变，状态与功率验收不放宽。
 
 验证建议：`python -m pytest tests/test_v3_power_level_splits.py tests/test_splits.py tests/test_target_drift.py -q`。本轮仅AST/diff静态验证，未执行pytest、真实数据划分或任何V3训练/推理。
+
+## 单用户/批量训练六项参数逐项优先级（更新）
+
+两个入口auto_run_steps2to5.py、run_batch_users.py统一规则：
+
+**显式CLI值 > 当前用户配置 > 配置_default > 原有入口/硬编码默认。**
+
+|命令行选项|JSON字段|
+|---|---|
+|--on-thr|on_thr_w|
+|--decision-thr|decision_thr_w|
+|--min-on|post_min_on|
+|--fill-off|post_fill_short_off|
+|--pbus-mode|pbus_mode|
+|--split-strategy|split_strategy|
+
+六项独立判断是否传入，不要求同时传全。显式auto表示本次启用自动解析，不回退使用配置里的旧固定值；min-on/fill-off显式0是有效覆盖，不因真假值判断丢失。未传某项就保留该用户配置的该项（含_default继承），不因其他项传了auto而整组重置。
+
+已有用户CLI差异仍使用本次overlay，不默认改写原JSON；值一致可直接沿用原文件。先合并CLI再校验配置，允许本次用合法CLI覆盖旧非法同字段。新用户但配置_default已有这六项时优先继承；没有对应配置值才采用历史新用户auto默认。不存在配置文件的行为不新增自动创建或静默空配置，仍沿用原有文件读取/错误路径。
+
+批量显式值逐户透传，未传项由每户自己的配置决定，不沿用前一户解析结果。--save-config/--force仍保持既有保存最终解析数值与备份规则，CLI传auto不表示最终保存一定是字符串auto；参数优先级不等于联合验收或校准置信保证。档位分层仍要求最终生效on_thr_w为固定正数，不能因优先级改变绕过该限制。
+
+例如配置on_thr_w=50、post_min_on=2、pbus_mode=raw，而命令仅传--on-thr 10 --fill-off 0，则本次on=10、fill_off=0，min_on仍2、pbus仍raw，其他未传项也不变。单用户与批量同理；若要重新训练而非复用旧_DONE，仍需按原机制使用--force。

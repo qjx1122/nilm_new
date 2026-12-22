@@ -175,3 +175,46 @@ def test_single_level_option_overlay_and_no_training_validation(tmp_path, monkey
                      "--split-strategy", "stratified_by_level", "--on-thr", "auto"])
     assert len(received) == before
     assert cfg.read_bytes() == original
+
+
+@pytest.mark.parametrize("name,field,value", [
+    ("on_thr","on_thr_w",10.), ("decision_thr","decision_thr_w","auto"),
+    ("min_on","post_min_on",0), ("fill_off","post_fill_short_off",0),
+    ("pbus_mode","pbus_mode","auto"), ("split_strategy","split_strategy","stratified_by_level")])
+def test_cli_per_field_override_preserves_other_config(tmp_path, name, field, value):
+    import copy
+    key=KEYS[0]
+    entry=dict(on_thr_w=50.,decision_thr_w=60.,post_min_on=2,post_fill_short_off=3,
+               pbus_mode='raw',split_strategy='time')
+    cfg={key:entry}
+    original=copy.deepcopy(cfg)
+    effective=single.effective_training_options(cfg,key,**{name:value})
+    assert effective[field] == value
+    for other, configured in entry.items():
+        if other != field:
+            assert effective[other] == configured
+    assert cfg == original
+    path=tmp_path/'config.json'
+    path.write_text(json.dumps(cfg))
+    overlay=single.ensure_user_config(key,path,**{name:value})
+    result=json.loads(overlay.read_text())[key]
+    assert result[field] == value
+    assert json.loads(path.read_text()) == original
+
+
+def test_cli_override_before_validation_and_new_user_defaults(tmp_path):
+    key=KEYS[0]
+    cfg={key:{'on_thr_w':'invalid','split_strategy':'time'}}
+    assert single.effective_training_options(cfg,key,on_thr=10)['on_thr_w'] == 10
+    with pytest.raises(Exception):
+        single.effective_training_options(cfg,key)
+    cfg={'_default':dict(on_thr_w=50,decision_thr_w=60,post_min_on=0,post_fill_short_off=0,
+                         pbus_mode='raw',split_strategy='time')}
+    path=tmp_path/'config.json';path.write_text(json.dumps(cfg))
+    result=single.ensure_user_config(key,path,decision_thr='auto')
+    entry=json.loads(result.read_text())[key]
+    assert entry['on_thr_w'] == 50 and entry['decision_thr_w'] == 'auto'
+    assert entry['post_min_on'] == 0 and entry['post_fill_short_off'] == 0
+    assert entry['split_strategy'] == 'time' and entry['pbus_mode'] == 'raw'
+    empty=single.effective_training_options({},key)
+    assert all(empty[field] == 'auto' for field in single.CLI_CONFIG_FIELDS.values())

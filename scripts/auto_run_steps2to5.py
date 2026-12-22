@@ -127,6 +127,33 @@ def _parse_postproc_arg(val: str):
     return iv
 
 
+CLI_CONFIG_FIELDS = {
+    "on_thr": "on_thr_w", "decision_thr": "decision_thr_w", "min_on": "post_min_on",
+    "fill_off": "post_fill_short_off", "pbus_mode": "pbus_mode", "split_strategy": "split_strategy",
+}
+
+
+def effective_training_options(cfg, user_key, **overrides):
+    """Resolve after per-field CLI overrides, including explicit auto and zero.
+
+    New-user historical auto defaults apply only where no user/_default value
+    exists. Does not create a file or mutate caller configuration.
+    """
+    from copy import deepcopy
+    from nilm.pipeline.user_config import resolve_user_config
+    candidate = deepcopy(cfg)
+    entry = candidate.setdefault(user_key, {})
+    defaults = candidate.get("_default") or {}
+    if user_key not in cfg:
+        for field in CLI_CONFIG_FIELDS.values():
+            if field not in entry and field not in defaults:
+                entry[field] = "auto"
+    for name, field in CLI_CONFIG_FIELDS.items():
+        if overrides.get(name) is not None:
+            entry[field] = overrides[name]
+    return resolve_user_config(user_key, candidate)
+
+
 def ensure_user_config(user_key: str, tf_path: Path, target_col=None, on_thr=None,
                        decision_thr=None, pbus_mode=None, min_on=None, fill_off=None,
                        split_strategy=None) -> Path:
@@ -139,11 +166,11 @@ def ensure_user_config(user_key: str, tf_path: Path, target_col=None, on_thr=Non
     cfg = json.loads(tf_path.read_text(encoding="utf-8"))
     if user_key in cfg:
         cur = cfg[user_key]
-        try:
-            from nilm.pipeline.user_config import resolve_user_config
-            eff_cur = resolve_user_config(user_key, cfg)
-        except Exception:
-            eff_cur = cur
+        # Compare against raw effective settings; validate only AFTER CLI wins.
+        eff_cur = {**(cfg.get("_default") or {}), **cur}
+        effective_training_options(cfg, user_key, on_thr=on_thr, decision_thr=decision_thr,
+                                   min_on=min_on, fill_off=fill_off, pbus_mode=pbus_mode,
+                                   split_strategy=split_strategy)
         updates = {}
         if target_col is not None and eff_cur.get("target_col", cur.get("target_col")) != target_col:
             updates["target_col"] = target_col
@@ -174,14 +201,17 @@ def ensure_user_config(user_key: str, tf_path: Path, target_col=None, on_thr=Non
         overlay = _write_overlay(tf_path, cfg, user_key)
         log(f"time_filters.json 已含 {user_key} → 脚本参数覆盖（{old} → {updates}），原文件未动，本次用 overlay {overlay.name}", "WARN")
         return overlay
+    effective = effective_training_options(cfg, user_key, on_thr=on_thr, decision_thr=decision_thr,
+                                           min_on=min_on, fill_off=fill_off, pbus_mode=pbus_mode,
+                                           split_strategy=split_strategy)
     cfg[user_key] = {
         "target_col": target_col if target_col is not None else "p1",
-        "on_thr_w": on_thr if on_thr is not None else "auto",
-        "decision_thr_w": decision_thr if decision_thr is not None else "auto",
-        "pbus_mode": pbus_mode if pbus_mode is not None else "auto",
-        "post_min_on": min_on if min_on is not None else "auto",
-        "post_fill_short_off": fill_off if fill_off is not None else "auto",
-        "split_strategy": split_strategy if split_strategy is not None else "auto",
+        "on_thr_w": effective["on_thr_w"],
+        "decision_thr_w": effective["decision_thr_w"],
+        "pbus_mode": effective["pbus_mode"],
+        "post_min_on": effective["post_min_on"],
+        "post_fill_short_off": effective["post_fill_short_off"],
+        "split_strategy": effective["split_strategy"],
         "quality": {"day_gate": True, "min_on_day_ratio": 0.2},
         "train": {"include": [["2025-07-10","2026-06-30"]]},
         "infer": {"include": [["2026-07-01","2026-07-31"]]}
@@ -639,12 +669,12 @@ def main(argv=None):
 
     # Validate before overlays/config creation or any training subprocess starts.
     if args.stage in ("all", "train") and not args.skip_train:
-        from nilm.pipeline.user_config import resolve_user_config
         from math import isfinite
         source_cfg = json.loads(tf.read_text(encoding="utf-8"))
-        effective_user = resolve_user_config(user_key, source_cfg)
-        strategy = args.split_strategy or (effective_user["split_strategy"] if user_key in source_cfg else "auto")
-        threshold = args.on_thr if args.on_thr is not None else (effective_user["on_thr_w"] if user_key in source_cfg else "auto")
+        effective_user = effective_training_options(source_cfg, user_key,
+            **{name: getattr(args, name) for name in CLI_CONFIG_FIELDS})
+        strategy = effective_user["split_strategy"]
+        threshold = effective_user["on_thr_w"]
         if strategy == "stratified_by_level" and (isinstance(threshold, bool) or not isinstance(threshold, (int, float))
                                                   or not isfinite(threshold) or threshold <= 0):
             ap.error("按档位划分要求固定正开启阈值，请传--on-thr 10或配置数值on_thr_w；不支持auto")

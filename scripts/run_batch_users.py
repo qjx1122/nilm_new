@@ -56,8 +56,9 @@ def run_parameterized_batch(args) -> int:
     stage_rows = []
     failed = False
     report_config = copy.deepcopy(cfg)
-    param_names = dict(zip([dest for dest, _ in OVERRIDE_FLAGS],
-                          ["on_thr_w", "decision_thr_w", "post_min_on", "post_fill_short_off", "pbus_mode", "split_strategy"]))
+    # Share the single-user CLI→config contract; never fill absent flags with
+    # parser defaults or values resolved from another user in this batch.
+    param_names = single.CLI_CONFIG_FIELDS
     # The child handoff is temporary IPC, not a per-user CSV/report directory.
     # It is removed on exit; all persistent batch reporting happens below once.
     from contextlib import nullcontext
