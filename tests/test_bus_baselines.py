@@ -1,95 +1,137 @@
-import json
 import numpy as np
 import pandas as pd
 import pytest
-from nilm.analysis.bus_baselines import analyze_bus_baselines
+from nilm.analysis.bus_baselines import (analyze_bus_baselines, DAILY_COLUMNS,
+    COMPARISON_COLUMNS, CURVE_COLUMNS)
 
 
 def inputs():
     idx = pd.date_range('2026-01-01', periods=5*96, freq='15min')
-    wave = 100 + np.arange(96, dtype=float)
+    wave = .1 + np.arange(96, dtype=float)/1000
     target = pd.Series(np.concatenate([np.zeros(96),wave,2*wave,np.zeros(96),wave]), index=idx)
-    bus = target + 1000
-    quality = pd.DataFrame([dict(date=f'2026-01-0{i}',bus_score=100,branch_score=100,
-                                 score_threshold=70) for i in range(1,6)])
-    return bus,target,quality
+    bus = target + 1.
+    q = pd.DataFrame([dict(date=f'2026-01-0{i}',bus_score=100,branch_score=100,
+                           score_threshold=70) for i in range(1,6)])
+    return bus,target,q
 
 
-def test_calendar_previous_and_strictly_past_off_baseline(tmp_path):
+def test_previous_qualified_day_and_strictly_past_off_baseline(tmp_path):
     bus,target,q = inputs()
     q.loc[2,'bus_score'] = 0
-    audit = analyze_bus_baselines(bus,target,q,10,tmp_path)
+    audit = analyze_bus_baselines(bus,target,q,.01,tmp_path)
     out = tmp_path/'bus_baselines'
     comp = pd.read_csv(out/'comparisons.csv')
-    assert '2026-01-03' not in set(comp['日期'])
-    previous = comp[(comp['日期']=='2026-01-04') & (comp['基线类型']=='前一天')].iloc[0]
-    assert pd.isna(previous['基线日期'])  # no previous-qualified fallback
-    off = comp[comp['基线类型']=='最近目标全关日'].set_index('日期')
+    curves = pd.read_csv(out/'curves.csv')
+    daily = pd.read_csv(out/'daily.csv')
+    assert list(comp.columns) == COMPARISON_COLUMNS
+    assert list(curves.columns) == CURVE_COLUMNS
+    assert list(daily.columns) == DAILY_COLUMNS
+    assert len(comp) == 8 and len(curves) == 4*96 and len(daily) == 4
+    for frame in [comp,curves,daily]:
+        assert '2026-01-03' not in set(frame['日期'])
+    regular = comp[comp['状态']=='常规基线'].set_index('日期')
+    assert regular.loc['2026-01-04','基线日期'] == '2026-01-02'
+    assert regular.loc['2026-01-04','总线日变化电量_kWh'] < 0
+    off = comp[comp['状态']=='全关基线'].set_index('日期')
     assert pd.isna(off.loc['2026-01-01','基线日期'])
     assert off.loc['2026-01-04','基线日期'] == '2026-01-01'  # not self
     assert off.loc['2026-01-05','基线日期'] == '2026-01-04'
-    assert off.loc['2026-01-02','曲线相关系数'] == pytest.approx(1)
-    assert off.loc['2026-01-02','曲线MAE_W'] == 0
-    assert off.loc['2026-01-02','完整日总线变化电量_kWh'] == pytest.approx(target.iloc[96:192].sum()*.25/1000)
+    assert off.loc['2026-01-04','基线总线日电量_kWh'] == pytest.approx(24.)
+    assert regular.loc['2026-01-04','基线总线日电量_kWh'] > 24.
+    assert off.loc['2026-01-02','总线开关日变化电量_kWh'] == pytest.approx(target.iloc[96:192].sum()*.25)
+    assert regular.loc['2026-01-02','分路目标负荷占比'] == pytest.approx(
+        target.iloc[96:192].sum()/bus.iloc[96:192].sum())
+    row = curves[curves['日期']=='2026-01-02'].iloc[0]
+    assert row['当日总线_KW'] == pytest.approx(1.1)
+    assert row['目标负荷_KW'] == pytest.approx(.1)
+    assert row['总线变化_KW'] == pytest.approx(.1)
+    assert row['目标负荷占比'] == pytest.approx(.1/1.1)
     assert audit['最近目标全关日期'] == '2026-01-04'
     assert len(pd.read_csv(out/'latest_off_bus.csv')) == 96
+    relation = pd.read_csv(out/'relationships.csv')
+    check = relation[(relation['日期']=='2026-01-02') & (relation['状态']=='全关基线')].iloc[0]
+    assert check['曲线相关系数'] == pytest.approx(1)
+    assert check['曲线MAE_kW'] == pytest.approx(0,abs=1e-12)
     assert (out/'report.html').exists()
 
 
 def test_missing_branch_bad_branch_and_partial_off_not_baseline(tmp_path):
     bus,target,q = inputs()
-    target.iloc[0] = np.nan  # cannot confirm off from partial day
+    target.iloc[0] = np.nan
     q.loc[3,'branch_score'] = 0
-    audit = analyze_bus_baselines(bus,target,q,10,tmp_path)
+    audit = analyze_bus_baselines(bus,target,q,.01,tmp_path)
     assert audit['最近目标全关日期'] is None
     comp = pd.read_csv(tmp_path/'bus_baselines/comparisons.csv')
-    row = comp[(comp['日期']=='2026-01-04') & (comp['基线类型']=='前一天')].iloc[0]
+    row = comp[(comp['日期']=='2026-01-04') & (comp['状态']=='常规基线')].iloc[0]
     assert row['共同点数'] == 0
-    assert row['总线完整日变化电量_kWh'] < 0  # signed, still available without target
-    assert pd.isna(row['完整日目标电量_kWh'])
-    # A bus-only run can still compare total bus load, but cannot invent off days.
-    assert analyze_bus_baselines(bus,None,q,10,tmp_path)['最近目标全关日期'] is None
+    assert row['总线日变化电量_kWh'] < 0
+    assert pd.isna(row['分路目标负荷总电量_kWh'])
+    assert analyze_bus_baselines(bus,None,q,.01,tmp_path)['最近目标全关日期'] is None
 
 
 def test_no_complete_day_extrapolation_and_empty_quality(tmp_path):
     bus,target,q = inputs()
     bus.iloc[100] = np.nan
-    analyze_bus_baselines(bus,target,q,10,tmp_path)
+    analyze_bus_baselines(bus,target,q,.01,tmp_path)
     comp = pd.read_csv(tmp_path/'bus_baselines/comparisons.csv')
-    row = comp[(comp['日期']=='2026-01-02') & (comp['基线类型']=='前一天')].iloc[0]
+    row = comp[(comp['日期']=='2026-01-02') & (comp['状态']=='常规基线')].iloc[0]
     assert row['共同点数'] == 95
-    assert pd.isna(row['完整日总线变化电量_kWh'])
-    assert not pd.isna(row['共同点总线变化电量_kWh'])
+    assert pd.isna(row['总线日变化电量_kWh'])
     q['bus_score'] = 0
-    audit = analyze_bus_baselines(bus,target,q,10,tmp_path)
+    audit = analyze_bus_baselines(bus,target,q,.01,tmp_path)
     assert audit['汇总'] == []
     assert not (tmp_path/'bus_baselines/latest_off_bus.csv').exists()
+    assert list(pd.read_csv(tmp_path/'bus_baselines/comparisons.csv').columns) == COMPARISON_COLUMNS
 
 
-def test_pending_threshold_cannot_create_off_baseline(tmp_path):
+def test_pending_threshold_and_zero_denominator(tmp_path):
     bus,target,q = inputs()
+    bus.iloc[96:192] = 0
     audit = analyze_bus_baselines(bus,target,q,None,tmp_path)
     assert audit['最近目标全关日期'] is None
     assert audit['全关日识别启用'] is False
     comp = pd.read_csv(tmp_path/'bus_baselines/comparisons.csv')
-    assert comp[comp['基线类型']=='前一天']['曲线相关系数'].notna().any()
+    assert comp[comp['日期']=='2026-01-02']['分路目标负荷占比'].isna().all()
+    curves = pd.read_csv(tmp_path/'bus_baselines/curves.csv')
+    assert curves[curves['日期']=='2026-01-02']['目标负荷占比'].isna().all()
+    first = comp[comp['日期']=='2026-01-01']
+    assert first['基线日期'].isna().all() and first['总线日变化电量_kWh'].isna().all()
 
 
-def test_pipeline_hook_units_and_bus_only_quality(tmp_path):
+def frame_for(bus):
+    frame = pd.DataFrame(index=bus.index)
+    for c in ['ua','ub','uc']: frame[c] = 220.
+    for c in ['ia','ib','ic']: frame[c] = 5.
+    for c in ['pfa','pfb','pfc']: frame[c] = .9
+    for c in ['pa','pb','pc']: frame[c] = bus*1000/3  # raw bus W
+    return frame
+
+
+def test_pipeline_hook_units_and_all_training_csv_days(tmp_path):
     from nilm.pipeline.user_task import _write_bus_baseline_analysis
     bus,target,q = inputs()
-    # Real quality scorer needs the canonical electrical fields.
-    frame = pd.DataFrame(index=bus.index)
-    for c in ['ua','ub','uc']:
-        frame[c] = 220.
-    for c in ['ia','ib','ic']:
-        frame[c] = 5.
-    for c in ['pfa','pfb','pfc']:
-        frame[c] = .9
-    for c in ['pa','pb','pc']:
-        frame[c] = bus/3
-    _write_bus_baseline_analysis(tmp_path,frame,None,None,10,{},1,2,50,False)
+    frame = frame_for(bus)
+    # Full CSV scope, independent of a caller's narrow training date window.
+    _write_bus_baseline_analysis(tmp_path,frame,target.to_frame('p1'),['p1'],.01,None,1,1,50,False)
     daily = pd.read_csv(tmp_path/'bus_baselines/daily.csv')
     assert len(daily) == 5
-    assert daily.iloc[0]['总线日电量_kWh'] == pytest.approx(48.)
+    assert daily.iloc[0]['总线日电量_kWh'] == pytest.approx(24.)
+    assert daily.iloc[1]['目标日电量_kWh'] == pytest.approx(target.iloc[96:192].sum()*.25)
+    # Regression: neither bus nor native kW branch is divided/multiplied by 1000 again.
+    curves = pd.read_csv(tmp_path/'bus_baselines/curves.csv')
+    assert curves.iloc[96]['目标负荷_KW'] == pytest.approx(.1)
+    _write_bus_baseline_analysis(tmp_path,frame,None,None,.01,None,1,2,50,False)
+    daily = pd.read_csv(tmp_path/'bus_baselines/daily.csv')
+    assert len(daily) == 5 and daily.iloc[0]['总线日电量_kWh'] == pytest.approx(48.)
     assert daily['目标有效点数'].sum() == 0
+
+
+def test_training_calls_do_not_pass_training_time_spec():
+    import ast
+    from pathlib import Path
+    tree = ast.parse(Path('nilm/pipeline/user_task.py').read_text())
+    train = next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='run_user_train')
+    calls = [n for n in ast.walk(train) if isinstance(n,ast.Call) and
+             isinstance(n.func,ast.Name) and n.func.id=='_write_bus_baseline_analysis']
+    assert len(calls) == 2
+    assert all(isinstance(call.args[5],ast.Constant) and call.args[5].value is None for call in calls)

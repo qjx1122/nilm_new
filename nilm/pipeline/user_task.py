@@ -90,15 +90,21 @@ def _write_bus_baseline_analysis(out, bus15, branch, target_cols, on_thr, spec,
                                  pt_ratio, ct_ratio, min_score, allow_negative):
     """Analysis only, from cleaned physical data, never reads/writes model state."""
     from nilm.analysis.bus_baselines import analyze_bus_baselines
-    selected = filter_dataframe(bus15, (spec or {}).get("include"), (spec or {}).get("exclude"))
+    # Training callers pass None: analyze ALL training-side CSV days, not the
+    # training window or split membership. Inference keeps its own time scope.
+    selected = (bus15 if spec is None else
+                filter_dataframe(bus15, spec.get("include"), spec.get("exclude")))
     if branch is None:
         branch = pd.DataFrame(index=pd.DatetimeIndex([]))
     quality = daily_quality_table(selected, branch, 96, min_score, allow_negative)
     physical = apply_pt_ct(selected.copy(), pt_ratio, ct_ratio)
-    bus_w = (physical["ptotal"] if "ptotal" in physical else
-             physical[["pa", "pb", "pc"]].sum(axis=1, min_count=3)) * 1000.
-    target_w = build_target(branch, target_cols) if target_cols else None
-    return analyze_bus_baselines(bus_w, target_w, quality, on_thr, out)
+    bus_kw = (physical["ptotal"] if "ptotal" in physical else
+              physical[["pa", "pb", "pc"]].sum(axis=1, min_count=3))
+    # branch is already in native kW after the existing branch_scale handling.
+    # Keep the SAME numeric target threshold used by the calling pipeline;
+    # do not introduce an analysis-only 1000x threshold conversion.
+    target_kw = build_target(branch, target_cols) if target_cols else None
+    return analyze_bus_baselines(bus_kw, target_kw, quality, on_thr, out)
 
 
 def _non_scaled_cols(pbus_mode: str) -> set[str]:
@@ -653,7 +659,7 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         # Pending auto thresholds must not label or persist any "off" baseline.
         _write_bus_baseline_analysis(out, bus15, branch_c, target_cols,
                                      None if str(cfg_on_thr_raw).lower() == "auto" else on_thr,
-                                     user_cfg.get("train"), pt_ratio, ct_ratio,
+                                     None, pt_ratio, ct_ratio,
                                      min_score, allow_negative)
 
         # 质量门禁范围（任务⑬ 2844 放行 B）：full=全范围（现状默认）；train_range=门禁后移——
@@ -1008,7 +1014,7 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             )
 
         _write_bus_baseline_analysis(out, bus15, branch_c, target_cols, on_thr,
-                                     user_cfg.get("train"), pt_ratio, ct_ratio,
+                                     None, pt_ratio, ct_ratio,
                                      min_score, allow_negative)
 
         names = [str(c) for c in f.columns]

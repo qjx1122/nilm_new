@@ -616,3 +616,9 @@
 - 输出bus_baselines/{daily.csv,comparisons.csv,curves.csv,summary.json,report.html,latest_off_bus.csv(有确认全关日时)}，中文表头UTF8-BOM。统一物理W与15min积分kWh，负差保留，缺点不补零/不外推，共同点和完整日电量分开；曲线Pearson/MAE/RMSE、跨日总量相关。仅诊断相关非因果、不参与训练或定阈。
 - 新建隔离.venv安装numpy/pandas/pytest/pyyaml。初次原测试2失败是旧fixture缺rows及旧失败仍返回0断言，更新真实返回契约后通过。
 - 实跑相关pytest五文件36 passed：双基线严格历史/不合格前日不回退/低质量目标不分析/缺点不判全关/签名电量/单位PTCT/无分路/空质量、校准状态/失败不保存/旧_DONE保护、既有参数透传及V3档位回归。compileall及git diff --check通过。未使用私有789原始CSV训练，未宣称真实指标提升。
+
+### 2026-09-10 总线诊断V2：全训练CSV/上一合格日/精确输出契约/kW
+- 远程pull至9974af7后修改。训练两处诊断传入全CSV范围，不按train.include/exclude或split裁剪；推理仍自身范围。仅总线达标日产生记录，目标另需分路日达标；基线从日历前一天改上一合格总线日，可跨缺口与坏日。
+- 全关基线保持严格过去、先比后更新，未接受阈值/不完整目标日不确认全关。三主CSV精确中文列：comparisons每日两行状态常规基线/全关基线，curves每日96行并排双基线，daily保持六列。无基线对应字段空，零分母占比空，签名负差保留。
+- 分路已kW，不再作为W积分；总线经PTCT转kW后直接使用；sum(kW)*.25为kWh，占比为小数。保持原branch_scale一次处理和训练阈值原生单位比较，不修改训练算法或配置。曲线关系移relationships.csv，跨日能量相关保留summary及HTML。
+- .venv隔离安装numpy/pandas/pytest/pyyaml；相关五文件pytest实跑37 passed（含新精确列契约、跨坏日基线、全关严格历史、目标缺失/低质量、无基线、零分母、不完整日留空、PTCT/分路kW真实hook及训练调用范围AST契约）。compileall/diff通过。无用户原始CSV真实训练，不声称用户产物已重算。
