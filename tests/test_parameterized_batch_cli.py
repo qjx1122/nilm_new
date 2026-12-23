@@ -77,7 +77,8 @@ def test_legacy_route(tmp_path, monkeypatch):
     _, argv = setup_args(tmp_path)
     calls = []
     monkeypatch.setattr(batch, "run_batch", lambda *a, **kw:
-                        calls.append(kw) or {"summary": {}, "status_csv": "mock.csv"})
+                        calls.append(kw) or {"summary": {"OK":1}, "status_csv": "mock.csv",
+                            "rows": [type("Row", (), {"status": "OK"})()]})
     assert batch.main(argv) == 0
     assert len(calls) == 1
     assert not list(tmp_path.glob("*.bak.auto*"))
@@ -114,7 +115,7 @@ def test_internal_handoff_suppresses_user_reports(tmp_path, monkeypatch):
 
     monkeypatch.setattr(batch, "run_batch", fake_batch)
     handoff = tmp_path / "handoff"
-    assert batch.main(argv + ["--batch-result-dir", str(handoff)]) == 0
+    assert batch.main(argv + ["--batch-result-dir", str(handoff)]) == 1
     assert captured[0]["write_reports"] is False
     records = json.loads(next(handoff.glob("*.json")).read_text())
     assert records[0]["status"] == "DATA_QUALITY_FAILED"

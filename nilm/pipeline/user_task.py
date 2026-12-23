@@ -37,6 +37,7 @@ from nilm.evaluation import (METRIC_REGISTRY, build_comparison_table,
 from nilm.models import MODEL_REGISTRY
 from nilm.models.base import BaseModel
 from nilm.models.constraints import apply_constraints
+from nilm.pipeline.level_calibration import CalibrationRejected
 from nilm.pipeline.auto_thresholds import (
     UPPER_ON_P10_RATIO,
     check_offline_decision_drift,
@@ -83,6 +84,21 @@ NON_SCALED_COLS_SCALED = NON_SCALED_COLS - {"pbus"}
 SEQ_MODEL_NAMES = ("transformer", "lstm", "cnn1d")
 VAL_MAE_MIN_REL_GAIN = 0.05   # 候选 scaled 相对 raw 的验证集 MAE 最小改善率（5%，过滤随机微扰）
 VAL_F1_MAX_DROP = 0.015       # 候选 scaled 相对 raw 允许的验证集 F1 最大退化容忍度（防 778 类关机虚报激增）
+
+
+def _write_bus_baseline_analysis(out, bus15, branch, target_cols, on_thr, spec,
+                                 pt_ratio, ct_ratio, min_score, allow_negative):
+    """Analysis only, from cleaned physical data, never reads/writes model state."""
+    from nilm.analysis.bus_baselines import analyze_bus_baselines
+    selected = filter_dataframe(bus15, (spec or {}).get("include"), (spec or {}).get("exclude"))
+    if branch is None:
+        branch = pd.DataFrame(index=pd.DatetimeIndex([]))
+    quality = daily_quality_table(selected, branch, 96, min_score, allow_negative)
+    physical = apply_pt_ct(selected.copy(), pt_ratio, ct_ratio)
+    bus_w = (physical["ptotal"] if "ptotal" in physical else
+             physical[["pa", "pb", "pc"]].sum(axis=1, min_count=3)) * 1000.
+    target_w = build_target(branch, target_cols) if target_cols else None
+    return analyze_bus_baselines(bus_w, target_w, quality, on_thr, out)
 
 
 def _non_scaled_cols(pbus_mode: str) -> set[str]:
@@ -633,6 +649,13 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         _dump(out / "quality_advice.json", {"advice": advice})
         write_quality_html(out / "data_quality_report.html", [q_bus, q_br],
                            daily_quality=daily_q, advice=advice)
+        # Emit read-only bus diagnostics even when auto calibration is rejected.
+        # Pending auto thresholds must not label or persist any "off" baseline.
+        _write_bus_baseline_analysis(out, bus15, branch_c, target_cols,
+                                     None if str(cfg_on_thr_raw).lower() == "auto" else on_thr,
+                                     user_cfg.get("train"), pt_ratio, ct_ratio,
+                                     min_score, allow_negative)
+
         # 质量门禁范围（任务⑬ 2844 放行 B）：full=全范围（现状默认）；train_range=门禁后移——
         # 改判「时间过滤后的训练范围」（全范围报告仍产出仅供诊断；配合 time_filters 缩窗）
         gate_scope = str((user_cfg.get("quality") or {}).get("gate_scope")
@@ -983,6 +1006,10 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                 target=target, on_thr_w=on_thr, daily_quality=daily_q,
                 power_level_options=user_cfg.get("power_level_split"),
             )
+
+        _write_bus_baseline_analysis(out, bus15, branch_c, target_cols, on_thr,
+                                     user_cfg.get("train"), pt_ratio, ct_ratio,
+                                     min_score, allow_negative)
 
         names = [str(c) for c in f.columns]
         X_all = f.to_numpy(np.float64)
@@ -1558,6 +1585,10 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         msg = f"best={best}" + ("" if ident.get("identifiable", True) else f"; {Status.IDENTIFIABILITY_LOW}")
         return UserTaskResult(user_key, mode, Status.OK, msg, str(out),
                               metrics={m: v["macro"] for m, v in (results.get(best) or {}).items()})
+    except CalibrationRejected as e:
+        _dump(out / "on_thr_calibration.json", {**e.decision, "error": str(e)})
+        log.error("[%s] %s: %s", user_key, Status.CALIBRATION_REJECTED, e)
+        return UserTaskResult(user_key, mode, Status.CALIBRATION_REJECTED, str(e), str(out))
     except UserTaskError as e:
         log.error("[%s] %s: %s", user_key, e.status, e)
         return UserTaskResult(user_key, mode, e.status, str(e), str(out))
@@ -1661,6 +1692,12 @@ def run_user_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
             infer_quality = {"bus": q_bus_i, "branch": q_br_i}
             write_quality_html(out / "data_quality_report.html", [q_bus_i, q_br_i],
                                daily_quality=daily_q_i, advice=advice_i)
+
+        _write_bus_baseline_analysis(out, bus15, branch_c,
+                                     tcols_i if branch_c is not None else None, on_thr,
+                                     user_cfg.get("infer"), pt_ratio, ct_ratio,
+                                     float(base_cfg.get("quality", {}).get("min_score", 50)),
+                                     allow_negative)
 
         # §12.4 infer 时间过滤
         ispec = user_cfg.get("infer") or {}

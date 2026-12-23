@@ -172,7 +172,7 @@ def main(argv=None) -> int:
             json.dumps([asdict(row) for row in info["rows"]], ensure_ascii=False), encoding="utf-8")
     log.info("状态汇总: %s", info["summary"])
     log.info("批量状态表: %s", info["status_csv"])
-    return 0
+    return int(not info["rows"] or any(row.status not in {"OK", "SKIPPED_RESUME"} for row in info["rows"]))
 
 
 if __name__ == "__main__":

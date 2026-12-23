@@ -3709,3 +3709,11 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - 最终校准日期锁train，移出val/test，空评估集直接失败；代价是比例/档位覆盖可能偏离期望，不宣称严格未来外推。on_thr_calibration.json与meta记录来源/日期/样本数/置信度/冻结值。低置信不保存回退值。
 - .venv安装numpy/pandas/pytest/pyyaml，仅环境依赖不入库；系统pip受PEP668限制后改用venv。早期样本不足测试因先命中无日期分支失败，已改显式训练日期覆盖并通过。
 - 实际运行pytest：tests/test_level_calibration.py、tests/test_parameterized_batch_cli.py、tests/test_v3_power_level_splits.py，共27 passed（含真实估计器+分层合成联测、val/test振幅扰动不影响校准、失败保护及CLI覆盖回归）。compileall和diff检查通过。未真实用户训练，无私有原始数据，不承诺用户指标达标。
+
+### 2026-09-10 校准拒绝状态/失败传播修复与总线双基线诊断
+- 远程pull至71e011a后修改。CalibrationRejected业务异常、CALIBRATION_REJECTED状态；仅通过后frozen=true，拒绝审计frozen=false/status=rejected保留候选/日期/原因。失败写on_thr_calibration.json，无需删除冻结状态重新auto，未放宽置信护栏。
+- 直接子批次失败/空批次返回非零；step2失败终止流程，force/no-resume要求新增_DONE+meta，禁止回退历史完成结果。窗口自检使用选定本次目录。已有用户失败不固化解析配置；新用户原配置初始化逻辑不变。
+- 新bus_baselines.py只读分析，接入train和infer，按总线日质量放行，目标关系另需目标分路日达标。日历前日基线/严格过去最近全关日基线；全关需96有限目标点+有效冻结阈值；先比较后更新，不跨运行加载或读取未来数据。自动阈值失败也有前日诊断，未接受阈值不标全关。
+- 输出bus_baselines/{daily.csv,comparisons.csv,curves.csv,summary.json,report.html,latest_off_bus.csv(有确认全关日时)}，中文表头UTF8-BOM。统一物理W与15min积分kWh，负差保留，缺点不补零/不外推，共同点和完整日电量分开；曲线Pearson/MAE/RMSE、跨日总量相关。仅诊断相关非因果、不参与训练或定阈。
+- 新建隔离.venv安装numpy/pandas/pytest/pyyaml。初次原测试2失败是旧fixture缺rows及旧失败仍返回0断言，更新真实返回契约后通过。
+- 实跑相关pytest五文件36 passed：双基线严格历史/不合格前日不回退/低质量目标不分析/缺点不判全关/签名电量/单位PTCT/无分路/空质量、校准状态/失败不保存/旧_DONE保护、既有参数透传及V3档位回归。compileall及git diff --check通过。未使用私有789原始CSV训练，未宣称真实指标提升。

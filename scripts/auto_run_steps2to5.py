@@ -234,21 +234,26 @@ def step2_train(user_key, tf, base, data_root, out_root, force, no_resume=False)
     if force: cmd.append("--force")
     if no_resume: cmd.append("--no-resume")
     cmd.extend(_batch_child_options.get())
-    sh(cmd)
-    outs = sorted((out_root / user_key / "train").glob("*/_DONE")) if (out_root/user_key/"train").exists() else []
-    if outs:
-        log(f"Step2 训练 OK → {outs[-1].parent}  (共 {len(outs)} 个 _DONE)")
-    else:
-        log("Step2 警告：未找到 train/_DONE（可能 DATA_QUALITY_FAILED 门禁，查 data_quality_report.html）", "WARN")
+    root = out_root / user_key / "train"
+    before = set(root.glob("*/_DONE"))
+    sh(cmd)  # Non-zero child status aborts before checks, synchronization or save.
+    after = set(root.glob("*/_DONE"))
+    eligible = after - before if force or no_resume else after
+    valid = [p for p in eligible if (p.parent / "meta.json").is_file()]
+    if not valid:
+        raise SystemExit("Step2训练失败：未找到本次有效完成产物（禁止回退历史_DONE或写回配置）")
+    chosen = max(valid, key=lambda p: p.stat().st_mtime_ns)
+    log(f"Step2 训练 OK → {chosen.parent}")
+    return chosen.parent
 
-def step3_window_check(user_key, out_root):
+def step3_window_check(user_key, out_root, train_dir=None):
     import pandas
     pattern = str(out_root / user_key / "train" / "*" / "train_window_index.csv")
     files = sorted(glob.glob(pattern))
     if not files:
         log(f"Step3 跳过：未找到 {pattern}", "WARN")
         return
-    f = files[-1]
+    f = str(Path(train_dir) / "train_window_index.csv") if train_dir else files[-1]
     w = pandas.read_csv(f)
     s = pandas.to_datetime(w.win_end) - pandas.to_datetime(w.win_start)
     cross = int((s > pandas.Timedelta("23h45m")).sum())
@@ -691,10 +696,10 @@ def main(argv=None):
     pre_inf_dones = set((out_root / user_key / "infer").glob("*/_DONE")) if (out_root / user_key / "infer").exists() else set()
 
     if ran_train:
-        step2_train(user_key, effective_tf, base, data_root, out_root, args.force, **({"no_resume": True} if args.no_resume else {}))
+        current_train_dir = step2_train(user_key, effective_tf, base, data_root, out_root, args.force, **({"no_resume": True} if args.no_resume else {}))
     if args.stage in ("all","train"):
         try:
-            step3_window_check(user_key, out_root)
+            step3_window_check(user_key, out_root, train_dir=current_train_dir if ran_train else None)
         except Exception as e:
             log(f"Step3 异常: {e}", "WARN")
     if ran_infer:

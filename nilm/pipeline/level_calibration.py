@@ -4,6 +4,14 @@ import pandas as pd
 from nilm.common.timefilter import apply_time_filter
 
 
+class CalibrationRejected(ValueError):
+    """Expected calibration rejection with machine-readable audit evidence."""
+    def __init__(self, message, decision=None):
+        self.decision = dict(decision or {})
+        self.decision.update(frozen=False, status="rejected")
+        super().__init__(message)
+
+
 def calibration_training_days(index, user_cfg):
     """Explicit train anchors, otherwise chronological training-ratio prefix.
 
@@ -22,7 +30,7 @@ def calibration_training_days(index, user_cfg):
     for day in unique:
         values = eligible.loc[days == day]
         if values.any() and not values.all():
-            raise ValueError('档位自动校准要求整日splits配置，不能拆分校准日期')
+            raise CalibrationRejected('档位自动校准要求整日splits配置，不能拆分校准日期')
     candidates = unique[[bool(eligible.loc[days == day].all()) for day in unique]]
     source = 'splits.train.include'
     if not train.get('include'):
@@ -30,7 +38,7 @@ def calibration_training_days(index, user_cfg):
         count = int(np.floor(len(unique) * user_cfg['split_ratios'][0]))
         candidates = candidates[:count]
     if len(candidates) == 0:
-        raise ValueError('档位自动校准无可用训练日期，请配置splits.train.include或固定on_thr_w')
+        raise CalibrationRejected('档位自动校准无可用训练日期，请配置splits.train.include或固定on_thr_w')
     return candidates, source
 
 
@@ -43,16 +51,17 @@ def freeze_level_threshold(target, pbus, user_cfg, estimator=None):
     selected = target.index.normalize().isin(days)
     sample = target.loc[selected].replace([np.inf, -np.inf], np.nan).dropna()
     if len(sample) < 96:
-        raise ValueError('档位自动校准有效训练样本不足96点，请扩展训练日期或固定on_thr_w')
+        raise CalibrationRejected('档位自动校准有效训练样本不足96点，请扩展训练日期或固定on_thr_w')
     threshold, decision = estimator(sample, fallback_thr_w=10., pbus_pool=pbus.reindex(sample.index))
     decision = dict(decision)
     decision.update(calibration_dates=[str(d.date()) for d in days],
                     calibration_source=source, calibration_samples=len(sample),
-                    frozen=True, calibration_eval_overlap=False,
-                    resolved_on_thr_w=float(threshold))
+                    frozen=False, status="candidate", calibration_eval_overlap=False,
+                    candidate_on_thr_w=float(threshold), resolved_on_thr_w=float(threshold))
     if not np.isfinite(threshold) or threshold <= 0 or decision.get('confidence') != 'high':
-        raise ValueError('档位自动校准低置信或无效，禁止冻结回退阈值；请人工核实并设置固定on_thr_w。'
-                         f' decision={decision}')
+        raise CalibrationRejected('档位自动校准低置信或无效，禁止冻结回退阈值；请人工核实并设置固定on_thr_w。'
+                         f' decision={decision}', decision)
+    decision.update(frozen=True, status="accepted")
     return float(threshold), decision, days
 
 
@@ -64,5 +73,5 @@ def reserve_calibration_masks(masks, index, days):
     for name in ('val', 'test'):
         result[name].loc[selected] = False
         if not result[name].any():
-            raise ValueError(f'锁定校准训练日期后{name}为空；请减少校准日期或扩展数据，不回退/重划校准集')
+            raise CalibrationRejected(f'锁定校准训练日期后{name}为空；请减少校准日期或扩展数据，不回退/重划校准集')
     return result
