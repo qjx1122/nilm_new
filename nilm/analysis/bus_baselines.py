@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 DAILY_COLUMNS = ['日期', '总线有效点数', '目标有效点数', '目标是否确认全关', '总线日电量_kWh', '目标日电量_kWh']
-COMPARISON_COLUMNS = ['日期', '基线日期', '状态', '共同点数', '总线对比有效点数',
+COMPARISON_COLUMNS = ['日期', '基线日期', '最近全关日期', '共同点数', '总线对比有效点数',
     '当日总线日电量_kWh', '基线总线日电量_kWh', '最近全关日总线日电量_kWh',
     '分路目标负荷总电量_kWh', '分路目标负荷占比', '总线日变化电量_kWh', '总线开关日变化电量_kWh']
 CURVE_COLUMNS = ['日期', '时刻', '当日总线_KW', '基线总线_KW', '关机日总线_KW',
@@ -36,8 +36,9 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
 
     Previous baseline is the last qualified bus day (gaps allowed). Off baseline
     is strictly earlier, qualified on both sides, with all 96 target slots below
-    threshold. Baselines update after comparisons. No interpolation, imputation,
-    clipping, model fitting, or cross-run baseline loading.
+    threshold using observed samples. Baselines update after comparisons. Partial
+    qualified target days are forward-filled within the day for diagnostics only;
+    leading gaps/whole missing days are not filled. No model state is modified.
     """
     out = Path(output_dir) / 'bus_baselines'
     out.mkdir(parents=True, exist_ok=True)
@@ -58,6 +59,9 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
         branch_ok = row.get('branch_score', -1) >= row['score_threshold']
         targets[day] = (pd.Series(target_kw.reindex(grid).to_numpy(), index=range(96), dtype=float)
                         if branch_ok and target_kw is not None else pd.Series(np.nan, index=range(96)))
+    observed_targets = {day: curve.copy() for day, curve in targets.items()}
+    filled_points = sum(int((curve.isna() & curve.ffill().notna()).sum()) for curve in targets.values())
+    targets = {day: curve.ffill() for day, curve in targets.items()}
     daily, curves, comparisons, relations = [], [], [], []
     latest_off, previous = None, None
     threshold_ready = on_thr_kw is not None and np.isfinite(on_thr_kw) and on_thr_kw > 0
@@ -69,18 +73,21 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
         delta, off_delta = current - baseline, current - off_baseline
         current_e, target_e = _energy(current), _energy(target)
         baseline_e, off_e = _energy(baseline), _energy(off_baseline)
-        off = bool(threshold_ready and target.notna().all() and (target < on_thr_kw).all())
+        observed = observed_targets[day]
+        off = bool(threshold_ready and observed.notna().all() and (observed < on_thr_kw).all())
         daily.append(dict(zip(DAILY_COLUMNS, [str(day.date()), int(current.count()), int(target.count()),
                                               off, current_e, target_e])))
+        regular_common = delta.notna() & target.notna()
+        comparisons.append(dict(zip(COMPARISON_COLUMNS, [str(day.date()),
+            str(previous.date()) if previous is not None else None,
+            str(latest_off.date()) if latest_off is not None else None,
+            int(regular_common.sum()) if previous is not None else None,
+            int(delta.count()) if previous is not None else None,
+            current_e, baseline_e, off_e, target_e, _ratio(target_e, current_e),
+            _energy(delta), _energy(off_delta)])))
         for kind, base_day, diff in [('常规基线', previous, delta), ('全关基线', latest_off, off_delta)]:
             common = diff.notna() & target.notna()
             count = int(common.sum())
-            comparisons.append(dict(zip(COMPARISON_COLUMNS, [str(day.date()),
-                str(base_day.date()) if base_day is not None else None, kind,
-                count if base_day is not None else None,
-                int(diff.count()) if base_day is not None else None,
-                current_e, baseline_e if kind == '常规基线' else off_e, off_e, target_e, _ratio(target_e, current_e),
-                _energy(delta), _energy(off_delta)])))
             reason = ('无上个合格日' if kind == '常规基线' else '尚无确认全关记录') if base_day is None else (
                 '目标缺失或质量不达标' if not target.count() else
                 ('完整日' if count == 96 else '不完整日，仅比较共同点'))
@@ -109,13 +116,15 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
     aggregate = []
     comp = frames['comparisons.csv']
     for kind, column in [('常规基线', '总线日变化电量_kWh'), ('全关基线', '总线开关日变化电量_kWh')]:
-        group = comp.loc[comp['状态'] == kind]
+        group = comp
         paired = group[[column, '分路目标负荷总电量_kWh']].dropna()
         if not group.empty:
             aggregate.append({'状态': kind, '完整对比日数': len(paired),
                 '日总量相关系数': _corr(paired[column], paired['分路目标负荷总电量_kWh'])})
     audit = {'开启阈值_kW': on_thr_kw, '全关日识别启用': bool(threshold_ready),
-             '口径': '15分钟kW；电量=sum(kW)*0.25；占比为小数；保留负变化，缺点不补零，不外推整日电量',
+             '口径': '15分钟kW；电量=sum(kW)*0.25；占比为小数；保留负变化，目标合格日内前向填充，剩余缺点不外推整日电量',
+             '目标填充': '仅目标质量达标日内ffill；日初/整日缺失不填，原始点不完整不确认全关',
+             '目标填充点数': filled_points,
              '常规基线': '严格早于当前日的上一总线质量达标日，允许跨日历缺口',
              '作用域': '由调用方传入；训练侧为CSV全部日期，不按train/splits裁剪；基线不跨运行加载',
              '汇总': aggregate, '最近目标全关日期': str(latest_off.date()) if latest_off is not None else None}
