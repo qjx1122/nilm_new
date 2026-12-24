@@ -3,3 +3,6 @@ numpy>=1.24
 pandas>=2.0
 pyyaml>=6.0
 tabulate>=0.9
+
+# 中国大陆官方节假日/调休安排（总线基线诊断）
+chinese-calendar>=1.12.1,<2

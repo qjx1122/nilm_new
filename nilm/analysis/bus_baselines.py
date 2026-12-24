@@ -14,6 +14,25 @@ RELATION_COLUMNS = ['日期', '状态', '基线日期', '说明', '共同点数'
                     '曲线MAE_kW', '曲线RMSE_kW', '共同点变化电量_kWh', '共同点目标电量_kWh']
 
 
+def _fill_day(curve):
+    """Carry the previous value, then fill only leading gaps from the next one."""
+    return curve.ffill().bfill()
+
+
+def _holiday_status(day):
+    """Official mainland-China holiday breaks, NOT ordinary weekends/makeup days.
+
+    None means the installed calendar cannot verify the date; such a date must
+    not silently become a supposedly non-holiday off-day baseline.
+    """
+    from chinese_calendar import get_holiday_detail
+    try:
+        is_off, name = get_holiday_detail(day.date())
+    except NotImplementedError as exc:
+        return None, str(exc)
+    return bool(is_off and name is not None), name
+
+
 def _corr(a, b):
     pair = pd.concat([a, b], axis=1).replace([np.inf, -np.inf], np.nan).dropna()
     if len(pair) < 3 or (pair.std() <= 1e-12).any():
@@ -38,7 +57,9 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
     is strictly earlier, qualified on both sides, with all 96 target slots below
     threshold using observed samples. Baselines update after comparisons. Partial
     qualified bus/target days are forward-filled within the day for diagnostics only;
-    leading gaps/whole missing days are not filled. No model state is modified.
+    leading gaps use the next same-day value; whole missing days stay missing.
+    Official holiday off days never replace the last off baseline. No model state
+    is modified.
     """
     out = Path(output_dir) / 'bus_baselines'
     out.mkdir(parents=True, exist_ok=True)
@@ -59,14 +80,15 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
         branch_ok = row.get('branch_score', -1) >= row['score_threshold']
         targets[day] = (pd.Series(target_kw.reindex(grid).to_numpy(), index=range(96), dtype=float)
                         if branch_ok and target_kw is not None else pd.Series(np.nan, index=range(96)))
-    bus_filled_points = sum(int((curve.isna() & curve.ffill().notna()).sum())
+    bus_filled_points = sum(int((curve.isna() & _fill_day(curve).notna()).sum())
                             for curve in qualified.values())
-    qualified = {day: curve.ffill() for day, curve in qualified.items()}
+    qualified = {day: _fill_day(curve) for day, curve in qualified.items()}
     observed_targets = {day: curve.copy() for day, curve in targets.items()}
-    filled_points = sum(int((curve.isna() & curve.ffill().notna()).sum()) for curve in targets.values())
-    targets = {day: curve.ffill() for day, curve in targets.items()}
+    filled_points = sum(int((curve.isna() & _fill_day(curve).notna()).sum()) for curve in targets.values())
+    targets = {day: _fill_day(curve) for day, curve in targets.items()}
     daily, curves, comparisons, relations = [], [], [], []
     latest_off, previous = None, None
+    skipped_off_dates = []
     threshold_ready = on_thr_kw is not None and np.isfinite(on_thr_kw) and on_thr_kw > 0
     empty = pd.Series(np.nan, index=range(96))
     for day in sorted(qualified):
@@ -109,7 +131,13 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
                 off_delta.iloc[slot], target.iloc[slot], share])))
         previous = day
         if off:
-            latest_off = day
+            holiday, holiday_name = _holiday_status(day)
+            if holiday is False:
+                latest_off = day
+            else:
+                skipped_off_dates.append({'日期': str(day.date()),
+                    '原因': '法定节假日' if holiday else '节假日日历未覆盖',
+                    '日历说明': holiday_name})
     frames = {'daily.csv': pd.DataFrame(daily, columns=DAILY_COLUMNS),
               'comparisons.csv': pd.DataFrame(comparisons, columns=COMPARISON_COLUMNS),
               'curves.csv': pd.DataFrame(curves, columns=CURVE_COLUMNS),
@@ -125,10 +153,12 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
             aggregate.append({'状态': kind, '完整对比日数': len(paired),
                 '日总量相关系数': _corr(paired[column], paired['分路目标负荷总电量_kWh'])})
     audit = {'开启阈值_kW': on_thr_kw, '全关日识别启用': bool(threshold_ready),
-             '口径': '15分钟kW；电量=sum(kW)*0.25；占比为小数；保留负变化，总线与目标合格日内前向填充，剩余缺点不外推整日电量',
-             '目标填充': '仅目标质量达标日内ffill；日初/整日缺失不填，原始点不完整不确认全关',
+             '口径': '15分钟kW；电量=sum(kW)*0.25；占比为小数；保留负变化，总线与目标合格日内先前填、日初无前值再后填，剩余缺点不外推整日电量',
+             '目标填充': '仅目标质量达标日内ffill后bfill；整日缺失不填，原始点不完整不确认全关',
+             '全关基线节假日规则': '中国大陆官方放假日期不更新；普通周末不排除，调休工作日不视为节假日；日历未覆盖时保守跳过',
+             '跳过更新全关基线日期': skipped_off_dates,
              '目标填充点数': filled_points,
-             '总线填充': '仅总线质量达标日内ffill；日初/整日缺失不填，不跨日，不补造基线',
+             '总线填充': '仅总线质量达标日内ffill后bfill；整日缺失不填，不跨日，不补造基线',
              '总线填充点数': bus_filled_points,
              '常规基线': '严格早于当前日的上一总线质量达标日，允许跨日历缺口',
              '作用域': '由调用方传入；训练侧为CSV全部日期，不按train/splits裁剪；基线不跨运行加载',
