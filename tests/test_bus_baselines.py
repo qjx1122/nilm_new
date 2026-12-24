@@ -72,7 +72,7 @@ def test_missing_branch_bad_branch_and_partial_off_not_baseline(tmp_path):
 
 def test_no_complete_day_extrapolation_and_empty_quality(tmp_path):
     bus,target,q = inputs()
-    bus.iloc[100] = np.nan
+    bus.iloc[96] = np.nan
     analyze_bus_baselines(bus,target,q,.01,tmp_path)
     comp = pd.read_csv(tmp_path/'bus_baselines/comparisons.csv')
     row = comp[comp['日期']=='2026-01-02'].iloc[0]
@@ -168,3 +168,44 @@ def test_ffill_does_not_cross_day_or_quality_gate(tmp_path):
     assert curves.loc[2*96:4*96-1,'目标负荷_KW'].isna().all()
     comp = pd.read_csv(tmp_path/'bus_baselines/comparisons.csv')
     assert pd.isna(comp.iloc[1]['分路目标负荷总电量_kWh'])
+
+
+def test_bus_ffill_recomputes_comparisons_and_baselines_consistently(tmp_path):
+    bus,target,q = inputs()
+    bus.iloc[5:8] = np.nan  # off-day baseline itself has internal gaps
+    bus.iloc[100:103] = np.nan
+    original = bus.copy()
+    audit = analyze_bus_baselines(bus,target,q,.01,tmp_path)
+    pd.testing.assert_series_equal(bus,original)
+    assert audit['总线填充点数'] == 6
+    comp = pd.read_csv(tmp_path/'bus_baselines/comparisons.csv')
+    curves = pd.read_csv(tmp_path/'bus_baselines/curves.csv')
+    daily = pd.read_csv(tmp_path/'bus_baselines/daily.csv')
+    assert curves.loc[100:102,'当日总线_KW'].tolist() == pytest.approx([original.iloc[99]]*3)
+    assert curves.loc[101,'基线总线_KW'] == pytest.approx(1.)
+    assert curves.loc[101,'关机日总线_KW'] == pytest.approx(1.)
+    expected = original.iloc[96:192].ffill().sum()*.25
+    assert comp.iloc[1]['当日总线日电量_kWh'] == pytest.approx(expected)
+    assert daily.iloc[1]['总线日电量_kWh'] == pytest.approx(expected)
+    assert comp.iloc[1]['基线总线日电量_kWh'] == pytest.approx(24.)
+    assert comp.iloc[1]['最近全关日总线日电量_kWh'] == pytest.approx(24.)
+    assert comp.iloc[1]['总线日变化电量_kWh'] == pytest.approx(expected-24.)
+    assert comp.iloc[1]['总线开关日变化电量_kWh'] == pytest.approx(expected-24.)
+    assert comp.iloc[1]['总线对比有效点数'] == 96
+    assert comp.iloc[1]['分路目标负荷占比'] == pytest.approx(target.iloc[96:192].sum()*.25/expected)
+
+
+def test_bus_ffill_does_not_create_days_or_leading_values(tmp_path):
+    bus,target,q = inputs()
+    bus.iloc[96:98] = np.nan  # no within-day previous value
+    bus.iloc[2*96:3*96] = np.nan  # entirely empty day must not be created
+    q.loc[3,'bus_score'] = 0  # cannot rescue a rejected day
+    analyze_bus_baselines(bus,target,q,.01,tmp_path)
+    comp = pd.read_csv(tmp_path/'bus_baselines/comparisons.csv')
+    curves = pd.read_csv(tmp_path/'bus_baselines/curves.csv')
+    assert set(comp['日期']) == {'2026-01-01','2026-01-02','2026-01-05'}
+    assert pd.isna(comp.iloc[1]['当日总线日电量_kWh'])
+    assert curves[curves['日期']=='2026-01-02'].iloc[:2]['当日总线_KW'].isna().all()
+    assert comp.iloc[2]['基线日期'] == '2026-01-02'
+    assert pd.isna(comp.iloc[0]['基线总线日电量_kWh'])
+    assert pd.isna(comp.iloc[0]['最近全关日总线日电量_kWh'])

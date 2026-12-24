@@ -37,7 +37,7 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
     Previous baseline is the last qualified bus day (gaps allowed). Off baseline
     is strictly earlier, qualified on both sides, with all 96 target slots below
     threshold using observed samples. Baselines update after comparisons. Partial
-    qualified target days are forward-filled within the day for diagnostics only;
+    qualified bus/target days are forward-filled within the day for diagnostics only;
     leading gaps/whole missing days are not filled. No model state is modified.
     """
     out = Path(output_dir) / 'bus_baselines'
@@ -59,6 +59,9 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
         branch_ok = row.get('branch_score', -1) >= row['score_threshold']
         targets[day] = (pd.Series(target_kw.reindex(grid).to_numpy(), index=range(96), dtype=float)
                         if branch_ok and target_kw is not None else pd.Series(np.nan, index=range(96)))
+    bus_filled_points = sum(int((curve.isna() & curve.ffill().notna()).sum())
+                            for curve in qualified.values())
+    qualified = {day: curve.ffill() for day, curve in qualified.items()}
     observed_targets = {day: curve.copy() for day, curve in targets.items()}
     filled_points = sum(int((curve.isna() & curve.ffill().notna()).sum()) for curve in targets.values())
     targets = {day: curve.ffill() for day, curve in targets.items()}
@@ -122,9 +125,11 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
             aggregate.append({'状态': kind, '完整对比日数': len(paired),
                 '日总量相关系数': _corr(paired[column], paired['分路目标负荷总电量_kWh'])})
     audit = {'开启阈值_kW': on_thr_kw, '全关日识别启用': bool(threshold_ready),
-             '口径': '15分钟kW；电量=sum(kW)*0.25；占比为小数；保留负变化，目标合格日内前向填充，剩余缺点不外推整日电量',
+             '口径': '15分钟kW；电量=sum(kW)*0.25；占比为小数；保留负变化，总线与目标合格日内前向填充，剩余缺点不外推整日电量',
              '目标填充': '仅目标质量达标日内ffill；日初/整日缺失不填，原始点不完整不确认全关',
              '目标填充点数': filled_points,
+             '总线填充': '仅总线质量达标日内ffill；日初/整日缺失不填，不跨日，不补造基线',
+             '总线填充点数': bus_filled_points,
              '常规基线': '严格早于当前日的上一总线质量达标日，允许跨日历缺口',
              '作用域': '由调用方传入；训练侧为CSV全部日期，不按train/splits裁剪；基线不跨运行加载',
              '汇总': aggregate, '最近目标全关日期': str(latest_off.date()) if latest_off is not None else None}
