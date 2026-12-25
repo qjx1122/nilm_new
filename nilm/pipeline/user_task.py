@@ -88,7 +88,9 @@ VAL_F1_MAX_DROP = 0.015       # 候选 scaled 相对 raw 允许的验证集 F1 �
 
 def _write_bus_baseline_analysis(out, bus15, branch, target_cols, on_thr, spec,
                                  pt_ratio, ct_ratio, min_score, allow_negative,
-                                 off_baseline_exclude_dates=None):
+                                 off_baseline_exclude_dates=None, feature87_files=None,
+                                 feature87_channel=1, sentinels=None,
+                                 feature87_train_index=None, feature87_profile_path=None):
     """Analysis only, from cleaned physical data, never reads/writes model state."""
     from nilm.analysis.bus_baselines import analyze_bus_baselines
     # Training callers pass None: analyze ALL training-side CSV days, not the
@@ -105,8 +107,21 @@ def _write_bus_baseline_analysis(out, bus15, branch, target_cols, on_thr, spec,
     # Keep the SAME numeric target threshold used by the calling pipeline;
     # do not introduce an analysis-only 1000x threshold conversion.
     target_kw = build_target(branch, target_cols) if target_cols else None
-    return analyze_bus_baselines(bus_kw, target_kw, quality, on_thr, out,
-                                 off_baseline_exclude_dates=off_baseline_exclude_dates)
+    candidates = None
+    if feature87_files is not None:
+        from nilm.analysis.feature87 import analyze_feature87, _references
+        from nilm.analysis.feature87_detector import run_detector
+        analyze_feature87(feature87_files, target_kw, on_thr, out,
+                          channel=feature87_channel, sentinels=sentinels, index=selected.index)
+        candidates = run_detector(out, _references(target_kw, on_thr),
+                                  train_index=feature87_train_index,
+                                  profile_path=feature87_profile_path)
+    result = analyze_bus_baselines(bus_kw, target_kw, quality, on_thr, out,
+                                   off_baseline_exclude_dates=off_baseline_exclude_dates)
+    if candidates is not None:
+        from nilm.analysis.feature87 import add_comparison_events
+        add_comparison_events(out, candidates)
+    return result
 
 
 def _non_scaled_cols(pbus_mode: str) -> set[str]:
@@ -1019,7 +1034,9 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         _write_bus_baseline_analysis(out, bus15, branch_c, target_cols, on_thr,
                                      None, pt_ratio, ct_ratio,
                                      min_score, allow_negative,
-                                     user_cfg.get("off_baseline_exclude_dates"))
+                                     user_cfg.get("off_baseline_exclude_dates"), scan.bus_files,
+                                     int(user_cfg.get("feature87_channel", 1)), sentinels,
+                                     feature87_train_index=f.index[masks["train"].to_numpy(bool)])
 
         names = [str(c) for c in f.columns]
         X_all = f.to_numpy(np.float64)
@@ -1707,7 +1724,9 @@ def run_user_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                                      tcols_i if branch_c is not None else None, on_thr,
                                      user_cfg.get("infer"), pt_ratio, ct_ratio,
                                      float(base_cfg.get("quality", {}).get("min_score", 50)),
-                                     allow_negative, user_cfg.get("off_baseline_exclude_dates"))
+                                     allow_negative, user_cfg.get("off_baseline_exclude_dates"),
+                                     scan.bus_files, int(user_cfg.get("feature87_channel", 1)), sentinels,
+                                     feature87_profile_path=train_dir / "feature87" / "detector_profile.json")
 
         # §12.4 infer 时间过滤
         ispec = user_cfg.get("infer") or {}
