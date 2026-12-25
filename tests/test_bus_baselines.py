@@ -254,3 +254,14 @@ def test_leading_fill_uses_next_value_internal_fill_uses_previous(tmp_path):
         assert curves.loc[96:97,column].tolist() == pytest.approx([series.iloc[98]]*2)
         assert curves.loc[100:101,column].tolist() == pytest.approx([series.iloc[99]]*2)
     assert audit['总线填充点数'] == 4 and audit['目标填充点数'] == 4
+
+
+def test_configured_off_date_keeps_previous_off_baseline(tmp_path):
+    bus, target, quality = inputs()
+    audit = analyze_bus_baselines(bus, target, quality, .01, tmp_path,
+                                  off_baseline_exclude_dates=['2026-03-05'])
+    comp = pd.read_csv(tmp_path / 'bus_baselines/comparisons.csv').set_index('日期')
+    assert comp.loc['2026-03-06', '最近全关日期'] == '2026-03-02'
+    assert comp.loc['2026-03-06', '基线日期'] == '2026-03-05'
+    assert audit['最近目标全关日期'] == '2026-03-02'
+    assert audit['跳过更新全关基线日期'][0]['日期'] == '2026-03-05'

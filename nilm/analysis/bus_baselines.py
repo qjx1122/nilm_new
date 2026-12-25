@@ -50,7 +50,8 @@ def _ratio(numerator, denominator):
                                        and np.isfinite(denominator) and denominator != 0) else None
 
 
-def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
+def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir,
+                          off_baseline_exclude_dates=None):
     """15-minute kW inputs; threshold in the SAME unit as target (kW).
 
     Previous baseline is the last qualified bus day (gaps allowed). Off baseline
@@ -58,9 +59,10 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
     threshold using observed samples. Baselines update after comparisons. Partial
     qualified bus/target days are forward-filled within the day for diagnostics only;
     leading gaps use the next same-day value; whole missing days stay missing.
-    Official holiday off days never replace the last off baseline. No model state
+    Official holidays and configured dates never replace the last off baseline. No model state
     is modified.
     """
+    excluded = {pd.Timestamp(d).normalize() for d in (off_baseline_exclude_dates or [])}
     out = Path(output_dir) / 'bus_baselines'
     out.mkdir(parents=True, exist_ok=True)
     if bus_kw.index.has_duplicates or (target_kw is not None and target_kw.index.has_duplicates):
@@ -131,6 +133,10 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
                 off_delta.iloc[slot], target.iloc[slot], share])))
         previous = day
         if off:
+            if day in excluded:
+                skipped_off_dates.append({'日期': str(day.date()), '原因': '用户配置全关基线不更新',
+                                          '日历说明': None})
+                continue
             holiday, holiday_name = _holiday_status(day)
             if holiday is False:
                 latest_off = day
@@ -157,6 +163,7 @@ def analyze_bus_baselines(bus_kw, target_kw, quality, on_thr_kw, output_dir):
              '目标填充': '仅目标质量达标日内ffill后bfill；整日缺失不填，原始点不完整不确认全关',
              '全关基线节假日规则': '中国大陆官方放假日期不更新；普通周末不排除，调休工作日不视为节假日；日历未覆盖时保守跳过',
              '跳过更新全关基线日期': skipped_off_dates,
+             '配置不更新全关基线日期': sorted(str(d.date()) for d in excluded),
              '目标填充点数': filled_points,
              '总线填充': '仅总线质量达标日内ffill后bfill；整日缺失不填，不跨日，不补造基线',
              '总线填充点数': bus_filled_points,

@@ -245,3 +245,13 @@ def test_postprocess_params_auto_and_explicit_contract():
 
 
 
+def test_off_baseline_exclude_dates_validation():
+    from nilm.pipeline.user_config import resolve_user_config, UserConfigError
+    import pytest
+
+    key = '123_456'
+    cfg = {key: {'off_baseline_exclude_dates': ['2026-03-05']}}
+    assert resolve_user_config(key, cfg)['off_baseline_exclude_dates'] == ['2026-03-05']
+    cfg[key]['off_baseline_exclude_dates'] = ['2026-02-30']
+    with pytest.raises(UserConfigError):
+        resolve_user_config(key, cfg)

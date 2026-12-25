@@ -172,6 +172,17 @@ def resolve_user_config(user_key: str, cfg: dict) -> dict:
             merged[section] = sec
             provenance[section] = (cfg.get(user_key) or {}).get(section) is not None and user_key or "_default"
 
+    dates = merged.get("off_baseline_exclude_dates", [])
+    if not isinstance(dates, list):
+        raise UserConfigError("off_baseline_exclude_dates 必须为 YYYY-MM-DD 日期列表")
+    from datetime import date
+    for value in dates:
+        try:
+            if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
+                raise ValueError
+        except ValueError as exc:
+            raise UserConfigError(f"off_baseline_exclude_dates 日期非法: {value!r}") from exc
+    merged["off_baseline_exclude_dates"] = dates
     merged["_provenance"] = provenance
     merged["user_key"] = user_key
     return merged

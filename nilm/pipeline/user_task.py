@@ -87,7 +87,8 @@ VAL_F1_MAX_DROP = 0.015       # 候选 scaled 相对 raw 允许的验证集 F1 �
 
 
 def _write_bus_baseline_analysis(out, bus15, branch, target_cols, on_thr, spec,
-                                 pt_ratio, ct_ratio, min_score, allow_negative):
+                                 pt_ratio, ct_ratio, min_score, allow_negative,
+                                 off_baseline_exclude_dates=None):
     """Analysis only, from cleaned physical data, never reads/writes model state."""
     from nilm.analysis.bus_baselines import analyze_bus_baselines
     # Training callers pass None: analyze ALL training-side CSV days, not the
@@ -104,7 +105,8 @@ def _write_bus_baseline_analysis(out, bus15, branch, target_cols, on_thr, spec,
     # Keep the SAME numeric target threshold used by the calling pipeline;
     # do not introduce an analysis-only 1000x threshold conversion.
     target_kw = build_target(branch, target_cols) if target_cols else None
-    return analyze_bus_baselines(bus_kw, target_kw, quality, on_thr, out)
+    return analyze_bus_baselines(bus_kw, target_kw, quality, on_thr, out,
+                                 off_baseline_exclude_dates=off_baseline_exclude_dates)
 
 
 def _non_scaled_cols(pbus_mode: str) -> set[str]:
@@ -660,7 +662,8 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
         _write_bus_baseline_analysis(out, bus15, branch_c, target_cols,
                                      None if str(cfg_on_thr_raw).lower() == "auto" else on_thr,
                                      None, pt_ratio, ct_ratio,
-                                     min_score, allow_negative)
+                                     min_score, allow_negative,
+                                     user_cfg.get("off_baseline_exclude_dates"))
 
         # 质量门禁范围（任务⑬ 2844 放行 B）：full=全范围（现状默认）；train_range=门禁后移——
         # 改判「时间过滤后的训练范围」（全范围报告仍产出仅供诊断；配合 time_filters 缩窗）
@@ -1015,7 +1018,8 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
 
         _write_bus_baseline_analysis(out, bus15, branch_c, target_cols, on_thr,
                                      None, pt_ratio, ct_ratio,
-                                     min_score, allow_negative)
+                                     min_score, allow_negative,
+                                     user_cfg.get("off_baseline_exclude_dates"))
 
         names = [str(c) for c in f.columns]
         X_all = f.to_numpy(np.float64)
@@ -1703,7 +1707,7 @@ def run_user_infer(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                                      tcols_i if branch_c is not None else None, on_thr,
                                      user_cfg.get("infer"), pt_ratio, ct_ratio,
                                      float(base_cfg.get("quality", {}).get("min_score", 50)),
-                                     allow_negative)
+                                     allow_negative, user_cfg.get("off_baseline_exclude_dates"))
 
         # §12.4 infer 时间过滤
         ispec = user_cfg.get("infer") or {}
