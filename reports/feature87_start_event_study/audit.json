@@ -1,0 +1,39 @@
+{
+  "source_sha256": {
+    "nilm/analysis/feature87.py": "cc3ef3db695f63af1f2bbb964f8e1992266295f75704c9f6e1e09ff2b4db2f77",
+    "nilm/analysis/feature87_detector.py": "e185ad6bd0f763f143818a886c6ed4f85aab15d0ceac36d2c59b20777153239e",
+    "nilm/pipeline/user_task.py": "6f967fc150838bc10f4d8b5a5ae5b9fcc809302358eae0e0bc4102e8e242c3da",
+    "nilm/preprocess/features.py": "d3ab70e1b7eba2c2ef554d11e1f75b8a0cd54cdf7fd09d946c87ff2eb7b6c6b5",
+    "docs/FEATURE87_DETECTOR.md": "4e60add6e36557496039a57438627e00e9100184537eb26f6e85d875bad2b50f"
+  },
+  "synthetic_only": true,
+  "probes": {
+    "greedy_matching": {
+      "actual_tp": 1,
+      "maximum_possible_tp": 2,
+      "window_minutes": 10
+    },
+    "reference_equality": {
+      "actual_reference": "2026-03-02 00:30:00",
+      "main_ge_reference": "2026-03-02 00:15:00"
+    },
+    "merged_event_retrospection": {
+      "prefix_time": "2026-03-02 01:40:00",
+      "full_time": "2026-03-02 01:45:00",
+      "final_emission_time_not_recorded": true
+    },
+    "timestamp_jitter": {
+      "template_window_available": false,
+      "jitter_seconds": 1
+    },
+    "labeled_zero_start_period": {
+      "accepted_events": 1,
+      "reported_fp_missing": true
+    },
+    "threshold_floor": {
+      "flat_baseline": 0.0,
+      "code_threshold": -6.0,
+      "docs_implied_threshold": -1.0
+    }
+  }
+}

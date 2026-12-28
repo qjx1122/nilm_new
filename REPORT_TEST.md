@@ -3754,3 +3754,9 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - pull最新2e5f683。删除链行复制raw回归分支，强制本运行逐点最终状态硬门控pred（关=0/开=原值），target不变，按模型/split重算五项；不重阈值/游程，不平均日指标，不改变分类计数及raw指标。
 - 缺功率/状态或非0/1状态不接受，保留既有排除日/有效样本及混淆矩阵/日期点数核对，不匹配留空警告，严禁回退未门控回归。regression_scope=final_state_hard_gated_power、source为逐点文件。日级仍原始功率，显式raw_power_no_state_gating区分。
 - 实际七文件pytest74 passed：新增真实状态关且预测很高的训练/推理对照注册表、漏报真值不门控、开态负功率保留、train/test/model隔离、原raw不变、无状态不继承raw及既有范围/排除校验。compileall/diff通过，未真实训练或重写用户历史报告。
+
+### 2026-09-10 load_iden_data87启动关联与主线集成专题报告
+- pull最新1a5a4fc后只读审计feature87.py/feature87_detector.py、user_task、加载/特征/评估和现有说明。专题reports/feature87_start_event_study/README.md，配audit.py及audit.json源码指纹/合成证据。
+- 结论：已有诊断MAD+模板但未进入主模型；真实87性能无数据证据。指出质量掩码未传入87、全范围混合评估、参考>与主线>=、候选最低点回溯/可用时刻、精确5min模板对秒抖动敏感、零启动期误报空缺、贪心匹配非最大匹配、文档尺度下限不符等。
+- 报告给出物理/数据契约、流式因果检测、15min时间语义与标签区间、影子检测→因果特征→辅助头→谨慎融合/硬门控、train内OOF/冻结画像/新留出、事件与逐点状态和原始/门控回归联合验收；不承诺F1/SAE提升，不改10W真值或生产代码。
+- 实跑既有feature87两文件pytest6 passed；专项6个合成探针通过（匹配10min贪心TP1而最优2、阈值相等参考偏移、合并时刻回溯、1秒抖动、零参考期有候选但FP空、尺度floor代码阈值-6而文档隐含-1）。compileall/diff通过。未加载pkl/未真实用户训练或重算指标。
