@@ -108,7 +108,7 @@ def run_batch(time_filter_config_path: str | Path,
                 rows.append(_row(uk, mode, r.status, r.message))
     for mode in stages:
         scan_map = scans[mode]
-        keys = sorted(wanted if config_users_only else
+        keys = sorted(wanted if wanted is not None else
                       scan_map.keys() | (cfg_keys if mode == "train" else set()))
         for uk in keys:
             if wanted is not None and uk not in wanted:
@@ -116,7 +116,7 @@ def run_batch(time_filter_config_path: str | Path,
             scan = scan_map.get(uk)
             if scan is None:
                 # train 根缺目录 = 无训练数据；infer 根缺目录 = 不参与推理
-                if config_users_only or (mode == "train" and uk in cfg_keys):
+                if wanted is not None or (mode == "train" and uk in cfg_keys):
                     rows.append(_row(uk, mode, Status.DATA_MISSING_BUS,
                                      f"data/{TRAINS_DIR if mode == 'train' else INFERS_DIR}/{uk} 不存在"))
                 continue

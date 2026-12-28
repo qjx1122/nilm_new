@@ -1630,3 +1630,24 @@ summary.json新增`总线填充点数`和填充规则；daily的总线有效点�
 6. 新增`regression_source`为回归指标来源（相对本运行目录，多来源以分号分隔）；原`source`继续标识分类计数来源；`regression_scope=raw_power_no_state_gating`说明回归使用原功率，未经状态门控。逐点CSV存在导出舍入，回退数值可能与内存整体指标略有差异。
 
 只修改报告层，新批次自动生效；历史batch_metrics.csv不会自动改写，也不需要为此重训模型，已有完整单次产物可以重新调用write_batch_report生成报告。
+
+## 显式指定多个用户训练/推理
+
+批量入口新增 `--user-keys KEY1 KEY2 ...`，与旧 `--user-key KEY` 互斥。多项用空格分隔，重复键去重，格式须为数字设备ID_数字用户ID。未传两种选项时，仍按原规则扫描/配置选择用户。
+
+```powershell
+# 仅训练这两户
+python scripts/run_batch_users.py --time-filter-config configs/time_filters-single.json --user-keys 800080270753_4206666832809 800080270789_4206680982373 --stage train --force
+
+# 仅推理这两户（需各自已有可用训练模型）
+python scripts/run_batch_users.py --time-filter-config configs/time_filters-single.json --user-keys 800080270753_4206666832809 800080270789_4206680982373 --stage infer --force
+
+# 每户训练+推理，携带参数覆盖/配置保存
+python scripts/run_batch_users.py --time-filter-config configs/time_filters-single.json --user-keys 800080270753_4206666832809 800080270789_4206680982373 --stage all --on-thr auto --decision-thr auto --min-on auto --fill-off auto --pbus-mode auto --split-strategy stratified_by_level --save-config --force
+```
+
+- 仅处理显式所选用户，不把其他配置用户或数据目录用户带入任务。
+- `--stage train/infer/all`、六项参数逐项覆盖、`--force`、`--no-resume`、失败隔离及最终批量汇总均沿用原规则；并非并行训练开关。
+- 使用 `--config-users-only` 时，全部所选用户都必须在配置中；不符合则拒绝，而不是悄悄丢弃。
+- 直接批量执行中，所选某户缺对应train/infer目录时，为该户该阶段记录DATA_MISSING_BUS，不因其他用户成功而漏报；其他用户照常执行，批次返回失败码。参数化编排仍使用既有逐户失败与汇总机制。
+- 原单用户 `--user-key` 命令及未指定用户时的扫描方式不变。单用户一键入口auto_run_steps2to5.py保持单用户；多个用户使用run_batch_users.py。

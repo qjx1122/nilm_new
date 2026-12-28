@@ -5,6 +5,7 @@
 
 扩展参数：
     --user-key <device>_<user>   单用户模式（只执行指定 user_key）
+    --user-keys <key1> <key2>    仅执行指定多个用户（train/infer/all）
     --stage train|infer|all      执行阶段（默认 all = train→infer）
     --no-resume                  禁用断点续跑
     --force                      强制重新训练/推理（忽略已完成产物，优先级高于断点续跑）
@@ -46,9 +47,11 @@ def run_parameterized_batch(args) -> int:
     if args.stage == "all":
         scans += scan_root(Path(args.data_root) / INFERS_DIR, "infer")
     configured_users = set(list_user_keys(cfg))
-    if args.config_users_only and args.user_key and args.user_key not in configured_users:
-        raise ValueError(f"--config-users-only: 用户 {args.user_key} 不在指定配置文件中")
-    keys = ([args.user_key] if args.user_key else
+    selected = args.selected_user_keys
+    if args.config_users_only and selected and set(selected) - configured_users:
+        raise ValueError("--config-users-only: 指定用户不在配置文件中: " +
+                         ",".join(sorted(set(selected) - configured_users)))
+    keys = (selected if selected is not None else
             sorted(configured_users) if args.config_users_only else
             sorted((configured_users if args.stage != "infer" else set()) |
                    {r.user_key for r in scans}))
@@ -125,8 +128,11 @@ OVERRIDE_FLAGS = (
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="NILM 多算法模型批量用户执行（指南 V2.1 §12/§13）")
     parser.add_argument("--time-filter-config", required=True, help="用户 JSON 配置（§12）")
-    parser.add_argument("--user-key", default=None,
-                        help="单用户模式：只执行该 user_key（<device>_<user>）")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--user-key", default=None,
+                           help="单用户模式：只执行该 user_key（<device>_<user>）")
+    selection.add_argument("--user-keys", nargs="+", default=None, metavar="USER_KEY",
+                           help="仅执行指定多个用户，空格分隔；适用train/infer/all，重复用户自动去重")
     parser.add_argument("--stage", choices=["train", "infer", "all"], default="all")
     parser.add_argument("--data-root", default="data")
     parser.add_argument("--output-root", default="outputs")
@@ -149,12 +155,18 @@ def main(argv=None) -> int:
     parser.add_argument("--batch-result-dir", default=None, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
+    from nilm.common.contracts import split_user_key
+    if args.user_keys and any(split_user_key(key) is None for key in args.user_keys):
+        parser.error("--user-keys 每项必须为合法<device>_<user>，请用空格分隔")
+    args.selected_user_keys = (list(dict.fromkeys(args.user_keys)) if args.user_keys is not None
+                               else [args.user_key] if args.user_key else None)
+
     setup_logging()
     if args.save_config or any(getattr(args, dest) is not None for dest, _ in OVERRIDE_FLAGS):
         return run_parameterized_batch(args)
     stages = ("train", "infer") if args.stage == "all" else (args.stage,)
-    user_keys = [args.user_key] if args.user_key else None
-    mode_desc = f"单用户[{args.user_key}]" if args.user_key else "多用户批量"
+    user_keys = args.selected_user_keys
+    mode_desc = f"指定用户[{','.join(user_keys)}]" if user_keys else "多用户批量"
     log.info("启动 %s 执行: stages=%s, config=%s, force=%s",
              mode_desc, stages, args.time_filter_config, args.force)
 

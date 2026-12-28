@@ -3744,3 +3744,8 @@ P3若采用背景建模，不能将不受限线性背景Ridge换写成bus−Ridg
 - 缺失/非有限项或范围不符，流式读取当前运行逐点功率，匹配模型/split/有效标签/状态、排除日期并校验混淆计数与可用日期点数后补缺；不平均每日指标，不状态门控功率，不读模型/重训/找历史。保留空值并report_warning说明无法匹配原因。
 - 新增regression_source（相对路径，多来源分号）及regression_scope，原source保留分类来源。EPS/MAPE/零方差R2与既有评估注册表一致，Welford计算目标方差。历史导出舍入差异明确文档。
 - 实跑六个相关测试文件60 passed，包括新增5个报告用例：精确匹配与分类不变、逐点重算对照注册表/SAE不平均、infer排除/缺标/非有限、日期范围冲突留空警告、部分回归源缺项补齐及来源。compileall与git diff --check通过，无真实用户训练或批次产物重写。
+
+### 2026-09-10 批量入口显式多用户选择
+- pull最新817296e后新增run_batch_users.py --user-keys KEY1 KEY2...，与旧--user-key互斥；格式验证/去重，train/infer/all及普通/参数化两路径统一选择，仅运行所选户。旧单用户与未指定扫描逻辑保留。
+- config-users-only逐项校验所选用户；backend对显式选择中的缺目录用户逐户逐阶段记录DATA_MISSING_BUS，避免部分成功时漏报。继续失败隔离、原参数优先级、断点/force和汇总机制，不新增并行训练。
+- 新增tests/test_multi_user_selection.py：三stage普通CLI透传去重/参数化仅所选、互斥/空列表/非法格式、config-only全量前置校验、后端各阶段缺户与排除额外目录。实际相关七文件71 passed；compileall/diff通过。测试均mock编排或合成报告，无真实用户训练/推理。
