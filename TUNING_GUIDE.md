@@ -1651,3 +1651,16 @@ python scripts/run_batch_users.py --time-filter-config configs/time_filters-sing
 - 使用 `--config-users-only` 时，全部所选用户都必须在配置中；不符合则拒绝，而不是悄悄丢弃。
 - 直接批量执行中，所选某户缺对应train/infer目录时，为该户该阶段记录DATA_MISSING_BUS，不因其他用户成功而漏报；其他用户照常执行，批次返回失败码。参数化编排仍使用既有逐户失败与汇总机制。
 - 原单用户 `--user-key` 命令及未指定用户时的扫描方式不变。单用户一键入口auto_run_steps2to5.py保持单用户；多个用户使用run_batch_users.py。
+
+## batch_metrics链口径回归改为最终状态硬门控（最新口径）
+
+本节替代此前“decision+runs继承raw整体回归”的规则。只修改批量报告计算，不改模型训练、选模、原始预测文件或部署功率。
+
+- `batch_metrics.csv`中`metric_scope=decision+runs`使用：`gated_pred = pred if final_pred_state == 1 else 0`。真实target保持原值，漏报真实开态必须保留回归误差。最终开态保留原预测值，不额外截断或放大。
+- 训练取同模型`pred_<model>`/`pred_state_<model>`，推理取`pred`/`pred_state`。直接使用已导出的最终阈值+游程处理状态，不重新判态/平滑，不使用真实状态来门控。
+- 按同模型同split全部有效点重算mae/rmse/r2/sae/mape，不复制raw整体或每日回归值、不平均每日指标。保留既有公式、EPS、零方差R2及MAPE近零分母规则。
+- 只读取本次运行目录，排除excluded_days/无效标签/非有限功率/缺失或非0/1最终状态；与原分类链混淆计数及可用的日期点数核对。样本不完整/不一致时五项回归留空，batch_status.report_warning写明原因，不能回退未门控指标。
+- `regression_scope=final_state_hard_gated_power`，`regression_source`指向逐点预测CSV；分类source和分类计数/F1等不变。预测CSV舍入精度可能影响重算，来源已明确。
+- `raw_on_thr`整体指标仍为未门控原功率。本次需求仅针对batch_metrics整体表：`batch_daily_metrics.csv`仍透传原日级产物，新增/明确`regression_scope=raw_power_no_state_gating`，不要将其回归值当成门控后的日级指标。
+
+已有模型不必重训；可用原完整预测产物重新生成批量报告。历史预测若不含最终状态或功率则无法可靠重算门控指标。

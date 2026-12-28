@@ -202,7 +202,7 @@ def test_empty_periods_source_header(tmp_path):
     assert header.count("source") == 1
 
 
-def test_chain_copies_exact_model_split_regression_and_relative_source(tmp_path):
+def test_chain_never_copies_ungated_regression_when_predictions_missing(tmp_path):
     out = artifact(tmp_path)
     # Omit optional raw daily counts: current overall artifact contract has the
     # same split scope as chain states and no excluded inference dates.
@@ -214,10 +214,10 @@ def test_chain_copies_exact_model_split_regression_and_relative_source(tmp_path)
     report = tmp_path/'report'
     write_batch_report(report,[dict(user_key='u',mode='train',status='OK',output_dir=str(out))])
     chain = next(r for r in rows(report/'batch_metrics.csv') if r['metric_scope']=='decision+runs')
-    assert [chain[k] for k in ('mae','rmse','r2','sae','mape')] == ['1','2','.9','.1','.2']
-    assert chain['regression_source'] == 'metrics_by_split.csv'
+    assert all(chain[k] == '' for k in ('mae','rmse','r2','sae','mape'))
+    assert chain['regression_source'] == ''
     assert chain['source'] == 'metrics_daily_chain.csv'
-    assert chain['regression_scope'] == 'raw_power_no_state_gating'
+    assert chain['regression_scope'] == 'final_state_hard_gated_power'
     assert abs(float(chain['f1']) - 20/30) < 1e-10
 
 
@@ -275,15 +275,75 @@ def test_mismatched_scope_does_not_copy_raw_or_use_wrong_prediction_days(tmp_pat
     write_batch_report(report,[dict(user_key='u',mode='train',status='OK',output_dir=str(out))])
     chain=next(r for r in rows(report/'batch_metrics.csv') if r['metric_scope']=='decision+runs')
     assert all(chain[k]=='' for k in ('mae','rmse','r2','sae','mape'))
-    assert 'scope mismatch' in rows(report/'batch_status.csv')[0]['report_warning']
+    assert 'sample-scope mismatch' in rows(report/'batch_status.csv')[0]['report_warning']
 
 
-def test_partial_raw_metrics_only_missing_values_recomputed(tmp_path):
+def test_raw_metrics_are_ignored_all_gated_values_recomputed(tmp_path):
     out=power_artifact(tmp_path)
     (out/'metrics_by_split.csv').write_text('model,split,mae,rmse,r2,sae,mape\nridge,test,1.00001,,nan,,\n')
     report=tmp_path/'report'
     write_batch_report(report,[dict(user_key='u',mode='train',status='OK',output_dir=str(out))])
     chain=next(r for r in rows(report/'batch_metrics.csv') if r['metric_scope']=='decision+runs' and r['model']=='ridge')
-    assert chain['mae']=='1.00001'
+    assert float(chain['mae'])==1.
     assert float(chain['rmse'])==1 and float(chain['sae'])==0
-    assert chain['regression_source']=='metrics_by_split.csv;predictions/train_predictions.csv'
+    assert chain['regression_source']=='predictions/train_predictions.csv'
+
+
+def test_final_states_gate_power_not_truth_or_rethresholded_power(tmp_path):
+    import numpy as np
+    from nilm.evaluation.metrics import evaluate_all
+    out = power_artifact(tmp_path)
+    (out/'predictions/train_predictions.csv').write_text(
+        'timestamp,split,target,target_state,pred_ridge,pred_state_ridge,pred_other,pred_state_other\n'
+        '2026-01-01 00:00:00,test,0,0,100,0,1,1\n'
+        '2026-01-01 00:15:00,test,5,1,100,0,1,1\n'
+        '2026-01-01 00:30:00,test,10,1,3,1,1,1\n'
+        '2026-01-01 00:45:00,test,0,0,2,1,1,1\n'
+        '2026-01-02 00:00:00,train,7,1,100,0,2,1\n')
+    (out/'metrics_by_split.csv').write_text(
+        'model,split,mae,rmse,r2,sae,mape,f1\nridge,test,99,99,99,99,99,.99\n')
+    report=tmp_path/'report'
+    write_batch_report(report,[dict(user_key='u',mode='train',status='OK',output_dir=str(out))])
+    metrics=rows(report/'batch_metrics.csv')
+    raw=next(r for r in metrics if r['metric_scope']=='raw_on_thr')
+    chain=next(r for r in metrics if r['metric_scope']=='decision+runs' and r['model']=='ridge' and r['split']=='test')
+    assert raw['mae']=='99' and raw['f1']=='.99'
+    expected=evaluate_all(np.array([[0.],[5.],[10.],[0.]]), np.array([[0.],[0.],[3.],[2.]]),
+                          ['mae','rmse','r2','sae','mape'])
+    for k,value in expected.items():
+        assert abs(float(chain[k])-value['macro']) < 1e-10
+    assert float(chain['f1'])==.5
+    train=next(r for r in metrics if r['metric_scope']=='decision+runs' and r['model']=='ridge' and r['split']=='train')
+    assert float(train['mae'])==7  # truth is NOT gated; cannot hide false negatives
+    assert chain['regression_scope']=='final_state_hard_gated_power'
+    assert chain['regression_source']=='predictions/train_predictions.csv'
+
+
+def test_infer_final_off_zeroes_power_and_does_not_clip_final_on(tmp_path):
+    import numpy as np
+    from nilm.evaluation.metrics import evaluate_all
+    out=power_artifact(tmp_path,'infer')
+    (out/'predictions/inference_result.csv').write_text(
+        'timestamp,target,target_state,pred,pred_state\n'
+        '2026-01-01 00:00:00,4,1,99,0\n'
+        '2026-01-01 00:15:00,0,0,-2,1\n')
+    report=tmp_path/'report'
+    write_batch_report(report,[dict(user_key='u',mode='infer',status='OK',output_dir=str(out))])
+    chain=rows(report/'batch_metrics.csv')[0]
+    expected=evaluate_all(np.array([[4.],[0.]]),np.array([[0.],[-2.]]),['mae','rmse','r2','sae','mape'])
+    for k,value in expected.items():
+        assert abs(float(chain[k])-value['macro']) < 1e-10
+    assert chain['regression_source']=='predictions/inference_result.csv'
+
+
+def test_missing_final_states_never_reuses_available_raw_metrics(tmp_path):
+    out=power_artifact(tmp_path)
+    (out/'metrics_by_split.csv').write_text('model,split,mae,rmse,r2,sae,mape\nridge,test,1,1,1,1,1\n')
+    (out/'metrics_daily_chain.csv').write_text('model,split,date,tp,fp,fn,tn\nridge,test,2026-01-01,1,1,0,0\n')
+    (out/'predictions/train_predictions.csv').write_text(
+        'timestamp,split,target,target_state,pred_ridge\n2026-01-01,test,0,0,1\n')
+    report=tmp_path/'report'
+    write_batch_report(report,[dict(user_key='u',mode='train',status='OK',output_dir=str(out))])
+    chain=next(r for r in rows(report/'batch_metrics.csv') if r['metric_scope']=='decision+runs')
+    assert all(chain[k]=='' for k in ['mae','rmse','r2','sae','mape'])
+    assert 'gated regression unavailable' in rows(report/'batch_status.csv')[0]['report_warning']

@@ -42,10 +42,11 @@ def _day_scope(entries, group, model, mode):
 
 
 def _power_stats(path, groups, model, mode, excluded):
-    """Stream same-split labeled final-state samples, using exported raw power.
+    """Stream labeled samples: final OFF state hard-gates predicted power to 0.
 
-    Welford target variance avoids cancellation in R2. Export rounding may cause
-    small differences from in-memory metrics. Never thresholds or gates power.
+    Ground-truth power is never gated. Welford variance avoids cancellation in
+    R2. Export rounding may differ slightly from in-memory metrics. Uses final
+    exported states, never re-thresholds power or reruns temporal processing.
     """
     stats = {}
     if not path.is_file() or not groups:
@@ -63,8 +64,9 @@ def _power_stats(path, groups, model, mode, excluded):
                     continue
                 power = _finite(entry.get("pred" if mode == "infer" else "pred_" + name))
                 state = _finite(entry.get("pred_state" if mode == "infer" else "pred_state_" + name))
-                if power is None or state is None:
+                if power is None or state not in (0., 1.):
                     continue
+                power = power if state == 1. else 0.
                 acc = stats.setdefault((name, split), dict(n=0, mean=0., m2=0., ae=0., se=0.,
                                                          target=0., pred=0., ape=0., dates={},
                                                          counts=dict.fromkeys(("tp", "fp", "fn", "tn"), 0)))
@@ -253,7 +255,8 @@ def write_batch_report(directory, statuses, config=None):
                 for entry in _csv(out / filename):
                     daily_metrics.append({**common, **params, "model": model or "",
                                           "split": mode, "metric_scope": scope,
-                                          **entry, "source": str(out / filename)})
+                                          **entry, "source": str(out / filename),
+                                          "regression_scope": "raw_power_no_state_gating"})
             row["evaluation_status"] = "AVAILABLE" if detail else "NO_METRICS_OR_LABELS"
             # Aggregate confusion counts, never average daily F1/SAE/R2.
             groups = {}
@@ -290,42 +293,24 @@ def write_batch_report(directory, statuses, config=None):
                                 sums[bucket] += 1
             if groups:
                 row["evaluation_status"] = "AVAILABLE"
-            # Regression does not change under decision/runs (states only).
-            # Match ONLY this run/model/split. Prefer full-precision overall
-            # artifacts; daily signatures guard against inconsistent scopes.
-            raw_daily = _csv(out / "metrics_daily.csv")
+            # Chain-scope regression MUST use final-state gated power. Raw
+            # overall/daily metrics cannot be copied, even when scopes match.
             chain_daily = _csv(out / "metrics_daily_chain.csv")
             excluded = set(_json(out / "excluded_days.json").get("excluded_days", []))
-            regression, regression_sources, needs_power = {}, {}, set()
-            for group in groups:
-                matches = [e for e in detail if (e.get("model"), e.get("split")) == group]
-                raw_scope = _day_scope(raw_daily, group, model, mode)
-                chain_scope = _day_scope(chain_daily, group, model, mode)
-                same_scope = (raw_scope == chain_scope if raw_scope and chain_scope else not excluded)
-                values, sources = {}, []
-                if len(matches) == 1 and same_scope:
-                    values = {k: matches[0][k] for k in REGRESSION_METRICS
-                              if _finite(matches[0].get(k)) is not None}
-                    if values:
-                        sources.append(matches[0]["source"])
-                elif matches and not same_scope:
-                    notes.append(f"regression scope mismatch: {group}; trying predictions")
-                regression[group], regression_sources[group] = values, sources
-                if len(values) < len(REGRESSION_METRICS):
-                    needs_power.add(group)
+            regression, regression_sources = {}, {}
             power_path = out / "predictions" / ("train_predictions.csv" if mode == "train" else "inference_result.csv")
-            power_stats = _power_stats(power_path, needs_power, model, mode, excluded)
-            for group in needs_power:
+            power_stats = _power_stats(power_path, groups, model, mode, excluded)
+            for group in groups:
+                regression[group], regression_sources[group] = {}, []
                 acc = power_stats.get(group)
                 expected_days = _day_scope(chain_daily, group, model, mode)
                 if (acc and acc["counts"] == groups[group]
                         and (expected_days is None or acc["dates"] == expected_days)):
-                    calculated = _regression_values(acc)
-                    for metric in REGRESSION_METRICS:
-                        regression[group].setdefault(metric, calculated[metric])
+                    regression[group] = _regression_values(acc)
                     regression_sources[group].append(str(power_path))
                 else:
-                    notes.append(f"regression unavailable or sample-count mismatch: {group}")
+                    notes.append(f"gated regression unavailable or sample-scope mismatch: {group}; "
+                                 "requires finite power and final 0/1 states from this run")
             for (name, split), counts in groups.items():
                 tp, fp, fn, tn = [counts[k] for k in ("tp", "fp", "fn", "tn")]
                 precision = tp / (tp + fp) if tp + fp else (1. if not fn else 0.)
@@ -336,7 +321,7 @@ def write_batch_report(directory, statuses, config=None):
                          "accuracy": (tp + tn) / (tp + fp + fn + tn) if tp + fp + fn + tn else ""}
                 chain.update(regression[(name, split)])
                 chain["regression_source"] = ";".join(regression_sources[(name, split)])
-                chain["regression_scope"] = "raw_power_no_state_gating"
+                chain["regression_scope"] = "final_state_hard_gated_power"
                 metrics.append({**params, **chain})
                 if name == model and split == ("test" if mode == "train" else "infer"):
                     row.update({"chain_" + k: chain[k] for k in ("f1", "precision", "recall", "accuracy")})

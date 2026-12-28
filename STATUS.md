@@ -648,3 +648,8 @@
 - pull最新817296e后新增run_batch_users.py --user-keys KEY1 KEY2...，与旧--user-key互斥；格式验证/去重，train/infer/all及普通/参数化两路径统一选择，仅运行所选户。旧单用户与未指定扫描逻辑保留。
 - config-users-only逐项校验所选用户；backend对显式选择中的缺目录用户逐户逐阶段记录DATA_MISSING_BUS，避免部分成功时漏报。继续失败隔离、原参数优先级、断点/force和汇总机制，不新增并行训练。
 - 新增tests/test_multi_user_selection.py：三stage普通CLI透传去重/参数化仅所选、互斥/空列表/非法格式、config-only全量前置校验、后端各阶段缺户与排除额外目录。实际相关七文件71 passed；compileall/diff通过。测试均mock编排或合成报告，无真实用户训练/推理。
+
+### 2026-09-10 batch_metrics链功率硬门控重算
+- pull最新2e5f683。删除链行复制raw回归分支，强制本运行逐点最终状态硬门控pred（关=0/开=原值），target不变，按模型/split重算五项；不重阈值/游程，不平均日指标，不改变分类计数及raw指标。
+- 缺功率/状态或非0/1状态不接受，保留既有排除日/有效样本及混淆矩阵/日期点数核对，不匹配留空警告，严禁回退未门控回归。regression_scope=final_state_hard_gated_power、source为逐点文件。日级仍原始功率，显式raw_power_no_state_gating区分。
+- 实际七文件pytest74 passed：新增真实状态关且预测很高的训练/推理对照注册表、漏报真值不门控、开态负功率保留、train/test/model隔离、原raw不变、无状态不继承raw及既有范围/排除校验。compileall/diff通过，未真实训练或重写用户历史报告。
