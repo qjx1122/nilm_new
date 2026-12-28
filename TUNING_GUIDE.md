@@ -1617,3 +1617,16 @@ summary.json新增`总线填充点数`和填充规则；daily的总线有效点�
 - 不跨日、不填整日缺失、不以填充提高质量分数或救活不达标日；无有效基线仍留空。
 - 只改变诊断副本，comparisons/curves/daily/relationships/HTML及基线保存使用一致的填充数据。使用后续值仅用于离线诊断，不进入模型特征、训练标签或自动定阈。
 - 目标全关确认仍使用填充前完整96点，不因补齐目标数据而虚构全关日。summary中的填充点数同时计入前填与日初后填点数。
+
+## 批量总表decision+runs补齐整体功率回归指标
+
+修复`batch_metrics.csv`链口径行五项回归指标为空的问题，适用于stratified_by_level及其他划分，不改变训练/选模或推理功率：
+
+1. 分类指标仍累计TP/FP/FN/TN后重算F1/Precision/Recall/Accuracy，绝不平均每日F1。
+2. 功率回归优先匹配**当前运行目录、相同模型、相同split**的`metrics_by_split.csv`（历史回退`metrics.json`；infer为`offline_metrics.json`），复制有限的mae/rmse/r2/sae/mape。同一份功率不因decision阈值及游程改变，不能把状态置零当功率参与回归。
+3. 若原始日级和链日级均提供日期/点数信息，必须一致才复用；信息不全时仅在无excluded_days的现有同模型同split产物契约下复用。有排除日期而无法验证或检测到范围冲突时转逐点回退，不强行拼接。
+4. 源整体指标缺失、非有限或口径不符时，从本次`predictions/train_predictions.csv`或`inference_result.csv`流式计算缺项；限定模型/split、排除excluded_days、无标签/非有限功率/状态行，并核对有效样本混淆计数以及可用的链日级日期点数。匹配失败保持空白，在batch_status.csv.report_warning记录，不写0、不搜索历史运行。
+5. 整段公式与现有注册表一致：MAE、RMSE、R2（近零方差记0）、SAE=abs(sum(pred)-sum(target))/(abs(sum(target))+1e-9)、MAPE=mean(abs(error)/(abs(target)+.001))。不对每日回归指标简单平均，特别是SAE/R2/RMSE。
+6. 新增`regression_source`为回归指标来源（相对本运行目录，多来源以分号分隔）；原`source`继续标识分类计数来源；`regression_scope=raw_power_no_state_gating`说明回归使用原功率，未经状态门控。逐点CSV存在导出舍入，回退数值可能与内存整体指标略有差异。
+
+只修改报告层，新批次自动生效；历史batch_metrics.csv不会自动改写，也不需要为此重训模型，已有完整单次产物可以重新调用write_batch_report生成报告。

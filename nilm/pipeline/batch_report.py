@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import ntpath
 import posixpath
 from datetime import datetime, timedelta
@@ -11,6 +12,85 @@ from pathlib import Path
 PARAMS = ("on_thr_w", "decision_thr_w", "post_min_on", "post_fill_short_off",
           "pbus_mode", "split_strategy")
 METRICS = ("mae", "rmse", "r2", "sae", "mape", "f1", "accuracy", "precision", "recall")
+
+
+REGRESSION_METRICS = ("mae", "rmse", "r2", "sae", "mape")
+
+
+def _finite(value):
+    try:
+        number = float(value)
+        return number if math.isfinite(number) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _day_scope(entries, group, model, mode):
+    """Date/count signature, not a mean of daily metric values."""
+    signature = {}
+    for entry in entries:
+        if (entry.get("model") or model, entry.get("split") or mode) != group:
+            continue
+        day = entry.get("date")
+        count = _finite(entry.get("n_points"))
+        if count is None and all(_finite(entry.get(k)) is not None for k in ("tp", "fp", "fn", "tn")):
+            count = sum(float(entry[k]) for k in ("tp", "fp", "fn", "tn"))
+        if not day or count is None or day in signature:
+            return None
+        signature[day] = count
+    return signature or None
+
+
+def _power_stats(path, groups, model, mode, excluded):
+    """Stream same-split labeled final-state samples, using exported raw power.
+
+    Welford target variance avoids cancellation in R2. Export rounding may cause
+    small differences from in-memory metrics. Never thresholds or gates power.
+    """
+    stats = {}
+    if not path.is_file() or not groups:
+        return stats
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        for entry in csv.DictReader(stream):
+            if entry.get("timestamp", "")[:10] in excluded:
+                continue
+            truth, actual = _finite(entry.get("target")), _finite(entry.get("target_state"))
+            if truth is None or actual is None:
+                continue
+            split = entry.get("split") or mode
+            for name, group_split in groups:
+                if split != group_split or (mode == "infer" and name != model):
+                    continue
+                power = _finite(entry.get("pred" if mode == "infer" else "pred_" + name))
+                state = _finite(entry.get("pred_state" if mode == "infer" else "pred_state_" + name))
+                if power is None or state is None:
+                    continue
+                acc = stats.setdefault((name, split), dict(n=0, mean=0., m2=0., ae=0., se=0.,
+                                                         target=0., pred=0., ape=0., dates={},
+                                                         counts=dict.fromkeys(("tp", "fp", "fn", "tn"), 0)))
+                acc["n"] += 1
+                day = entry.get("timestamp", "")[:10]
+                acc["dates"][day] = acc["dates"].get(day, 0) + 1
+                bucket = ("tp" if actual >= .5 else "fp") if state >= .5 else ("fn" if actual >= .5 else "tn")
+                acc["counts"][bucket] += 1
+                delta = truth - acc["mean"]
+                acc["mean"] += delta / acc["n"]
+                acc["m2"] += delta * (truth - acc["mean"])
+                err = power - truth
+                acc["ae"] += abs(err)
+                acc["se"] += err * err
+                acc["target"] += truth
+                acc["pred"] += power
+                acc["ape"] += abs(err) / (abs(truth) + 1e-3)
+    return stats
+
+
+def _regression_values(acc):
+    n = acc["n"]
+    return dict(mae=acc["ae"] / n, rmse=math.sqrt(acc["se"] / n),
+                r2=1. - acc["se"] / acc["m2"] if acc["m2"] > 1e-9 else 0.,
+                sae=abs(acc["pred"] - acc["target"]) / (abs(acc["target"]) + 1e-9),
+                mape=acc["ape"] / n)
 
 
 def _json(path):
@@ -70,6 +150,9 @@ def _compact_metric_row(row):
     # a different training directory even when both files are named meta.json.
     row["param_source"] = ";".join(sources)
     row["source"] = _relative_source(row.get("source"), row.get("output_dir"))
+    if row.get("regression_source"):
+        row["regression_source"] = ";".join(_relative_source(part, row.get("output_dir"))
+                                              for part in row["regression_source"].split(";"))
     return row
 
 
@@ -207,6 +290,42 @@ def write_batch_report(directory, statuses, config=None):
                                 sums[bucket] += 1
             if groups:
                 row["evaluation_status"] = "AVAILABLE"
+            # Regression does not change under decision/runs (states only).
+            # Match ONLY this run/model/split. Prefer full-precision overall
+            # artifacts; daily signatures guard against inconsistent scopes.
+            raw_daily = _csv(out / "metrics_daily.csv")
+            chain_daily = _csv(out / "metrics_daily_chain.csv")
+            excluded = set(_json(out / "excluded_days.json").get("excluded_days", []))
+            regression, regression_sources, needs_power = {}, {}, set()
+            for group in groups:
+                matches = [e for e in detail if (e.get("model"), e.get("split")) == group]
+                raw_scope = _day_scope(raw_daily, group, model, mode)
+                chain_scope = _day_scope(chain_daily, group, model, mode)
+                same_scope = (raw_scope == chain_scope if raw_scope and chain_scope else not excluded)
+                values, sources = {}, []
+                if len(matches) == 1 and same_scope:
+                    values = {k: matches[0][k] for k in REGRESSION_METRICS
+                              if _finite(matches[0].get(k)) is not None}
+                    if values:
+                        sources.append(matches[0]["source"])
+                elif matches and not same_scope:
+                    notes.append(f"regression scope mismatch: {group}; trying predictions")
+                regression[group], regression_sources[group] = values, sources
+                if len(values) < len(REGRESSION_METRICS):
+                    needs_power.add(group)
+            power_path = out / "predictions" / ("train_predictions.csv" if mode == "train" else "inference_result.csv")
+            power_stats = _power_stats(power_path, needs_power, model, mode, excluded)
+            for group in needs_power:
+                acc = power_stats.get(group)
+                expected_days = _day_scope(chain_daily, group, model, mode)
+                if (acc and acc["counts"] == groups[group]
+                        and (expected_days is None or acc["dates"] == expected_days)):
+                    calculated = _regression_values(acc)
+                    for metric in REGRESSION_METRICS:
+                        regression[group].setdefault(metric, calculated[metric])
+                    regression_sources[group].append(str(power_path))
+                else:
+                    notes.append(f"regression unavailable or sample-count mismatch: {group}")
             for (name, split), counts in groups.items():
                 tp, fp, fn, tn = [counts[k] for k in ("tp", "fp", "fn", "tn")]
                 precision = tp / (tp + fp) if tp + fp else (1. if not fn else 0.)
@@ -215,6 +334,9 @@ def write_batch_report(directory, statuses, config=None):
                          **counts, "precision": precision, "recall": recall,
                          "f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.,
                          "accuracy": (tp + tn) / (tp + fp + fn + tn) if tp + fp + fn + tn else ""}
+                chain.update(regression[(name, split)])
+                chain["regression_source"] = ";".join(regression_sources[(name, split)])
+                chain["regression_scope"] = "raw_power_no_state_gating"
                 metrics.append({**params, **chain})
                 if name == model and split == ("test" if mode == "train" else "infer"):
                     row.update({"chain_" + k: chain[k] for k in ("f1", "precision", "recall", "accuracy")})
@@ -260,7 +382,7 @@ def write_batch_report(directory, statuses, config=None):
     _write(directory / "batch_status.csv",
            [{key: row.get(key, "") for key in status_fields} for row in summaries], status_fields)
     _write(directory / "batch_metrics.csv", [_compact_metric_row(row) for row in metrics],
-           ["user_key", "mode", "status", "output_dir", "model", "split", "metric_scope", *PARAMS, "source", "param_source", *METRICS])
+           ["user_key", "mode", "status", "output_dir", "model", "split", "metric_scope", *PARAMS, "source", "regression_source", "regression_scope", "param_source", *METRICS])
     _write(directory / "batch_daily_metrics.csv", [_compact_metric_row(row) for row in daily_metrics],
            ["user_key", "mode", "status", "output_dir", "model", "split", "date", "metric_scope", *PARAMS, "source", "param_source", *METRICS])
     _write(directory / "batch_data_periods.csv", ranges,

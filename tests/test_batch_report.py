@@ -200,3 +200,90 @@ def test_empty_periods_source_header(tmp_path):
     with (tmp_path / "batch_data_periods.csv").open(encoding="utf-8-sig", newline="") as f:
         header = next(csv.reader(f))
     assert header.count("source") == 1
+
+
+def test_chain_copies_exact_model_split_regression_and_relative_source(tmp_path):
+    out = artifact(tmp_path)
+    # Omit optional raw daily counts: current overall artifact contract has the
+    # same split scope as chain states and no excluded inference dates.
+    (out/'metrics_daily.csv').unlink()
+    (out/'metrics_by_split.csv').write_text(
+        'model,split,mae,rmse,r2,sae,mape\n'
+        'ridge,train,10,20,.3,.4,.5\nridge,test,1,2,.9,.1,.2\nother,test,5,6,.7,.8,.9\n')
+    (out/'meta.json').write_text(json.dumps({'best_model':'ridge','split_strategy':'stratified_by_level'}))
+    report = tmp_path/'report'
+    write_batch_report(report,[dict(user_key='u',mode='train',status='OK',output_dir=str(out))])
+    chain = next(r for r in rows(report/'batch_metrics.csv') if r['metric_scope']=='decision+runs')
+    assert [chain[k] for k in ('mae','rmse','r2','sae','mape')] == ['1','2','.9','.1','.2']
+    assert chain['regression_source'] == 'metrics_by_split.csv'
+    assert chain['source'] == 'metrics_daily_chain.csv'
+    assert chain['regression_scope'] == 'raw_power_no_state_gating'
+    assert abs(float(chain['f1']) - 20/30) < 1e-10
+
+
+def power_artifact(tmp_path, mode='train'):
+    out = tmp_path/'run'
+    dump(out/'meta.json',{'best_model':'ridge','model':'ridge','split_strategy':'stratified_by_level'})
+    (out/'predictions').mkdir()
+    if mode == 'train':
+        name='train_predictions.csv'
+        columns='timestamp,split,target,target_state,pred_ridge,pred_state_ridge,pred_other,pred_state_other\n'
+    else:
+        name='inference_result.csv'
+        columns='timestamp,split,target,target_state,pred,pred_state,unused,unused_state\n'
+    (out/'predictions'/name).write_text(columns+
+        '2026-01-01 00:00:00,'+('test' if mode=='train' else 'infer')+',0,0,1,1,50,1\n'+
+        '2026-01-02 00:00:00,'+('test' if mode=='train' else 'infer')+',2,1,1,1,50,1\n')
+    return out
+
+
+def test_chain_power_fallback_matches_registered_metrics_no_daily_average(tmp_path):
+    import numpy as np
+    from nilm.evaluation.metrics import evaluate_all
+    out=power_artifact(tmp_path)
+    report=tmp_path/'report'
+    write_batch_report(report,[dict(user_key='u',mode='train',status='OK',output_dir=str(out))])
+    chain=next(r for r in rows(report/'batch_metrics.csv') if r['model']=='ridge')
+    names=['mae','rmse','r2','sae','mape']
+    expected=evaluate_all(np.array([[0.],[2.]]),np.array([[1.],[1.]]),names)
+    for k in names:
+        assert abs(float(chain[k])-expected[k]['macro']) < 1e-10
+    assert float(chain['sae']) == 0  # daily SAE would not average to zero
+    assert chain['regression_source']=='predictions/train_predictions.csv'
+    assert float(next(r for r in rows(report/'batch_metrics.csv') if r['model']=='other')['mae'])==49
+
+
+def test_infer_fallback_excludes_unlabeled_nonfinite_and_excluded_days(tmp_path):
+    out=power_artifact(tmp_path,'infer')
+    dump(out/'excluded_days.json',{'excluded_days':['2026-01-02']})
+    with (out/'predictions/inference_result.csv').open('a') as f:
+        f.write('2026-01-03,infer,,,2,0,,\n2026-01-04,infer,nan,,2,1,,\n')
+    report=tmp_path/'report'
+    write_batch_report(report,[dict(user_key='u',mode='infer',status='OK',output_dir=str(out))])
+    chain=rows(report/'batch_metrics.csv')[0]
+    assert float(chain['mae'])==1 and float(chain['rmse'])==1
+    assert float(chain['r2'])==0
+    assert chain['regression_source']=='predictions/inference_result.csv'
+
+
+def test_mismatched_scope_does_not_copy_raw_or_use_wrong_prediction_days(tmp_path):
+    out=power_artifact(tmp_path)
+    (out/'metrics_by_split.csv').write_text('model,split,mae,rmse,r2,sae,mape\nridge,test,99,99,99,99,99\n')
+    (out/'metrics_daily.csv').write_text('model,split,date,n_points\nridge,test,2026-01-01,2\n')
+    (out/'metrics_daily_chain.csv').write_text('model,split,date,tp,fp,fn,tn\nridge,test,2026-02-01,1,1,0,0\n')
+    report=tmp_path/'report'
+    write_batch_report(report,[dict(user_key='u',mode='train',status='OK',output_dir=str(out))])
+    chain=next(r for r in rows(report/'batch_metrics.csv') if r['metric_scope']=='decision+runs')
+    assert all(chain[k]=='' for k in ('mae','rmse','r2','sae','mape'))
+    assert 'scope mismatch' in rows(report/'batch_status.csv')[0]['report_warning']
+
+
+def test_partial_raw_metrics_only_missing_values_recomputed(tmp_path):
+    out=power_artifact(tmp_path)
+    (out/'metrics_by_split.csv').write_text('model,split,mae,rmse,r2,sae,mape\nridge,test,1.00001,,nan,,\n')
+    report=tmp_path/'report'
+    write_batch_report(report,[dict(user_key='u',mode='train',status='OK',output_dir=str(out))])
+    chain=next(r for r in rows(report/'batch_metrics.csv') if r['metric_scope']=='decision+runs' and r['model']=='ridge')
+    assert chain['mae']=='1.00001'
+    assert float(chain['rmse'])==1 and float(chain['sae'])==0
+    assert chain['regression_source']=='metrics_by_split.csv;predictions/train_predictions.csv'
