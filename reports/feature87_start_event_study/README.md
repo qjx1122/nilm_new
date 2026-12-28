@@ -1,6 +1,8 @@
 # 专题报告：load_iden_data87 与目标负荷启动关联、事件检测及主线集成
 
-**审计基线：`1a5a4fc`；报告日期：2026-09-10。**
+**初次审计基线：`1a5a4fc`；文件字典更新基线：`185b1e6`；报告日期：2026-09-10。**
+
+**新增阅读入口：[第10节：feature87目录逐文件数据字典与阅读指南](#10-feature87目录逐文件数据字典与阅读指南新增)。**
 
 ## 结论摘要
 
@@ -337,3 +339,334 @@ L = Lpower + λstate·Lstate + λonset·Lonset
 ```
 
 本次实际结果：现有6项测试通过；专项6个合成探针通过。`audit.json`包含源码指纹、边界案例及输出结果。**未修改生产训练/推理代码，未真实训练或评估87模型。**
+
+## 10. feature87目录逐文件数据字典与阅读指南（新增）
+
+**本节核对版本：`185b1e6`。** 本次没有改变生产文件格式；以下解释的是当前真实生成逻辑，不是期望设计。已用合成数据分别执行训练画像生成、推理画像加载、无画像三种场景，文件名与列名证据见本目录`file_contracts.json`，复现脚本为`file_contract_audit.py`。这里的示例数值只说明公式，不能当成真实用户结论。
+
+### 10.1 文件总览：两条分析链不要混读
+
+```text
+原始总线CSV / 指定通道load_iden_data87
+          │ 数值化、去重、去非有限值、按15min桶限制分析范围
+          ▼
+     aligned.csv ────────────────► cluster_summary.csv
+          │                       summary.json
+          ├─ 固定 x < -100、5min合并
+          │       ├─ events.csv
+          │       └─ matching_metrics.csv
+          │
+          └─ 历史MAD、10min合并、三点模板
+                  ├─ detector_profile.json（train拟合 / infer载入后复制）
+                  ├─ detected_events.csv（candidate / rejected / unknown）
+                  ├─ detector_metrics.csv（只评估candidate集合）
+                  └─ daily_quality.csv（检测就绪情况，不是总线电气质量表）
+                              │
+                              └─ bus_baselines/comparisons.csv附加日事件标记
+
+无可用画像：detector_status.txt + 空表头daily_quality.csv，提前返回
+```
+
+|文件|一行/一个对象代表什么|正常生成条件|主要用途|
+|---|---|---|---|
+|`aligned.csv`|一个有效原生87采样点|执行探索分析|核对值、时间、聚类及固定极值|
+|`cluster_summary.csv`|一个数值簇|执行探索分析；无数据仅表头|看数值分布，不做目标归属判断|
+|`events.csv`|一个固定-100规则合并后的事件|执行探索分析；无候选仅表头|查看探索候选与15分钟容差参考匹配|
+|`matching_metrics.csv`|一个匹配容差设置|执行探索分析，通常4行|固定规则的关联统计|
+|`summary.json`|本次探索分析元数据|执行探索分析|核对通道、样本数、阈值及聚类中心|
+|`detector_profile.json`|一套MAD参数、正负模板及拟合范围|提供训练索引，或找到可加载画像|推理复用；不是主负荷模型权重|
+|`detected_events.csv`|一个动态MAD合并候选，不论最终接收与否|有画像路径或完成画像拟合|逐事件排查检测器判定|
+|`detector_metrics.csv`|一个匹配容差设置|进入检测路径，通常4行|模板接受事件的关联统计|
+|`daily_quality.csv`|一个有87样本日期的日就绪标记|检测路径；无画像时只写表头|区分部分可检测与未知|
+|`detector_status.txt`|一次缺画像的文字说明|无训练索引且画像不存在|说明本次为何没有模板检测结果|
+
+**9个常规文件不包括status.txt；缺画像时通常只剩探索5文件、空daily_quality及status.txt。** 拟合出了空模板仍会生成profile和detected表，与“没有画像文件”是不同情况。一个文件存在也不保证里面有事件或有效指标。
+
+### 10.2 通用单位、时间、范围及空值
+
+1. `feature87`相关幅值、模板、阈值与距离均沿用原始87数值单位。当前没有物理量确认或W/kW换算，**不可因为分路功率是kW，就把87也解释为kW**。
+2. 分路启动参考使用目标原生功率和同单位阈值；代码字段中有历史W命名，但这里不能对87套用1000倍转换。
+3. `timestamp/event_time`是原生总线时间戳；参考时间来自15分钟目标序列。源码未做时区本地化或时钟偏移校正，解释前需确认设备时间语义。
+4. 事件时刻是合并组最低值时刻，不等于首次异常时刻或在线发报时刻。CSV目前不含`available_at`。
+5. 除`detector_profile.start/end`明确指向训练样本范围外，大部分文件属于当前分析范围，不自动按train/val/test分表。不要把整个目录都当作测试集结果。
+6. 空单元格表示未计算/不可计算/未匹配等，具体看文件；不应统一填0。`NaN`在CSV通常写为空，JSON缺模板使用`null`。
+7. 大多数CSV带UTF-8 BOM便于Excel；`detector_status.txt`和JSON为UTF-8。时间列虽可能由DataFrame索引输出，仍是实际CSV字段。
+
+### 10.3 aligned.csv：原生有效特征明细
+
+|字段|含义与计算|解读注意|
+|---|---|---|
+|`timestamp`|源CSV的`event_time`经解析后的时间索引|不是强制等间隔5分钟，也不是目标15分钟时间戳|
+|`feature87`|指定通道的`load_iden_data87`，转数值后的有效值|原单位；哨兵/非法数值/无穷先转缺失再删除|
+|`cluster`|一维K-Means按中心升序重新编号后的簇，通常0/1/2|0表示最低值簇，不表示关机；2也不表示启动|
+|`extreme_candidate`|`feature87 < extreme_threshold`，默认严格小于-100|是逐采样点标志，不是合并后事件，也不是模板接收结果|
+
+读法：先看有效时间范围、相邻间隔、极值是否像哨兵、cluster覆盖是否集中；再去events看极值如何合并。
+
+重要限制：
+
+- 文件名aligned只表示按允许15分钟桶筛过，**不是已与目标逐点内连接对齐**；没有目标列，也没承诺87质量合格。
+- 缺失点已经删除，单看此表的行数不能恢复原始缺失率；必须对照原CSV预期采样网格。
+- 多文件重复时间戳只保留第一条，没有在此文件输出冲突日志。
+- supplied index为空时探索函数不会按非空桶筛特征，但会把参考限制到空集合；这种边界不应当解释为正常空分析范围评估。
+
+### 10.4 cluster_summary.csv：分布簇统计
+
+|字段|含义|
+|---|---|
+|`cluster`|与aligned.cluster相同的升序中心编号|
+|`count`|本簇有效样本点数，不是事件数|
+|`center`|本簇全部feature87的均值|
+|`minimum`|本簇最小值|
+|`maximum`|本簇最大值|
+
+预期`sum(count) = len(aligned)`，且按簇中心通常递增；实际簇数可能小于3，例如有效特征只有1或2种数值。负向稀有极值独立成簇只说明分布差异，不能证明其属于目标启动。
+
+### 10.5 events.csv：固定阈值探索事件，非模板检测事件
+
+从`aligned.extreme_candidate=True`的点中，相邻极值点间隔≤5分钟连成组，取最低值点；一个组可包含多个极值，事件数通常少于极值点数。连接判定针对极值点之间的时间差，不要求中间每个采样点都是极值。
+
+|字段|含义|
+|---|---|
+|`event_time`|该固定规则组最低值所在时间；事件按时间排序|
+|`feature_value`|最低值时刻的原生87值|
+|`reference_time`|在±15分钟窗口用当前一一贪心算法分配到的目标启动参考时间；未匹配为空|
+|`delay_minutes`|`(event_time-reference_time)/1分钟`；未匹配为空|
+
+例：参考10:15，候选10:10，则delay=-5，表示相对参考早5分钟；**不是算法在线提前5分钟发现设备启动的证明**。
+
+此表没有单独输出未命中的参考启动，所以仅靠events无法列出FN的具体时刻；需从目标数据和阈值重建参考。某事件未匹配也可能是参考缺失、窗口不够或匹配竞争，不能直接认定物理误报。
+
+### 10.6 matching_metrics.csv：固定规则的窗口关联指标
+
+通常4行，`window_minutes`分别为5、10、15、20，均为双侧容差，即±该值。
+
+|字段|定义/单位|
+|---|---|
+|`window_minutes`|事件与参考最大绝对时间差，分钟|
+|`candidates`|本分析范围内固定-100规则的合并事件总数C；四行通常相同|
+|`references`|参考启动数R；目标对象为None时为空|
+|`tp`|该容差下成功一一匹配的事件对数M|
+|`fp`|C-M|
+|`fn`|R-M|
+|`precision`|M/C，C>0且目标对象存在时计算|
+|`recall`|M/R，R>0时计算|
+|`median_delay_minutes`|匹配对**带符号**delay的中位数|
+|`p90_delay_minutes`|匹配对**带符号**delay的90分位|
+
+本文件**没有f1列**。若分母有效，可自行按`2TP/(2TP+FP+FN)`解释事件F1，但不可写成逐点状态F1。
+
+空值细节：目标为None时参考与计数/精确率为空；目标对象存在但没有参考时，当前代码可以输出references=0、tp=0、fp=C、fn=0，而recall为空。目标全NaN或阈值缺失也可能落入“对象存在但无参考”，因此这些FP仍需结合标签可评估性确认。
+
+若C=0、R>0，则TP=0、FP=0、FN=R、recall=0，precision为空。若没有匹配对，两种delay均为空。
+
+当前一一匹配采用最近距离优先贪心，并不保证最大TP；详细反例见第3.4节。
+
+### 10.7 summary.json：探索规则与分布元数据，不是检测器参数总表
+
+|键|含义|
+|---|---|
+|`k`|实际聚类中心数，非MAD系数|
+|`centers`|升序排列的聚类中心，原生87单位|
+|`seed`|聚类随机种子，当前42|
+|`n_init`|聚类重复初始化次数，当前20|
+|`extreme_threshold`|固定探索阈值，默认-100|
+|`match_minutes`|events.csv附参考采用的固定容差，当前15分钟|
+|`target_threshold`|构造目标启动参考用的阈值，与目标原生单位一致|
+|`event_merge_gap_minutes`|固定探索极值合并间隔，当前5分钟|
+|`feature`|原始列名`load_iden_data87`|
+|`channel`|本次读取的总线Ch编号，默认1|
+|`samples`|aligned有效样本数，去重/去缺失后的点数|
+|`note`|候选不等于已确认目标归属的风险说明|
+
+**这里的k通常是3，detector_profile.params.k是6，两者完全不同。** 同样，这里的5分钟合并也不等于MAD检测器的10分钟合并。
+
+### 10.8 detector_profile.json：可供推理复用的模板画像
+
+顶层：
+
+|键|含义|
+|---|---|
+|`version`|检测器画像格式/算法版本，当前1；不是主模型版本、epoch或Git版本|
+|`params`|MAD、合并和模板接受参数，见下表|
+|`positive`|目标启动邻近候选三点窗口的逐位置中位数，顺序`t-10min,t-5min,t`；缺样本时null|
+|`background`|背景三点窗口的逐位置中位数，顺序同上；缺样本时null|
+|`positive_count`|参与正模板计算的窗口数量，不是独立真实启动数|
+|`background_count`|参与背景模板的窗口数量，不是检测误报数或负采样天数|
+|`start`、`end`|拟合时输入87训练点的最早/最晚时间；空训练点时null|
+
+注意：多个候选可以邻近同一个参考并进入positive，因此positive_count可能与参考数不同。背景既包括远离参考的异常候选，也包括每6条原生记录抽取、距离参考超过30分钟的普通三点窗口；不是只在没有异常背景时才加普通背景。当前不显式去除重复背景窗口。
+
+参数：
+
+|params键|当前默认|实际用途|
+|---|---:|---|
+|`window`|24|转为`5×24=120分钟`历史时间窗，左闭合语义由rolling的closed='left'控制，当前点不进入历史|
+|`min_history`|6|历史窗内最少有效观测数；不是6小时|
+|`k`|6.0|MAD尺度乘数|
+|`scale_floor`|1.0|`max(1.4826×MAD,1)`下限；代码不是旧说明的1/6|
+|`merge_minutes`|10|动态候选相邻命中合并间隔|
+|`match_minutes`|15|写入画像的说明参数；当前fit_profile正样本匹配仍硬编码15分钟，评估另跑5/10/15/20，不是改此键就能同步改变所有匹配|
+|`min_score`|0.6|模板分数接受门槛，包含等号|
+
+推理加载训练画像后，会在推理feature87目录再保存一份profile。其start/end仍是**训练画像范围**，不是本次推理时间范围；推理时间应查aligned。
+
+目前画像不含user_key/channel/单位/源码哈希等完整校验信息，文件存在不代表与当前数据兼容。不能把模板数组当作kW，也不能把count理解为正式监督样本质量已验收。
+
+### 10.9 detected_events.csv：动态MAD候选及模板判定详情
+
+本表一行是**MAD合并后的候选组**，包括接收、拒绝和无法判断；不是只有已接受事件。
+
+|字段|定义/解读|
+|---|---|
+|`event_id`|本次detect调用按候选顺序从1编号；跨运行不稳定，不是设备事件全局ID|
+|`event_time`|10分钟合并组最低点时刻；不是首次命中或发报时刻|
+|`feature_name`|固定为load_iden_data87|
+|`feature_value`|代表时刻原生87值|
+|`baseline`|代表时刻之前120分钟的历史中位数m(t)|
+|`dynamic_threshold`|`m(t)-6×max(1.4826×MAD(t),1)`，实际取画像params|
+|`event_amplitude`|`feature_value-baseline`，保留符号，不是绝对幅度，也不是功率增量|
+|`template_score`|`Dbg/(Dpos+Dbg+1e-9)`，D是三点平均绝对距离；无法计算为空|
+|`confidence`|当前代码与template_score完全相同的重复字段，不是额外模型投票或校准概率|
+|`status`|candidate/rejected/unknown，见下表|
+|`data_quality_flag`|complete或window_missing，只检查该候选精确三点窗口是否全部有限|
+|`model_version`|profile.version，当前1|
+
+状态：
+
+|status|条件|是否进入accepted集合及日事件标记|
+|---|---|---|
+|`candidate`|可评分且score≥0.6|是，仍只是目标启动候选|
+|`rejected`|可评分且score<0.6|否|
+|`unknown`|缺正/背景模板，或该候选三点窗口不完整|否，但不能当作已确认非启动|
+
+例如feature_value=-150、baseline=0，event_amplitude=-150。如果该窗口更接近正模板，score可以很高；这只说明形状/幅值相似，不证明目标设备物理归属。
+
+`data_quality_flag=complete`不保证目标分路质量合格，也不保证模板存在：**complete+unknown完全可能同时出现**。此标记也不替代整日电气质量或覆盖率。
+
+`dynamic_threshold`目前仅在候选代表时刻输出，不是完整时序阈值曲线；若要核对所有点，需要从aligned和profile重放。
+
+### 10.10 daily_quality.csv：日检测就绪标志，不是总线/分路质量分数
+
+|字段|实际定义|
+|---|---|
+|`date`|aligned有效样本对应的自然日|
+|`assessable`|当天是否至少有一个样本的MAD阈值非空，且正模板与背景模板都存在|
+
+当前计算相当于：
+
+```text
+ready = positive不是null 且 background不是null
+point_ready = dynamic_threshold非空 且 ready
+day.assessable = 当天任意point_ready
+```
+
+它**没有逐点检查模板三点窗口**，也没要求整日有效率。因此：
+
+- True：至少部分时间具备阈值和模板，不能解释为全天质量达标或全部候选可评分。
+- False：历史不足或模板不完整等，不能解释为目标没有启动。
+- 某日期缺行：可能该日无有效87记录，不等同于False或0事件。
+- 无画像分支：文件只有date/assessable表头，没有日期行。
+
+注意目录同名区别：`feature87/daily_quality.csv`是上述布尔就绪表；运行根目录的`daily_quality.csv`才是总线/分路电气质量得分表，两者不能替换使用。
+
+### 10.11 detector_metrics.csv：模板接受事件的窗口统计
+
+定义集合A：`detected_events.status=candidate`的事件，不包括rejected/unknown。参考集合R：调用run_detector时传入的目标启动参考。
+
+|字段|定义/单位|
+|---|---|
+|`window_minutes`|±5/±10/±15/±20分钟，通常4行|
+|`tp`|A与R在此容差下成功一一匹配数|
+|`fp`|len(A)-TP|
+|`fn`|len(R)-TP|
+|`precision`|TP/len(A)，有参考且A非空时计算|
+|`recall`|TP/len(R)，有参考时计算|
+|`f1`|`2TP/(2TP+FP+FN)`，有参考且分母非零时计算|
+|`false_events_per_day`|`FP/(len(aligned)/288)`，假设每天288个5分钟记录|
+|`median_delay_minutes`|匹配对带符号时差中位数|
+|`p90_delay_minutes`|匹配对带符号时差90分位|
+
+关键区别：
+
+- 这里才是MAD+模板接受事件指标；matching_metrics是固定-100探索指标。两个表的TP、FP、FN不能相加或拼成一个混淆矩阵。
+- 当前detector_metrics不直接写候选数和参考数。有参考且计数有效时可由`TP+FP`推算接受数、`TP+FN`推算参考数；不能拿它还原全部rejected/unknown数量。
+- 无参考时当前代码将TP/FP/FN和其他监督指标都留空，即便实际有接受事件。这与matching_metrics“target对象存在但参考数0”的处理不同。
+- 有参考但接受数0时，recall=0、F1=0、precision为空。
+- false_events_per_day的分母是记录数折算的天数，并非可检测的日历天数；断流、不规则采样会改变含义，不能直接作为上线真实每天误报率。
+- 时差是相对粗粒度参考的回溯峰值偏移，不是在线端到端延迟；P90也不是绝对时差P90。
+- 当前run_detector的references可能覆盖比aligned更广的目标时间范围，且没有按可检测mask限制参考；遇到不合理大FN先核对范围，不要直接归因检测器差。
+
+### 10.12 detector_status.txt：无画像早退说明
+
+当前文字为“缺少训练画像，启动事件待确认”。出现条件：调用时train_index为None，并且profile_path未提供或不存在。
+
+此时：
+
+1. 之前的探索5文件仍可存在、有效；
+2. 写一个只有表头的daily_quality.csv；
+3. 直接返回空accepted，不生成本次profile、detected_events和detector_metrics。
+
+画像存在但正/背景模板为null时，不进入这个分支，而是产生unknown候选。两者应区别排查。
+
+当前函数不清理旧同目录文件。通常每次运行有独立时间戳目录，但若手工复用目录，status.txt或旧detected/profile可能残留。**不要只凭文件是否存在判定本次执行路径**，还应核对运行日志、修改时间和调用的训练画像路径。
+
+### 10.13 与bus_baselines/comparisons.csv的对应关系
+
+主线使用run_detector返回的accepted集合追加：
+
+|追加列|实际含义|
+|---|---|
+|`是否发生启动事件`|当天有accepted→1；无accepted但daily_quality认定assessable→0；无accepted且不可评估→空|
+|`事件发生时刻`|accepted按自然日分组，格式HH:MM，以中文逗号连接；无事件为空|
+
+这里只附加到已有总线合格日行，不会新增不合格总线日期。
+
+重要边界：
+
+- 标1是“有接受的启动候选”，不是目标物理已确认启动；标0不保证全天无漏检，因为assessable只要求any。
+- 有候选时优先写1，即便该日就绪表未列入；没有就绪文件时旧兼容分支会将无候选写0，不能与严格unknown语义混读。
+- 主线追加的是**detected_events中的candidate**，不是events.csv里的固定-100候选。
+- HH:MM会丢失秒级精度，也没有event_id；精确排查应回到detected_events。
+
+### 10.14 建议实际阅读顺序与一致性检查
+
+**步骤A：确认范围与来源**
+
+先看summary.json的feature/channel/samples/target_threshold，再看profile的start/end和模板是否null。训练profile区间和aligned分析区间不一致可以是正常现象；不能误称模板用全部分析数据拟合。
+
+**步骤B：确认有数据而非可检测**
+
+看aligned间隔和数值，再看daily_quality就绪日期；如unknown多，检查detected的window_missing、三点精确时间以及profile的positive/background_count。
+
+**步骤C：分两条链阅读**
+
+- 固定链：aligned.extreme_candidate → events → matching_metrics的15分钟行；该行candidates应等于events行数，TP应等于events非空reference_time数。
+- 模板链：detected_events的candidate行 → detector_metrics；当参考非空且范围相同，任一容差行TP+FP应等于candidate数。
+- comparisons的事件时刻应来自模板candidate按日汇总，不能拿固定链events逐条要求一一一致。
+
+**步骤D：保守解释缺项**
+
+|看到的现象|应先检查，而不是直接下结论|
+|---|---|
+|aligned为空|所选Ch是否有列、哨兵/数值转换、index范围|
+|profile.positive=null|训练允许索引、参考启动数、动态候选召回、三点窗口|
+|profile.background=null|训练时间是否过短、背景可用性，不代表设备从不关机|
+|unknown很多|模板null或精确5分钟窗口缺点；不等于没有启动|
+|matching很好、detector差|候选规则不同、模板筛选、参数未调优；不是报表矛盾|
+|detector_metrics整列空|是否没有参考、标签不可用或仅有无启动期|
+|FP很少但日标志常空|有效覆盖不足，不能说误报低|
+|窗口越宽指标越高|仅关联容忍度放宽，不等于时钟更准或实时检测更早|
+|detector指标不错但模型F1无改善|87未接入模型，或原模型错误不在启动邻域|
+
+### 10.15 本次复核结果与范围
+
+实际执行：
+
+```bash
+.venv/bin/python -m pytest -q tests/test_feature87.py tests/test_feature87_detector.py
+.venv/bin/python reports/feature87_start_event_study/audit.py
+.venv/bin/python reports/feature87_start_event_study/file_contract_audit.py
+```
+
+本次新增脚本用120个原生合成点核对：训练路径的9个文件、缺画像分支的文件集合、profile参数/三点模板长度、comparisons追加列，以及推理无参考时指标为空。**这些是文件契约核查，不是真实用户关联性能或模型收益验证。**

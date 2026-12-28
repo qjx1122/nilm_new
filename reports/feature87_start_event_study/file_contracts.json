@@ -1,0 +1,201 @@
+{
+  "synthetic_only": true,
+  "training_files": {
+    "aligned.csv": {
+      "columns": [
+        "timestamp",
+        "feature87",
+        "cluster",
+        "extreme_candidate"
+      ],
+      "rows": 120
+    },
+    "cluster_summary.csv": {
+      "columns": [
+        "cluster",
+        "count",
+        "center",
+        "minimum",
+        "maximum"
+      ],
+      "rows": 3
+    },
+    "daily_quality.csv": {
+      "columns": [
+        "date",
+        "assessable"
+      ],
+      "rows": 1
+    },
+    "detected_events.csv": {
+      "columns": [
+        "event_id",
+        "event_time",
+        "feature_name",
+        "feature_value",
+        "baseline",
+        "dynamic_threshold",
+        "event_amplitude",
+        "template_score",
+        "confidence",
+        "status",
+        "data_quality_flag",
+        "model_version"
+      ],
+      "rows": 3
+    },
+    "detector_metrics.csv": {
+      "columns": [
+        "window_minutes",
+        "tp",
+        "fp",
+        "fn",
+        "precision",
+        "recall",
+        "f1",
+        "false_events_per_day",
+        "median_delay_minutes",
+        "p90_delay_minutes"
+      ],
+      "rows": 4
+    },
+    "detector_profile.json": {
+      "keys": [
+        "version",
+        "params",
+        "positive",
+        "background",
+        "positive_count",
+        "background_count",
+        "start",
+        "end"
+      ]
+    },
+    "events.csv": {
+      "columns": [
+        "event_time",
+        "feature_value",
+        "reference_time",
+        "delay_minutes"
+      ],
+      "rows": 3
+    },
+    "matching_metrics.csv": {
+      "columns": [
+        "window_minutes",
+        "candidates",
+        "references",
+        "tp",
+        "fp",
+        "fn",
+        "precision",
+        "recall",
+        "median_delay_minutes",
+        "p90_delay_minutes"
+      ],
+      "rows": 4
+    },
+    "summary.json": {
+      "keys": [
+        "k",
+        "centers",
+        "seed",
+        "n_init",
+        "extreme_threshold",
+        "match_minutes",
+        "target_threshold",
+        "event_merge_gap_minutes",
+        "feature",
+        "channel",
+        "samples",
+        "note"
+      ]
+    }
+  },
+  "missing_profile_files": {
+    "aligned.csv": {
+      "columns": [
+        "timestamp",
+        "feature87",
+        "cluster",
+        "extreme_candidate"
+      ],
+      "rows": 120
+    },
+    "cluster_summary.csv": {
+      "columns": [
+        "cluster",
+        "count",
+        "center",
+        "minimum",
+        "maximum"
+      ],
+      "rows": 3
+    },
+    "daily_quality.csv": {
+      "columns": [
+        "date",
+        "assessable"
+      ],
+      "rows": 0
+    },
+    "detector_status.txt": {
+      "text": "缺少训练画像，启动事件待确认"
+    },
+    "events.csv": {
+      "columns": [
+        "event_time",
+        "feature_value",
+        "reference_time",
+        "delay_minutes"
+      ],
+      "rows": 3
+    },
+    "matching_metrics.csv": {
+      "columns": [
+        "window_minutes",
+        "candidates",
+        "references",
+        "tp",
+        "fp",
+        "fn",
+        "precision",
+        "recall",
+        "median_delay_minutes",
+        "p90_delay_minutes"
+      ],
+      "rows": 4
+    },
+    "summary.json": {
+      "keys": [
+        "k",
+        "centers",
+        "seed",
+        "n_init",
+        "extreme_threshold",
+        "match_minutes",
+        "target_threshold",
+        "event_merge_gap_minutes",
+        "feature",
+        "channel",
+        "samples",
+        "note"
+      ]
+    }
+  },
+  "appended_comparison_columns": [
+    "日期",
+    "是否发生启动事件",
+    "事件发生时刻"
+  ],
+  "profile_params": {
+    "window": 24,
+    "min_history": 6,
+    "k": 6.0,
+    "scale_floor": 1.0,
+    "merge_minutes": 10,
+    "match_minutes": 15,
+    "min_score": 0.6
+  },
+  "inference_no_labels_all_detection_tp_empty": true
+}
