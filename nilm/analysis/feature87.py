@@ -88,17 +88,26 @@ def analyze_feature87(files, target, on_threshold, output_dir, channel=1,
     if len(data):
         centers, labels = _kmeans(data.feature87.to_numpy())
         data['cluster'] = labels
+        abs_centers, abs_labels = _kmeans(data.feature87.abs().to_numpy())
+        data['cluster_abs'] = abs_labels
     else:
+        abs_centers = []
         data['cluster'] = pd.Series(dtype=int)
+        data['cluster_abs'] = pd.Series(dtype=int)
     data.index.name = 'timestamp'
-    data['extreme_candidate'] = data.feature87 < extreme_threshold
+    data['extreme_candidate'] = data.feature87.abs() > abs(extreme_threshold)
     data.to_csv(out / 'aligned.csv', encoding='utf-8-sig')
     data.groupby('cluster').agg(count=('feature87', 'size'), center=('feature87', 'mean'),
         minimum=('feature87', 'min'), maximum=('feature87', 'max')).to_csv(
             out / 'cluster_summary.csv', encoding='utf-8-sig')
+    data.assign(magnitude=data.feature87.abs()).groupby('cluster_abs').agg(
+        count=('magnitude', 'size'), center=('magnitude', 'mean'),
+        minimum=('magnitude', 'min'), maximum=('magnitude', 'max')).to_csv(
+            out / 'cluster_summary_abs.csv', encoding='utf-8-sig')
     extremes = data[data.extreme_candidate]
-    groups = (extremes.index.to_series().diff() > pd.Timedelta(minutes=5)).cumsum()
-    candidates = sorted(g.feature87.idxmin() for _, g in extremes.groupby(groups.to_numpy()))
+    groups = ((extremes.index.to_series().diff() > pd.Timedelta(minutes=5)) |
+              (np.sign(extremes.feature87).diff() != 0)).cumsum()
+    candidates = sorted(g.feature87.abs().idxmax() for _, g in extremes.groupby(groups.to_numpy()))
     refs = _references(target, on_threshold)
     # Restrict reference labels to the same analysis period when supplied.
     if index is not None:
@@ -125,6 +134,7 @@ def analyze_feature87(files, target, on_threshold, output_dir, channel=1,
         columns=['event_time','feature_value','reference_time','delay_minutes']).to_csv(
             out / 'events.csv', index=False, encoding='utf-8-sig')
     (out / 'summary.json').write_text(json.dumps(dict(k=len(centers), centers=list(map(float, centers)),
+        absolute_centers=list(map(float, abs_centers)),
         seed=42, n_init=20, extreme_threshold=extreme_threshold, match_minutes=15,
         target_threshold=on_threshold, event_merge_gap_minutes=5,
         feature='load_iden_data87', channel=channel, samples=len(data),
