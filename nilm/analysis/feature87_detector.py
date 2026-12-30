@@ -43,6 +43,43 @@ def _window(s, t):
     return a if np.isfinite(a).all() else None
 
 
+def _partial_window(s, t):
+    idx = pd.date_range(end=t, periods=3, freq='5min')
+    positions = s.index.get_indexer(idx, method='nearest', tolerance=pd.Timedelta(seconds=60))
+    a = np.full(3, np.nan)
+    for i, p in enumerate(positions):
+        if p >= 0 and s.index[p] <= t:
+            a[i] = s.iloc[p]
+    return a if np.isfinite(a[-1]) and np.isfinite(a).sum() >= 2 else None
+
+
+def _multi_templates(windows):
+    if not windows:
+        return []
+    ordered = sorted(windows, key=lambda a: abs(a[-1]))
+    groups = np.array_split(np.asarray(ordered), min(3, max(1, len(ordered)//3)))
+    return [np.median(g, axis=0).tolist() for g in groups]
+
+
+def _template_score(a, baseline, templates, bg, partial=False):
+    centered = a - baseline
+    mask = np.isfinite(centered)
+    scores = []
+    for template in templates:
+        target = np.asarray(template, dtype=float)
+        if not np.isfinite(target).all():
+            continue
+        db = float(np.mean(np.abs(centered[mask] - np.asarray(bg)[mask])))
+        # Compare both the observed amplitude and a bounded amplitude-adjusted shape.
+        scale = np.clip(abs(centered[-1]) / max(abs(target[-1]), 1.), .65, 1.35)
+        dp = min(float(np.mean(np.abs(centered[mask] - target[mask]))),
+                 float(np.mean(np.abs(centered[mask] - scale * target[mask]))))
+        scores.append(db / (dp + db + 1e-9))
+    if not scores:
+        return None
+    return max(scores) * (.9 if partial else 1.)
+
+
 def _fit_magnitude_gate(s):
     """Learn the upper-cluster boundary from the highest separated adjacent pair."""
     from nilm.analysis.feature87 import _kmeans
@@ -60,12 +97,33 @@ def _fit_magnitude_gate(s):
                 source='high_cluster' if split is not None else 'insufficient_separation')
 
 
+def _reference_gate(s, references, gate, params):
+    """Try a less separated boundary only with supporting training references."""
+    if gate['threshold'] is not None or not references or len(gate['centers']) < 2:
+        return gate
+    from nilm.analysis.feature87 import _match
+    centers = gate['centers']
+    if centers[-1] < 1.5 * max(centers[-2], 1.):
+        return gate
+    proposed = float((centers[-2] + centers[-1]) / 2)
+    times, _, _ = _candidates(s, params, proposed)
+    high = [t for t in times if abs(s.loc[t]) >= proposed]
+    matched = len(_match(high, references, params['match_minutes']))
+    precision = matched / len(high) if high else 0.
+    result = dict(gate, proposed_threshold=proposed, reference_matches=matched,
+                  proposed_events=len(high), training_precision=precision)
+    if matched >= 3 and precision >= .5:
+        result.update(threshold=proposed, high_cluster_from=len(centers)-1,
+                      source='reference_supported_fallback')
+    return result
+
+
 def fit_profile(s, references):
     params = dict(window=24, min_history=6, k=6., scale_floor=1.,
                   merge_minutes=10, match_minutes=15, min_score=.6)
-    gate = _fit_magnitude_gate(s)
-    times, baseline, _ = _candidates(s, params, gate['threshold'])
     refs = list(references)
+    gate = _reference_gate(s, refs, _fit_magnitude_gate(s), params)
+    times, baseline, _ = _candidates(s, params, gate['threshold'])
     positive = {'up': [], 'down': []}
     background = []
     for t in times:
@@ -95,7 +153,11 @@ def fit_profile(s, references):
     if templates['up'] is None and templates['down'] is not None:
         templates['up'] = (-np.asarray(templates['down'])).tolist()
         sources['up'] = 'reflected_down'
-    return dict(version=3, params=params, magnitude_gate=gate, positive=templates,
+    multi = {d: _multi_templates(v) for d, v in positive.items()}
+    if not multi['up'] and templates['up'] is not None:
+        multi['up'] = [(-np.asarray(v)).tolist() for v in multi['down']]
+    return dict(version=4, params=params, magnitude_gate=gate, positive=templates,
+                direction_templates=multi,
                 template_sources=sources,
                 background=np.median(background, axis=0).tolist() if background else None,
                 positive_count=sum(map(len, positive.values())),
@@ -106,25 +168,28 @@ def fit_profile(s, references):
 
 def detect(s, profile, magnitude_trigger=True):
     params = profile['params']
-    gate = profile.get('magnitude_gate', {}) if profile.get('version') == 3 else {}
+    supported = profile.get('version') in (3, 4)
+    gate = profile.get('magnitude_gate', {}) if supported else {}
     magnitude_threshold = gate.get('threshold')
     times, baseline, threshold = _candidates(s, params, magnitude_threshold if magnitude_trigger else None)
     rows, accepted = [], []
     for t in times:
         a = _window(s, t)
+        partial = False
+        if a is None:
+            a = _partial_window(s, t)
+            partial = a is not None
         direction = 'up' if s.loc[t] > baseline.loc[t] else 'down'
-        templates = profile.get('positive') if profile.get('version') == 3 else None
+        templates = profile.get('positive') if supported else None
         pos = templates.get(direction) if isinstance(templates, dict) else None
-        bg = profile.get('background') if profile.get('version') == 3 else None
+        bg = profile.get('background') if supported else None
         score = None
         passes_gate = magnitude_threshold is not None and abs(s.loc[t]) >= magnitude_threshold
         mad_hit = bool(s.loc[t] < threshold.loc[t] or s.loc[t] > 2*baseline.loc[t]-threshold.loc[t])
         trigger = 'both' if passes_gate and mad_hit else ('magnitude' if passes_gate else 'mad')
         if passes_gate and a is not None and pos is not None and bg is not None:
-            centered = a - float(baseline.loc[t])
-            dp = float(np.mean(np.abs(centered - np.asarray(pos))))
-            db = float(np.mean(np.abs(centered - np.asarray(bg))))
-            score = db / (dp + db + 1e-9)
+            alternatives = profile.get('direction_templates', {}).get(direction) or [pos]
+            score = _template_score(a, float(baseline.loc[t]), alternatives, bg, partial)
         if magnitude_threshold is None:
             status, reason = 'unknown', 'magnitude_gate_unavailable'
         elif not passes_gate:
@@ -132,8 +197,12 @@ def detect(s, profile, magnitude_trigger=True):
         elif score is None:
             status, reason = 'unknown', 'template_or_window_missing'
         else:
-            status = 'candidate' if score >= params['min_score'] else 'rejected'
-            reason = 'template_match' if status == 'candidate' else 'template_mismatch'
+            if score >= params['min_score']:
+                status, reason = 'candidate', 'template_match'
+            elif score >= .55:
+                status, reason = 'unknown', 'borderline_template'
+            else:
+                status, reason = 'rejected', 'template_mismatch'
         if status == 'candidate':
             accepted.append(t)
         rows.append(dict(event_id=len(rows)+1, event_time=t, feature_name='load_iden_data87',
@@ -145,7 +214,7 @@ def detect(s, profile, magnitude_trigger=True):
                          trigger_source=trigger,
                          event_amplitude=float(s.loc[t]-baseline.loc[t]),
                          template_score=score, confidence=score, status=status,
-                         data_quality_flag='complete' if a is not None else 'window_missing',
+                         data_quality_flag=('partial_window' if partial else 'complete' if a is not None else 'window_missing'),
                          model_version=profile['version']))
     return accepted, pd.DataFrame(rows, columns=['event_id','event_time','feature_name',
         'feature_value','baseline','dynamic_threshold','upper_threshold','direction','template_source','event_amplitude','template_score',
@@ -173,7 +242,7 @@ def run_detector(output_dir, references, train_index=None, profile_path=None):
     events.to_csv(out / 'detected_events.csv', index=False, encoding='utf-8-sig')
     _, _, threshold = _candidates(s, profile['params'])
     templates = profile.get('positive')
-    ready = (profile.get('version') == 3 and profile.get('magnitude_gate', {}).get('threshold') is not None
+    ready = (profile.get('version') in (3, 4) and profile.get('magnitude_gate', {}).get('threshold') is not None
              and isinstance(templates, dict)
              and all(templates.get(d) is not None for d in ('up', 'down'))
              and profile.get('background') is not None)

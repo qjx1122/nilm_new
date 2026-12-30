@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from nilm.analysis.feature87_detector import _candidates, _window, _fit_magnitude_gate, fit_profile, detect, run_detector
+from nilm.analysis.feature87_detector import _candidates, _window, _partial_window, _multi_templates, _fit_magnitude_gate, _reference_gate, fit_profile, detect, run_detector
 
 
 def test_dynamic_detector_profile_and_unknown():
@@ -131,3 +131,25 @@ def test_high_magnitude_bypasses_mad_but_requires_template():
     assert detail.set_index('event_time').loc[idx[40], 'trigger_source'] == 'magnitude'
     profile['positive']['down'] = None
     assert idx[40] not in detect(s, profile)[0]
+
+
+def test_partial_window_and_multiple_templates():
+    idx = pd.date_range('2026-03-02', periods=40, freq='5min')
+    s = pd.Series(0., index=idx).drop(idx[28])
+    s.loc[idx[30]] = -150
+    assert _window(s, idx[30]) is None
+    assert _partial_window(s, idx[30]) is not None
+    templates = _multi_templates([np.array([0., 0., -v]) for v in range(100, 112)])
+    assert len(templates) == 3
+
+
+def test_reference_fallback_requires_support():
+    idx = pd.date_range('2026-03-02', periods=120, freq='5min')
+    s = pd.Series(np.tile([-23., 32.], 60), index=idx)
+    s.iloc[[30, 60, 90]] = -88
+    gate = dict(threshold=None, centers=[23., 32., 88.], source='insufficient_separation')
+    params = dict(window=24, min_history=6, k=6., scale_floor=1., merge_minutes=10, match_minutes=15)
+    assert _reference_gate(s, [], gate, params)['threshold'] is None
+    learned = _reference_gate(s, [idx[30], idx[60], idx[90]], gate, params)
+    assert learned['source'] == 'reference_supported_fallback'
+    assert learned['threshold'] == 60
