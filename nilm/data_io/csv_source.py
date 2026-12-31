@@ -42,6 +42,9 @@ def _read_ts(path: Path, ts_col: str, sentinels: list | None = None) -> pd.DataF
         df = df.replace({s: np.nan for s in sentinels})
     df[ts_col] = pd.to_datetime(df[ts_col], errors="coerce")
     df = df.dropna(subset=[ts_col]).set_index(ts_col).sort_index()
+    if ts_col == BUS_TIMESTAMP_COL:
+        from nilm.data_io.feature_quality import filter_feature87_outliers
+        df = filter_feature87_outliers(df, path)
     return df[~df.index.duplicated(keep="first")]
 
 
@@ -64,10 +67,15 @@ class CsvBusLoader(BusLoader):
 
         # 1) 按 Ch 分组读入（同一 Ch 多个文件按时间拼接）
         ch_frames: dict[int, pd.DataFrame] = {}
+        excluded_times = set()
+        report["feature87_quality"] = []
         for f in files:
             meta = parse_bus_filename(f.name)
             assert meta is not None  # discovery 已校验
             df = _read_ts(f, BUS_TIMESTAMP_COL, sentinels)
+            excluded_times.update(df.attrs.get("feature87_outlier_times", []))
+            report["feature87_quality"].append({"file": f.name, "removed": df.attrs.get("feature87_outliers_removed", 0),
+                                               "outlier_times": [str(t) for t in df.attrs.get("feature87_outlier_times", [])]})
             df.attrs["channel_id"] = meta.ch
             if meta.ch in ch_frames:
                 ch_frames[meta.ch] = pd.concat([ch_frames[meta.ch], df]).sort_index()
@@ -126,6 +134,7 @@ class CsvBusLoader(BusLoader):
                             if not (i.startswith("字段映射缺失") and any(
                                 i.startswith(f"字段映射缺失: {ph}") and ph in out.columns
                                 for ph in ("pa", "pb", "pc")))]
+        out = out.drop(index=list(excluded_times), errors="ignore")
         out.index.name = "timestamp"
         return out, report
 

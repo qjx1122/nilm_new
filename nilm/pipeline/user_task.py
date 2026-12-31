@@ -90,7 +90,8 @@ def _write_bus_baseline_analysis(out, bus15, branch, target_cols, on_thr, spec,
                                  pt_ratio, ct_ratio, min_score, allow_negative,
                                  off_baseline_exclude_dates=None, feature87_files=None,
                                  feature87_channel=1, sentinels=None,
-                                 feature87_train_index=None, feature87_profile_path=None):
+                                 feature87_train_index=None, feature87_profile_path=None,
+                                 feature87_unsupervised_config=None):
     """Analysis only, from cleaned physical data, never reads/writes model state."""
     from nilm.analysis.bus_baselines import analyze_bus_baselines
     # Training callers pass None: analyze ALL training-side CSV days, not the
@@ -116,6 +117,17 @@ def _write_bus_baseline_analysis(out, bus15, branch, target_cols, on_thr, spec,
         candidates = run_detector(out, _references(target_kw, on_thr),
                                   train_index=feature87_train_index,
                                   profile_path=feature87_profile_path)
+        from nilm.analysis.feature87_unsupervised import run_unsupervised
+        from pathlib import Path
+        bus_profile_path = (Path(feature87_profile_path).parent.parent /
+                            'feature87_unsupervised' / 'detector_profile.json'
+                            if feature87_profile_path else None)
+        try:
+            run_unsupervised(out, feature87_files, channel=feature87_channel, sentinels=sentinels,
+                             training=feature87_train_index is not None, profile_path=bus_profile_path,
+                             config_path=feature87_unsupervised_config)
+        except Exception:
+            log.exception("总线无监督分析失败，保留原有启动事件分析结果")
     result = analyze_bus_baselines(bus_kw, target_kw, quality, on_thr, out,
                                    off_baseline_exclude_dates=off_baseline_exclude_dates)
     if candidates is not None:
@@ -1036,7 +1048,8 @@ def run_user_train(user_key: str, scan, user_cfg: dict, base_cfg: dict,
                                      min_score, allow_negative,
                                      user_cfg.get("off_baseline_exclude_dates"), scan.bus_files,
                                      int(user_cfg.get("feature87_channel", 1)), sentinels,
-                                     feature87_train_index=f.index[masks["train"].to_numpy(bool)])
+                                     feature87_train_index=f.index[masks["train"].to_numpy(bool)],
+                                     feature87_unsupervised_config=user_cfg.get("feature87_unsupervised_config"))
 
         names = [str(c) for c in f.columns]
         X_all = f.to_numpy(np.float64)

@@ -23,6 +23,7 @@ def main():
     s = pd.Series(pd.to_numeric(b.load_iden_data87, errors='coerce').to_numpy(),
                   index=pd.to_datetime(b.event_time)).sort_index()
     s = s[~s.index.duplicated()].replace([-2147483648, 2147483647], float('nan')).dropna()
+    s = s[s.abs() <= 1000]
     columns = args.target_column.split('+')
     f = pd.read_csv(branch, usecols=['time', *columns])
     values = f[columns].apply(pd.to_numeric, errors='coerce').sum(axis=1, min_count=len(columns))

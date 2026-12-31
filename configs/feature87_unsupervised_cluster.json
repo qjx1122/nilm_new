@@ -1,0 +1,11 @@
+{
+  "magnitude_gate_mode": "cluster_separation",
+  "cluster_min_center_ratio": 1.5,
+  "cluster_min_gap": 1.0,
+  "cluster_min_robust_separation": 1.0,
+  "cluster_min_samples": 3,
+  "cluster_min_fraction": 0.0001,
+  "cluster_min_days": 2,
+  "cluster_threshold_position": "gap_midpoint",
+  "cluster_gate_fallback": "unavailable"
+}

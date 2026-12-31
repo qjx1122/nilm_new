@@ -8,11 +8,11 @@ import pandas as pd
 
 def _candidates(s, params, magnitude_threshold=None):
     w = params['window']
-    past = s.rolling(pd.Timedelta(minutes=5*w), closed='left',
+    past = s.rolling(pd.Timedelta(minutes=params.get('sample_minutes', 5)*w), closed='left',
                      min_periods=params['min_history'])
     baseline = past.median()
     mad = past.apply(lambda a: np.median(np.abs(a - np.median(a))), raw=True)
-    threshold = baseline - params['k'] * np.maximum(1.4826 * mad, params['scale_floor'])
+    threshold = baseline - params['k'] * np.maximum(params.get('mad_scale_factor', 1.4826) * mad, params['scale_floor'])
     deviation = s - baseline
     mad_hits = deviation.abs() > (baseline - threshold)
     magnitude_hits = (s.abs() >= magnitude_threshold) if magnitude_threshold is not None else False
@@ -31,10 +31,10 @@ def _candidates(s, params, magnitude_threshold=None):
     return times, baseline, threshold
 
 
-def _window(s, t):
+def _window(s, t, sample_minutes=5, tolerance_seconds=60, samples=3):
     # Native timestamps can drift by seconds. Allow bounded cadence jitter.
-    idx = pd.date_range(end=t, periods=3, freq='5min')
-    positions = s.index.get_indexer(idx, method='nearest', tolerance=pd.Timedelta(seconds=60))
+    idx = pd.date_range(end=t, periods=samples, freq=f'{sample_minutes}min')
+    positions = s.index.get_indexer(idx, method='nearest', tolerance=pd.Timedelta(seconds=tolerance_seconds))
     if (positions < 0).any() or len(set(positions)) != len(positions):
         return None
     if (s.index[positions] > t).any():
@@ -43,25 +43,26 @@ def _window(s, t):
     return a if np.isfinite(a).all() else None
 
 
-def _partial_window(s, t):
-    idx = pd.date_range(end=t, periods=3, freq='5min')
-    positions = s.index.get_indexer(idx, method='nearest', tolerance=pd.Timedelta(seconds=60))
-    a = np.full(3, np.nan)
+def _partial_window(s, t, sample_minutes=5, tolerance_seconds=60, samples=3):
+    idx = pd.date_range(end=t, periods=samples, freq=f'{sample_minutes}min')
+    positions = s.index.get_indexer(idx, method='nearest', tolerance=pd.Timedelta(seconds=tolerance_seconds))
+    a = np.full(samples, np.nan)
     for i, p in enumerate(positions):
         if p >= 0 and s.index[p] <= t:
             a[i] = s.iloc[p]
     return a if np.isfinite(a[-1]) and np.isfinite(a).sum() >= 2 else None
 
 
-def _multi_templates(windows):
+def _multi_templates(windows, max_templates=3, min_samples=3):
     if not windows:
         return []
     ordered = sorted(windows, key=lambda a: abs(a[-1]))
-    groups = np.array_split(np.asarray(ordered), min(3, max(1, len(ordered)//3)))
+    groups = np.array_split(np.asarray(ordered), min(max_templates, max(1, len(ordered)//min_samples)))
     return [np.median(g, axis=0).tolist() for g in groups]
 
 
-def _template_score(a, baseline, templates, bg, partial=False):
+def _template_score(a, baseline, templates, bg, partial=False, scoring=None):
+    scoring = scoring or {}
     centered = a - baseline
     mask = np.isfinite(centered)
     scores = []
@@ -71,13 +72,14 @@ def _template_score(a, baseline, templates, bg, partial=False):
             continue
         db = float(np.mean(np.abs(centered[mask] - np.asarray(bg)[mask])))
         # Compare both the observed amplitude and a bounded amplitude-adjusted shape.
-        scale = np.clip(abs(centered[-1]) / max(abs(target[-1]), 1.), .65, 1.35)
+        scale = np.clip(abs(centered[-1]) / max(abs(target[-1]), 1.),
+                        scoring.get('template_scale_min', .65), scoring.get('template_scale_max', 1.35))
         dp = min(float(np.mean(np.abs(centered[mask] - target[mask]))),
                  float(np.mean(np.abs(centered[mask] - scale * target[mask]))))
         scores.append(db / (dp + db + 1e-9))
     if not scores:
         return None
-    return max(scores) * (.9 if partial else 1.)
+    return max(scores) * (scoring.get('partial_penalty', .9) if partial else 1.)
 
 
 def _fit_magnitude_gate(s):
@@ -168,16 +170,17 @@ def fit_profile(s, references):
 
 def detect(s, profile, magnitude_trigger=True):
     params = profile['params']
+    scoring = profile.get('scoring', {})
     supported = profile.get('version') in (3, 4)
     gate = profile.get('magnitude_gate', {}) if supported else {}
     magnitude_threshold = gate.get('threshold')
     times, baseline, threshold = _candidates(s, params, magnitude_threshold if magnitude_trigger else None)
     rows, accepted = [], []
     for t in times:
-        a = _window(s, t)
+        a = _window(s, t, params.get('sample_minutes', 5), scoring.get('window_tolerance_seconds', 60), params.get('window_samples', 3))
         partial = False
         if a is None:
-            a = _partial_window(s, t)
+            a = _partial_window(s, t, params.get('sample_minutes', 5), scoring.get('window_tolerance_seconds', 60), params.get('window_samples', 3))
             partial = a is not None
         direction = 'up' if s.loc[t] > baseline.loc[t] else 'down'
         templates = profile.get('positive') if supported else None
@@ -189,7 +192,7 @@ def detect(s, profile, magnitude_trigger=True):
         trigger = 'both' if passes_gate and mad_hit else ('magnitude' if passes_gate else 'mad')
         if passes_gate and a is not None and pos is not None and bg is not None:
             alternatives = profile.get('direction_templates', {}).get(direction) or [pos]
-            score = _template_score(a, float(baseline.loc[t]), alternatives, bg, partial)
+            score = _template_score(a, float(baseline.loc[t]), alternatives, bg, partial, scoring)
         if magnitude_threshold is None:
             status, reason = 'unknown', 'magnitude_gate_unavailable'
         elif not passes_gate:
@@ -199,7 +202,7 @@ def detect(s, profile, magnitude_trigger=True):
         else:
             if score >= params['min_score']:
                 status, reason = 'candidate', 'template_match'
-            elif score >= .55:
+            elif score >= scoring.get('review_score', .55):
                 status, reason = 'unknown', 'borderline_template'
             else:
                 status, reason = 'rejected', 'template_mismatch'
